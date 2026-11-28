@@ -31,6 +31,7 @@ public static class MessagingExtensions
         options.Policies.UseDurableLocalQueues();
         options.UseRabbitMq(settings.RabbitMqUri).AutoProvision();
 
+        options.UnknownMessageBehavior = UnknownMessageBehavior.DeadLetterQueue;
         options.Policies.MessageFailureLogLevel(LogLevel.None);
         options.Policies.PropagateIncomingHeaderToOutgoing(MessageHeaders.UserId);
         options.MetadataRules.Add(new IdentityEnvelopeRule(new HttpContextAccessor()));
