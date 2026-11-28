@@ -19,5 +19,30 @@ services:
       retries: 12
       start_period: 20s
 
+  rabbitmq-topology:
+    image: ${RABBITMQ_IMAGE}
+    profiles:
+      - infra
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      RABBITMQADMIN_USERNAME: ${RABBITMQ_USER}
+      RABBITMQADMIN_PASSWORD: ${RABBITMQ_PASSWORD}
+    volumes:
+      - ./rabbitmq/topology.json:/topology/topology.json:ro
+    entrypoint:
+      - sh
+      - -c
+      - |
+        for attempt in $$(seq 1 30); do
+          if rabbitmqadmin --host rabbitmq --non-interactive definitions import_into_vhost --file /topology/topology.json; then
+            exit 0
+          fi
+          sleep 2
+        done
+        exit 1
+
 volumes:
   rabbitmq-data:
