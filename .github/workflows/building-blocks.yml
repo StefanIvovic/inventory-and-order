@@ -88,6 +88,23 @@ jobs:
         shell: pwsh
         run: ./scripts/check-consumer.ps1 -PackageId BuildingBlocks.Lookups
 
+      - name: Contracts feed restore check
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'contracts-restore'
+          foreach ($case in @(@{ Name = 'ok'; Version = '0.1.0' }, @{ Name = 'missing'; Version = '9.9.9' })) {
+            $dir = Join-Path $root $case.Name
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            Set-Content -Path (Join-Path $dir 'Directory.Packages.props') -Value "<Project><ItemGroup><PackageVersion Include=`"Identity.Contracts`" Version=`"$($case.Version)`" /></ItemGroup></Project>"
+          }
+          ./scripts/restore-feed.ps1 -Service identity -PackagesProps (Join-Path $root 'ok/Directory.Packages.props') -Feed (Join-Path $root 'ok/feed')
+          if ($LASTEXITCODE -ne 0) { throw 'Restoring Identity.Contracts 0.1.0 from its tag failed.' }
+          if (-not (Test-Path (Join-Path $root 'ok/feed/Identity.Contracts.0.1.0.nupkg'))) { throw 'Identity.Contracts 0.1.0 is not in the feed.' }
+          $output = & pwsh -NoProfile -File ./scripts/restore-feed.ps1 -Service identity -PackagesProps (Join-Path $root 'missing/Directory.Packages.props') -Feed (Join-Path $root 'missing/feed') 2>&1 | Out-String
+          if ($LASTEXITCODE -eq 0) { throw 'A pin without a tag must fail.' }
+          if ($output -notmatch 'identity-contracts/v9\.9\.9') { throw "The failure must name the missing tag: $output" }
+          $global:LASTEXITCODE = 0
+
       - name: Analyzer check
         shell: pwsh
         run: ./scripts/check-analyzers.ps1
