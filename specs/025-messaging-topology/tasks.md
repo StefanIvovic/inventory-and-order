@@ -16,7 +16,7 @@
 
 ## Phase 1: Foundational (BuildingBlocks 0.6.0)
 
-- [ ] T001 Routing tests first in `src/building-blocks/BuildingBlocks.Messaging.Tests/`, per contracts/messaging.md:
+- [X] T001 Routing tests first in `src/building-blocks/BuildingBlocks.Messaging.Tests/`, per contracts/messaging.md:
   - `RoutingTests.cs` updated:
     - a published event reaches only the subscribers bound to its identity, through `test.events`
     - the wire type is the identity
@@ -39,7 +39,7 @@
   - **Why it's safe**: every test here is in the `sequential-messaging` collection, so no two publishers run at once. A subscriber's new queue only sees messages published after it was bound.
 
   See the tests fail
-- [ ] T002 Implement per contracts/messaging.md and research.md R1–R3:
+- [X] T002 Implement per contracts/messaging.md and research.md R1–R3:
   - **`RoutingExtensions.cs`**:
     - the identity check
     - `PublishEvent` to `<service>.events` by topic
@@ -54,7 +54,7 @@
 
 **Independent Test**: spec.md US1.
 
-- [ ] T003 [US1] Tests first in `src/services/identity/Identity.Tests/`:
+- [X] T003 [US1] Tests first in `src/services/identity/Identity.Tests/`:
   - `ContractsIdentityTests.cs` (new), per contracts/messaging.md "Contracts packages":
     - every public record in `Identity.Contracts` has an identity matching data-model.md "Message identity" and starting with `identity.`
     - the identities are unique
@@ -63,13 +63,13 @@
   - **`ContractsPackageTests.ContractsReferenceOnlyTheBaseLibrary`** changes, per research.md R2: besides `netstandard` and `System.*`, the only allowed reference is `Wolverine`, for `[MessageIdentity]`. `ContractsHoldExactlyTheThreeEvents` is unchanged.
 
   See them fail
-- [ ] T004 [US1] Implement:
+- [X] T004 [US1] Implement:
   - **`src/services/identity/Directory.Packages.props`**: BuildingBlocks 0.6.0, plus `WolverineFx` 6.65.1
   - **`Identity.Contracts/Identity.Contracts.csproj`**: references `WolverineFx`
   - **`TenantCreated.cs`, `UserRegistered.cs`, `UserDisabled.cs`**: `[MessageIdentity]` per data-model.md
 
   `Program.cs` keeps its three `PublishEvent` calls. Run `./scripts/codegen.ps1 identity` and commit any change to the generated code (`-Check` passes). The Identity suite is green, including `ContractsPackageTests`
-- [ ] T005 [P] [US1] Product re-pin: `src/services/product/Directory.Packages.props` to BuildingBlocks 0.6.0, then `./scripts/codegen.ps1 product -Check`, regenerating if needed. The Product suite is green
+- [X] T005 [P] [US1] Product re-pin: `src/services/product/Directory.Packages.props` to BuildingBlocks 0.6.0, then `./scripts/codegen.ps1 product -Check`, regenerating if needed. The Product suite is green
 
 ---
 
@@ -77,22 +77,22 @@
 
 **Independent Test**: spec.md US2.
 
-- [ ] T006 [US2] `deploy/infra/rabbitmq/topology.json` per data-model.md "Topology file":
+- [X] T006 [US2] `deploy/infra/rabbitmq/topology.json` per data-model.md "Topology file":
   - **Exchanges**: `identity.events`, plus the dead-letter exchange
   - **Queues**: the dead-letter queue
   - **Bindings**: the dead-letter binding
 
   Field values exactly as research.md R6
-- [ ] T007 [US2] `rabbitmq-topology` service in `deploy/infra/compose.yaml`, per contracts/topology.md. Add `rabbitmq-topology: condition: service_completed_successfully` to `depends_on` of:
+- [X] T007 [US2] `rabbitmq-topology` service in `deploy/infra/compose.yaml`, per contracts/topology.md. Add `rabbitmq-topology: condition: service_completed_successfully` to `depends_on` of:
   - `identity-api` in `src/services/identity/compose.yaml`
   - `product-api` in `src/services/product/compose.yaml`
 
   Check `docker compose -f deploy/compose.yaml config` and `tools/RepoChecks images`
-- [ ] T008 [US2] `scripts/check-topology.ps1` per contracts/topology.md and research.md R7. Verify it against the dev stack after `./scripts/dev.ps1 up -Profile infra,apps` (never reset):
+- [X] T008 [US2] `scripts/check-topology.ps1` per contracts/topology.md and research.md R7. Verify it against the dev stack after `./scripts/dev.ps1 up -Profile infra,apps` (never reset):
   - it passes;
   - it fails when an entry is removed from a scratch copy passed with `-File`;
   - it fails when an extra exchange is added to that copy.
-- [ ] T009 [US2] Wire the check:
+- [X] T009 [US2] Wire the check:
   - **`scripts/e2e.ps1`**: run `check-topology.ps1 -Project e2e-test` after the stack is up and before Playwright; a failure still runs the teardown
   - **`.github/workflows/deploy.yml`**:
     - a step after `dev.ps1 up` runs the check;
@@ -105,7 +105,7 @@
 
 **Independent Test**: spec.md US3.
 
-- [ ] T010 [US3] Covered by T001's `UnknownMessageTests.cs` and T002's setting. Confirm on the dev stack: Identity's start-up log shows no error, and `wolverine-dead-letter-queue` exists, as declared by the topology file and by Wolverine
+- [X] T010 [US3] Covered by T001's `UnknownMessageTests.cs` and T002's setting. Confirm on the dev stack: Identity's start-up log shows no error, and `wolverine-dead-letter-queue` exists, as declared by the topology file and by Wolverine
 
 ---
 
@@ -113,19 +113,19 @@
 
 **Independent Test**: spec.md US4.
 
-- [ ] T011 [US4] `scripts/restore-feed.ps1` per contracts/scripts.md and research.md R9: handle contracts pins, and add `-PackagesProps`. Verify locally with scratch props in the job scratch folder:
+- [X] T011 [US4] `scripts/restore-feed.ps1` per contracts/scripts.md and research.md R9: handle contracts pins, and add `-PackagesProps`. Verify locally with scratch props in the job scratch folder:
   - `Identity.Contracts` 0.1.0 into an empty feed: the package appears;
   - 9.9.9 fails naming `identity-contracts/v9.9.9`;
   - `-Service identity` and `-Service product` without `-PackagesProps` behave as before.
 
   The pack in the tag's worktree restores with that service's own `nuget.config`. If it needs the local feed, pass the target feed as the package source, as the BuildingBlocks restore does.
-- [ ] T012 [US4] `.github/workflows/building-blocks.yml`: the restore check step from contracts/scripts.md "Test seam and CI check", writing its props and feed under `$RUNNER_TEMP`
+- [X] T012 [US4] `.github/workflows/building-blocks.yml`: the restore check step from contracts/scripts.md "Test seam and CI check", writing its props and feed under `$RUNNER_TEMP`
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T013 Rebuild and verify:
+- [X] T013 Rebuild and verify:
   - `dotnet test` for BuildingBlocks, Identity, Product and the gateway
   - `scripts/check-analyzers.ps1`
   - `./scripts/dev.ps1 up -Profile infra,apps` (never reset), then quickstart.md sections 2–3

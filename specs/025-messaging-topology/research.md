@@ -146,6 +146,22 @@ All findings were checked on 2026-11-28 against the docs and with throwaway spik
   - **Why it's safe**: every test in `BuildingBlocks.Messaging.Tests` is in the `sequential-messaging` collection, so there is never more than one `test` publisher at a time. Durable queues left behind by earlier tests receive copies, but nothing reads them, and the container is thrown away after the run.
 - **Alternative considered**: Wolverine's `PrefixIdentifiers` per test. It was rejected because it isn't needed while the collection is sequential, and it would also rename the dead-letter objects the unknown-message test checks.
 
+## R15. Findings from implementing
+
+- **Export format**: `rabbitmqadmin definitions export_from_vhost` omits the `internal` field on exchanges, so the topology file and the drift check leave it out as well.
+- **The long-lived dev broker**: it still has the three `Identity.Contracts.*` fanout exchanges. On it, `check-topology.ps1` reports exactly those three as `not in topology.json` and nothing else. A fresh broker (e2e, CI) reports "Topology matches." The reset after 026 removes them.
+- **`HttpScenario`'s queue**: its auditor host is both a publisher (so it must be named `test`) and a subscriber, so its queue `test` survives between tests and keeps collecting events published by other tests. The scenario deletes that queue before it starts.
+- **Generated code**: Identity's and Product's Wolverine code didn't change. `codegen -Check` is clean for both.
+- **Packing**: the first `pack.ps1` run after tagging `building-blocks/v0.6.0` left the 0.6.0 packages out of the feed, and a second run added them. The first run's output was filtered, so its cause wasn't seen. Check the feed after packing.
+- **Throwaway compose projects**: `COMPOSE_PROFILES='*'` also enables the Playwright service, whose image variable is only set by `e2e.ps1`. Tear such projects down with `infra,apps` instead.
+- **Failing step (spec US2 scenario 2)**: confirmed in a throwaway project. With an invalid topology file, the step exits 1, compose reports `service "rabbitmq-topology" didn't complete successfully: exit 1`, and `identity-api` stays `created` and never starts.
+- **Results**:
+  - BuildingBlocks: 289 tests pass;
+  - Identity: 237 pass;
+  - Product: 23 pass;
+  - gateway: 113 pass;
+  - e2e: 5 specs pass, with the topology check passing and the cleanup check clean.
+
 ## R13. Publishing permissions per service: deferred
 
 - **Finding**: RabbitMQ can limit, per user, which exchanges a user may publish to, and with topic permissions also which routing keys. Topic permissions are opt-in.
