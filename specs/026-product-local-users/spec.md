@@ -95,7 +95,8 @@ A tenant user holding `product.roles.assign` gives a staff user of their tenant 
 - **FR-011**: Only staff users with a tenant MUST get Product permissions; customers and the platform admin get none.
 - **FR-012**: The no-roles route test MUST cover the new routes and keep passing as a merge gate.
 - **FR-013**: The end-to-end test MUST show the demo admin getting 200 from `/api/product/roles` with `canAssign` true.
-- **FR-014**: Product MUST consume Identity's messages through Identity's published contracts package, not through a project reference.
+- **FR-014**: Product MUST consume Identity's messages through Identity's published contracts package (`Identity.Contracts` 0.2.0), not through a project reference.
+- **FR-015**: Each service MUST have its own dead-letter queue, named `<service>.dead-letters`, instead of Wolverine's shared `wolverine-dead-letter-queue`. The service's queues send rejected and unknown messages there. The topology file declares it for every service that listens, and the shared helpers set it, so a new service gets it without extra code (owner decision, 2026-11-29).
 
 ### Key Entities
 
@@ -113,10 +114,12 @@ A tenant user holding `product.roles.assign` gives a staff user of their tenant 
 - **SC-004**: Delivering any Identity message twice, or in any order, leaves the same users and roles as delivering each once in order.
 - **SC-005**: 100% of Product routes not on the allow-list still answer 403 to a signed-in user with no Product roles.
 - **SC-006**: The existing Identity, gateway, backoffice, storefront and end-to-end checks still pass.
+- **SC-007**: After the dev reset, the broker holds no `wolverine-dead-letter-queue`, and each listening service's rejected messages land only in its own `<service>.dead-letters` queue.
 
 ## Assumptions
 
-- 025 messaging-topology is merged first: Identity publishes to its topic exchange with explicit message identities, the topology step exists, and the feed restore covers `Identity.Contracts`.
+- 025 messaging-topology is merged (PR #27): Identity publishes to its topic exchange with explicit message identities, the topology step exists, and the feed restore covers `Identity.Contracts`. The tag `identity-contracts/v0.2.0` is pushed.
+- The per-service dead-letter queues need a BuildingBlocks change, released as a new version within this feature.
 - Identity already publishes the three messages from tenant creation, staff creation, customer registration and disabling, and its demo seed publishes tenant-created and user-registered.
 - The owner resets the dev stack once after this feature (drop the Identity and Product databases and rerun `./scripts/dev.ps1 up`); no backfill from Identity is built.
 - There is no re-enable in Identity yet, so a disabled user stays disabled.
