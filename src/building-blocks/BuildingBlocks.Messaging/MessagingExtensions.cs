@@ -17,6 +17,10 @@ public static class MessagingExtensions
 {
     public const string MessageStorageSchema = "wolverine";
 
+    public const string DeadLetterSuffix = ".dead-letters";
+
+    public static string DeadLetterQueueOf(string serviceName) => serviceName + DeadLetterSuffix;
+
     public static WolverineOptions UseBuildingBlocksMessaging(this WolverineOptions options, MessagingSettings settings)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -29,7 +33,9 @@ public static class MessagingExtensions
         options.Policies.UseDurableInboxOnAllListeners();
         options.Policies.UseDurableOutboxOnAllSendingEndpoints();
         options.Policies.UseDurableLocalQueues();
-        options.UseRabbitMq(settings.RabbitMqUri).AutoProvision();
+        options.UseRabbitMq(settings.RabbitMqUri)
+            .AutoProvision()
+            .CustomizeDeadLetterQueueing(new DeadLetterQueue(DeadLetterQueueOf(settings.ServiceName)));
 
         options.UnknownMessageBehavior = UnknownMessageBehavior.DeadLetterQueue;
         options.Policies.MessageFailureLogLevel(LogLevel.None);

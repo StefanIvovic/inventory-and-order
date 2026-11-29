@@ -5,8 +5,6 @@ namespace BuildingBlocks.Messaging.Tests;
 [Collection(SequentialMessaging.Name)]
 public sealed class UnknownMessageTests(MessagingFixture infra)
 {
-    private const string DeadLetterQueue = "wolverine-dead-letter-queue";
-
     [Fact]
     public async Task AMessageWithNoHandlerIsMovedToTheDeadLetterQueue()
     {
@@ -25,7 +23,7 @@ public sealed class UnknownMessageTests(MessagingFixture infra)
         var found = false;
         await Waiting.UntilAsync(() =>
         {
-            var next = channel.BasicGetAsync(DeadLetterQueue, autoAck: true, cancellation).GetAwaiter().GetResult();
+            var next = channel.BasicGetAsync($"{subscriber.ServiceName}.dead-letters", autoAck: true, cancellation).GetAwaiter().GetResult();
             found |= next?.BasicProperties.MessageId == messageId;
             return found;
         }, TimeSpan.FromSeconds(60), "the unknown message reaches the dead-letter queue");
