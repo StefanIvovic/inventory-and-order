@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BuildingBlocks.Core.Identity;
 using BuildingBlocks.Testing;
+using Identity.Contracts;
 using Product.Api.Authorization;
 
 namespace Product.Tests;
@@ -40,10 +41,12 @@ public sealed class RolesTests(ContainersFixture containers)
         var roles = body.GetProperty("roles").EnumerateArray().ToList();
         Assert.Equal(["product.administrator", "product.viewer"], roles.Select(r => r.GetProperty("name").GetString()));
         Assert.Equal(["Administrator", "Viewer"], roles.Select(r => r.GetProperty("displayName").GetString()));
-        Assert.All(roles, r => Assert.Equal(
-            [("product.roles.view", "View roles")],
-            r.GetProperty("permissions").EnumerateArray().Select(p => (p.GetProperty("name").GetString(), p.GetProperty("displayName").GetString()))));
-        Assert.False(body.GetProperty("canAssign").GetBoolean());
+        var permissions = roles.ToDictionary(
+            r => r.GetProperty("name").GetString()!,
+            r => r.GetProperty("permissions").EnumerateArray().Select(p => (p.GetProperty("name").GetString(), p.GetProperty("displayName").GetString())).ToList());
+        Assert.Equal([("product.roles.assign", "Assign roles"), ("product.roles.view", "View roles")], permissions["product.administrator"]);
+        Assert.Equal([("product.roles.view", "View roles")], permissions["product.viewer"]);
+        Assert.Equal(role == ProductRoles.Administrator, body.GetProperty("canAssign").GetBoolean());
     }
 
     [Fact]
@@ -66,6 +69,60 @@ public sealed class RolesTests(ContainersFixture containers)
         await app.AssignAsync("acme", user, ProductRoles.Administrator);
 
         var response = await GetAsync(app, TestTokens.For(user, "acme", UserType.Customer, ProductApp.Audience));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnAssignmentForAUserNotKnownAsStaffGrantsNothing()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AddLocalUserAsync("acme", user, userType: null);
+        await app.AssignWithoutLocalUserAsync("acme", user, ProductRoles.Viewer);
+
+        var response = await GetAsync(app, ProductApp.StaffToken(user, "acme"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ADisabledLocalUserGetsNoPermissions()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AddLocalUserAsync("acme", user, disabled: true);
+        await app.AssignWithoutLocalUserAsync("acme", user, ProductRoles.Viewer);
+
+        var response = await GetAsync(app, ProductApp.StaffToken(user, "acme"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DisablingAnAllowedUserTakesEffectOnTheNextRequest()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AssignAsync("acme", user, ProductRoles.Viewer);
+        Assert.Equal(HttpStatusCode.OK, (await GetAsync(app, ProductApp.StaffToken(user, "acme"))).StatusCode);
+
+        await app.InvokeAsync("acme", new UserDisabled(user, "acme"));
+
+        await Eventually.TrueAsync(
+            async () => (await GetAsync(app, ProductApp.StaffToken(user, "acme"))).StatusCode == HttpStatusCode.Forbidden,
+            "the disabled user's cached permissions are refreshed");
+    }
+
+    [Fact]
+    public async Task ACustomerLocalUserGetsNoPermissionsEvenWithAStaffToken()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AddLocalUserAsync("acme", user, "customer");
+        await app.AssignWithoutLocalUserAsync("acme", user, ProductRoles.Viewer);
+
+        var response = await GetAsync(app, ProductApp.StaffToken(user, "acme"));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }

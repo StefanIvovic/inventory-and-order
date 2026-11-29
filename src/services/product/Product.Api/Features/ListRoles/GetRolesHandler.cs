@@ -21,6 +21,6 @@ public sealed class GetRolesHandler(IRequestContext context, ProductDbContext db
             .OrderBy(role => role.DisplayName, StringComparer.Ordinal)
             .ToList();
 
-        return new RolesResponse(roles, false);
+        return new RolesResponse(roles, await Permissions.HasAsync(ProductPermissions.RolesAssign, cancellationToken));
     }
 }
