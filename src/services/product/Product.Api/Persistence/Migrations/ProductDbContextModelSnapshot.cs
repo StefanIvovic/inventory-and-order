@@ -22,6 +22,36 @@ namespace Product.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Product.Api.Persistence.LocalUser", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("UserType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("TenantId", "UserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("local_users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_local_users_user_type", "\"UserType\" IN ('staff', 'customer')");
+                        });
+                });
+
             modelBuilder.Entity("Product.Api.Persistence.RoleAssignment", b =>
                 {
                     b.Property<string>("TenantId")
@@ -46,6 +76,15 @@ namespace Product.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_role_assignments_role", "\"Role\" IN ('product.administrator', 'product.viewer')");
                         });
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.RoleAssignment", b =>
+                {
+                    b.HasOne("Product.Api.Persistence.LocalUser", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

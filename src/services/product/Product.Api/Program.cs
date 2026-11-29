@@ -2,6 +2,7 @@ using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Validation;
+using Identity.Contracts;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -11,6 +12,7 @@ using Product.Api.Health;
 using Product.Api.Persistence;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Http;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +36,12 @@ builder.Host.UseWolverine(options =>
     options.UseBuildingBlocksMessaging(new MessagingSettings("product", connectionString, rabbitMqUri));
     options.UseBuildingBlocksPermissionInvalidation();
     options.UseBuildingBlocksValidation();
+    options.SubscribeToEvent<TenantCreated>();
+    options.SubscribeToEvent<UserRegistered>();
+    options.SubscribeToEvent<UserDisabled>();
+    options.ListenToServiceQueue();
+    options.Policies.OnException<DbUpdateException>()
+        .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
 #else

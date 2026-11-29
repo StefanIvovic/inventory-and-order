@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Product.Api.Persistence;
+using Wolverine;
 
 [assembly: AssemblyFixture(typeof(Product.Tests.ContainersFixture))]
 
@@ -45,14 +46,14 @@ public sealed class ProductApp : WebApplicationFactory<Program>
 
     public string Database => settings["ConnectionStrings:Product"]!;
 
-    public static async Task<ProductApp> StartAsync(ContainersFixture containers, string? connectionString = null)
+    public static async Task<ProductApp> StartAsync(ContainersFixture containers, string? connectionString = null, string? rabbitMq = null)
     {
         ArgumentNullException.ThrowIfNull(containers);
         var database = connectionString ?? await containers.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken);
         var app = new ProductApp(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["ConnectionStrings:Product"] = database,
-            ["RabbitMq:Uri"] = containers.RabbitMq.ConnectionString,
+            ["RabbitMq:Uri"] = rabbitMq ?? containers.RabbitMq.ConnectionString,
             ["Authentication:Authority"] = TestTokens.Issuer,
             ["Authentication:Audience"] = Audience,
             ["Authentication:RequireHttpsMetadata"] = "false",
@@ -77,14 +78,77 @@ public sealed class ProductApp : WebApplicationFactory<Program>
 
     public async Task AssignAsync(string tenantId, Guid userId, string role)
     {
+        await AddLocalUserAsync(tenantId, userId);
+        await AssignWithoutLocalUserAsync(tenantId, userId, role);
+    }
+
+    public async Task AssignWithoutLocalUserAsync(string tenantId, Guid userId, string role) =>
+        await ExecuteAsync(
+            "INSERT INTO role_assignments (\"TenantId\", \"UserId\", \"Role\", \"AssignedAt\") VALUES (@tenant, @user, @role, now())",
+            ("tenant", tenantId), ("user", userId), ("role", role));
+
+    public async Task AddLocalUserAsync(string tenantId, Guid userId, string? userType = "staff", bool disabled = false) =>
+        await ExecuteAsync(
+            "INSERT INTO local_users (\"TenantId\", \"UserId\", \"UserType\", \"Email\", \"IsDisabled\") VALUES (@tenant, @user, @type, NULL, @disabled) ON CONFLICT DO NOTHING",
+            ("tenant", tenantId), ("user", userId), ("type", (object?)userType ?? DBNull.Value), ("disabled", disabled));
+
+    public async Task InvokeAsync(string tenantId, object message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IMessageBus>().InvokeForTenantAsync(tenantId, message, TestContext.Current.CancellationToken);
+    }
+
+    public async Task<LocalUserRow?> FindLocalUserAsync(string tenantId, Guid userId)
+    {
         await using var connection = new NpgsqlConnection(Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new NpgsqlCommand(
-            "INSERT INTO role_assignments (\"TenantId\", \"UserId\", \"Role\", \"AssignedAt\") VALUES (@tenant, @user, @role, now())",
+            "SELECT \"UserType\", \"Email\", \"IsDisabled\" FROM local_users WHERE \"TenantId\" = @tenant AND \"UserId\" = @user",
             connection);
         command.Parameters.AddWithValue("tenant", tenantId);
         command.Parameters.AddWithValue("user", userId);
-        command.Parameters.AddWithValue("role", role);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        if (!await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            return null;
+        }
+
+        return new LocalUserRow(
+            reader.IsDBNull(0) ? null : reader.GetString(0),
+            reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.GetBoolean(2));
+    }
+
+    public async Task<string[]> RolesOfAsync(string tenantId, Guid userId)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT \"Role\" FROM role_assignments WHERE \"TenantId\" = @tenant AND \"UserId\" = @user ORDER BY \"Role\"",
+            connection);
+        command.Parameters.AddWithValue("tenant", tenantId);
+        command.Parameters.AddWithValue("user", userId);
+        var roles = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            roles.Add(reader.GetString(0));
+        }
+
+        return [.. roles];
+    }
+
+    private async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
         await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
@@ -107,3 +171,5 @@ public sealed class ProductApp : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services => services.AddTestTokenValidation(Audience));
     }
 }
+
+public sealed record LocalUserRow(string? UserType, string? Email, bool IsDisabled);
