@@ -60,7 +60,7 @@ A tenant user holding `product.roles.assign` gives a staff user of their tenant 
 3. **Given** a staff user with a Product role, **When** the admin removes it, **Then** the answer is 204 and the user's next request no longer has those permissions. Removing a role the user doesn't hold is also 204.
 4. **Given** an unknown role, **When** it is assigned or removed, **Then** the answer is a validation error.
 5. **Given** a user who is unknown to Product or belongs to another tenant, **When** a role is assigned or removed, **Then** the answer is 404.
-6. **Given** a customer or a disabled user, **When** a role is assigned to them, **Then** the request is refused with a clear error.
+6. **Given** a customer, **When** a role is assigned to them, **Then** the answer is 404, as for an unknown user (as in Identity). **Given** a disabled user, **When** a role is assigned to them, **Then** the answer is 409 `user-disabled`.
 7. **Given** an admin, **When** they try to remove their own administrator role, **Then** the request is refused with a clear error.
 8. **Given** a caller without `product.roles.assign`, **When** they assign or remove a role, **Then** the answer is 403 listing the missing permission.
 9. **Given** a caller holding `product.roles.view` but not `product.roles.assign`, **When** they call `GET /roles`, **Then** `canAssign` is false; holders of `product.roles.assign` get true.
@@ -89,7 +89,7 @@ A tenant user holding `product.roles.assign` gives a staff user of their tenant 
 - **FR-005**: When a user is disabled, they MUST lose every Product permission, and any cached permissions for them MUST be refreshed.
 - **FR-006**: Product MUST add the permission `product.roles.assign`, held only by the administrator role, with a display name.
 - **FR-007**: `PUT /users/{id}/roles/{role}` MUST assign a Product role and `DELETE /users/{id}/roles/{role}` MUST remove it, both answering 204 and both idempotent, and both requiring `product.roles.assign`.
-- **FR-008**: Assigning or removing MUST refuse an unknown role (validation error) and a user who is unknown or belongs to another tenant (404). Assigning MUST refuse a customer and a disabled user. Removing MUST refuse the caller's own administrator role. The refusals use the same error shapes as Identity's role assignment.
+- **FR-008**: Assigning or removing MUST refuse an unknown role (validation error) and a user who is unknown or belongs to another tenant (404). A customer is treated as an unknown user (404), as in Identity. Assigning MUST refuse a disabled user (409). Removing MUST refuse the caller's own administrator role. The refusals use the same error shapes as Identity's role assignment.
 - **FR-009**: Every change to a user's Product roles MUST publish the BuildingBlocks permission-change message, so the user's next request uses the new permissions.
 - **FR-010**: `GET /roles` MUST return `canAssign` true exactly for callers holding `product.roles.assign`.
 - **FR-011**: Only staff users with a tenant MUST get Product permissions; customers and the platform admin get none.
