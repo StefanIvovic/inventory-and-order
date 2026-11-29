@@ -35,6 +35,6 @@ The permission check runs first, then validation, then the user lookup, as in Id
 ## No-roles route test
 
 The test must now check exactly these three routes:
-- `DELETE /users/{id}/roles/{role} (Tenant)`
+- `DELETE /users/{id:guid}/roles/{role} (Tenant)`
 - `GET /roles (Tenant)`
-- `PUT /users/{id}/roles/{role} (Tenant)`
+- `PUT /users/{id:guid}/roles/{role} (Tenant)`

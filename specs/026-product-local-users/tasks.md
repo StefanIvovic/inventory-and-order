@@ -17,17 +17,17 @@
 
 ## Phase 1: Foundational (BuildingBlocks 0.7.0, packages, topology)
 
-- [ ] T001 Per-service dead letters, per research.md R1 and contracts/messaging.md. Tests first in `src/building-blocks/BuildingBlocks.Messaging.Tests/`:
+- [X] T001 Per-service dead letters, per research.md R1 and contracts/messaging.md. Tests first in `src/building-blocks/BuildingBlocks.Messaging.Tests/`:
   - `DeadLetterQueueTests.cs` (new): a listening host named `x` declares its queue with `x-dead-letter-exchange = x.dead-letters`, and the exchange `x.dead-letters` exists (check with an equivalent declare)
   - `UnknownMessageTests.cs`: the unknown message lands in `<subscriber>.dead-letters`
   - `PreDeclaredQueueTests.cs`: the pre-declared queue's `x-dead-letter-exchange` is `<queue>.dead-letters`
 
   See them fail, then set `CustomizeDeadLetterQueueing` in `UseBuildingBlocksMessaging` (`MessagingExtensions.cs`). The whole BuildingBlocks suite must be green
-- [ ] T002 Commit the BuildingBlocks change, tag `building-blocks/v0.7.0` locally, run `./scripts/pack.ps1`, and check that the feed holds the 0.7.0 packages (025 found a pack run can miss them). The tag is pushed in T016
-- [ ] T003 Re-pins:
+- [X] T002 Commit the BuildingBlocks change, tag `building-blocks/v0.7.0` locally, run `./scripts/pack.ps1`, and check that the feed holds the 0.7.0 packages (025 found a pack run can miss them). The tag is pushed in T016
+- [X] T003 Re-pins:
   - **Identity**: `src/services/identity/Directory.Packages.props` to BuildingBlocks 0.7.0, then `codegen -Check`, and the Identity suite must be green
   - **Product**: `Directory.Packages.props` to BuildingBlocks 0.7.0, and add `Identity.Contracts` 0.2.0; reference it from `Product.Api/Product.Api.csproj`; run `./scripts/restore-feed.ps1 -Service product`, which must pack 0.2.0 from its tag
-- [ ] T004 [P] `deploy/infra/rabbitmq/topology.json` per data-model.md "Broker objects":
+- [X] T004 [P] `deploy/infra/rabbitmq/topology.json` per data-model.md "Broker objects":
   - **Remove**: `wolverine-dead-letter-queue`
   - **Add**: `identity.dead-letters` and `product.dead-letters`, the `product` queue, and its three bindings
 
@@ -39,7 +39,7 @@
 
 **Independent Test**: spec.md US2.
 
-- [ ] T005 [US2] Tests first:
+- [X] T005 [US2] Tests first:
   - **`LocalUserTableTests.cs`**: implements data-model.md `LocalUser.TenantId`, `.UserId`, `.UserType`, `.Email` and `.IsDisabled`. It checks the key, the tenant filter, and that `ck_local_users_user_type` refuses an unknown type. It also checks the foreign key from `RoleAssignment` (TenantId, UserId) to `local_users`, which refuses an assignment for an unknown user.
   - **`LocalUserEventTests.cs`**, per research.md R3:
     - `UserRegistered` records type and email
@@ -57,7 +57,7 @@
   - **A raw assignment insert without a local user**: kept only for the foreign-key test.
 
   See the new tests fail
-- [ ] T006 [US2] Implement:
+- [X] T006 [US2] Implement:
   - `Persistence/LocalUser.cs`, with the domain methods from data-model.md
   - `ProductDbContext.cs`: `LocalUsers`, the check constraint, and the foreign key
   - the migration `LocalUsers` (`dotnet ef migrations add LocalUsers`)
@@ -65,7 +65,7 @@
   - `Program.cs`: the three `SubscribeToEvent` calls, `ListenToServiceQueue()`, and the `DbUpdateException` retry policy
 
   T005 must be green
-- [ ] T007 [US2] Permissions follow the local user, per research.md R4. Tests first, in `RolesTests.cs`:
+- [X] T007 [US2] Permissions follow the local user, per research.md R4. Tests first, in `RolesTests.cs`:
   - a staff user with an assignment but no local user gets 403
   - a disabled local user with an assignment gets 403, and after `UserDisabled` a previously allowed user gets 403 on the next request (the cache is refreshed)
   - a customer local user with an assignment gets 403
@@ -78,12 +78,12 @@
 
 **Independent Test**: spec.md US1.
 
-- [ ] T008 [US1] Tests first:
+- [X] T008 [US1] Tests first:
   - **`FirstAdminTests.cs`**: after `TenantCreated` alone, the admin's `GET /roles` is 200; after `UserDisabled` for the admin, it is 403.
   - **`BrokerDeliveryTests.cs`**, per research.md R8: a minimal Wolverine host named `identity`, using `UseBuildingBlocksMessaging` and `PublishEvent<TenantCreated>()` on the fixture's broker and a new database, publishes `TenantCreated` with the tenant set. The Product app's admin then gets 200, polling for up to 30 seconds. A second case publishes a `UserRegistered` whose payload `TenantId` differs from the envelope's tenant: the message ends up in `product.dead-letters`, and no local user is created.
 
   These depend on T006 and T009; write them now and see them fail
-- [ ] T009 [US1] Implement `product.roles.assign`, per data-model.md "Permissions and roles": `Authorization/ProductPermissions.cs` (+ `RolesAssign`, display name "Assign roles"). The administrator gets every permission. In `Features/ListRoles/GetRolesHandler.cs`, `canAssign` comes from `HasAsync(RolesAssign)`, per research.md R6. Update `RolesTests.cs`:
+- [X] T009 [US1] Implement `product.roles.assign`, per data-model.md "Permissions and roles": `Authorization/ProductPermissions.cs` (+ `RolesAssign`, display name "Assign roles"). The administrator gets every permission. In `Features/ListRoles/GetRolesHandler.cs`, `canAssign` comes from `HasAsync(RolesAssign)`, per research.md R6. Update `RolesTests.cs`:
   - the administrator lists both permissions, sorted by display name
   - `canAssign` is true for the administrator and false for the viewer
 
@@ -95,13 +95,13 @@
 
 **Independent Test**: spec.md US3.
 
-- [ ] T010 [US3] Tests first in `RoleAssignmentTests.cs`: every row of the contracts/http.md tables for `PUT` and `DELETE`, including:
+- [X] T010 [US3] Tests first in `RoleAssignmentTests.cs`: every row of the contracts/http.md tables for `PUT` and `DELETE`, including:
   - the order (403 before 400 before 404)
   - a customer is 404, and a user of another tenant is 404
   - the target user's next request has, or no longer has, the role's permissions
 
   Update `NoRolesRouteTests.cs` to the three routes in contracts/http.md. See them fail
-- [ ] T011 [US3] Implement, per research.md R5:
+- [X] T011 [US3] Implement, per research.md R5:
   - `Users/UserErrors.cs` and `Users/TenantUsers.cs`
   - `Features/AssignRole/AssignRole.cs` (commands and `CommandValidator`s), `RoleAssignmentHandlers.cs` and `RoleAssignmentEndpoints.cs`
 
@@ -111,10 +111,10 @@
 
 ## Phase 5: Polish
 
-- [ ] T012 Code generation: `./scripts/codegen.ps1 -Service product`, then commit `Product.Api/Internal/Generated/`; `-Check` must pass. Then the whole Product suite must be green
-- [ ] T013 [P] e2e: in `tests/e2e/specs/product-service.spec.ts`, the anonymous call is still 401. The signed-in demo admin polls `GET /api/product/roles` with `X-Bff-App: backoffice` until it gets 200 (up to 30 seconds), and the body has `canAssign` true and the two roles
-- [ ] T014 Rebuild, then run every suite: BuildingBlocks, Identity, Product and the gateway. Also run `scripts/check-analyzers.ps1` and `tools/RepoChecks images` and `packages`, then `./scripts/e2e.ps1` (all specs pass, "Topology matches.", the cleanup check clean). Check new files for comments
-- [ ] T015 Dev reset (the owner's approval of 2026-11-29), per quickstart.md section 3:
+- [X] T012 Code generation: `./scripts/codegen.ps1 -Service product`, then commit `Product.Api/Internal/Generated/`; `-Check` must pass. Then the whole Product suite must be green
+- [X] T013 [P] e2e: in `tests/e2e/specs/product-service.spec.ts`, the anonymous call is still 401. The signed-in demo admin polls `GET /api/product/roles` with `X-Bff-App: backoffice` until it gets 200 (up to 30 seconds), and the body has `canAssign` true and the two roles
+- [X] T014 Rebuild, then run every suite: BuildingBlocks, Identity, Product and the gateway. Also run `scripts/check-analyzers.ps1` and `tools/RepoChecks images` and `packages`, then `./scripts/e2e.ps1` (all specs pass, "Topology matches.", the cleanup check clean). Check new files for comments
+- [X] T015 Dev reset (the owner's approval of 2026-11-29), per quickstart.md section 3:
   1. `./scripts/dev.ps1 reset`, then `./scripts/dev.ps1 up -Profile infra,apps`
   2. `./scripts/check-topology.ps1` must report "Topology matches."
   3. In Playwright, sign in to the backoffice as the demo admin from `deploy/dev.env`: `/api/product/roles` must return 200 with `canAssign` true. Close the browser afterwards

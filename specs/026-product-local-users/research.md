@@ -83,6 +83,29 @@ Checked on 2026-11-29 against the code, and with throwaway spikes in the job scr
 - **Broker test**: one test starts a minimal Wolverine host named `identity`, using the BuildingBlocks messaging setup and `PublishEvent<TenantCreated>()`, on the fixture's broker and its own database. It publishes `TenantCreated`, and Product's app must then grant the role. This shows that the routing keys and the identities line up across packages.
 - **End to end**: the demo admin, seeded at stack start, polls `GET /api/product/roles` until it gets 200 with `canAssign` true. That covers the seed path and the start-up order.
 
+## R10. Findings from implementing
+
+- **Route names in the no-roles report**: it lists routes with their constraints, as `PUT /users/{id:guid}/roles/{role} (Tenant)`. The test and contracts/http.md use that form.
+- **`IMessageBus` is scoped**: test helpers that invoke handlers create a scope first.
+- **Analyzer exclusion for migrations**: Product's `Migrations` folder lacked Identity's `.editorconfig` with `generated_code = true`. The `LocalUsers` migration's array arguments then tripped CA1861. The file is copied from Identity.
+- **A brittle health test**: `HealthTests` asserted exactly one row in the migrations history. It now counts the migrations Product defines, and checks that none is recorded twice.
+- **Broker test isolation**: every Product test app listens on the shared queue `product`, so on the shared broker another test's app could take the message. `BrokerDeliveryTests` therefore starts its own broker, and `ProductApp.StartAsync` accepts one.
+- **Parallel delivery**: 10 parallel deliveries of the three messages for one user end in the right state. The `DbUpdateException` retry covers the insert race.
+- **Codegen check**: `codegen -Check` compares with git, so new generated files fail it until they are committed.
+- **Dev reset (owner-approved, done 2026-11-29)**:
+  - `check-topology.ps1` reports "Topology matches."; the old `Identity.Contracts.*` exchanges and `wolverine-dead-letter-queue` are gone (SC-007);
+  - in the browser, the demo admin gets 200 from `/api/product/roles` with `canAssign` true;
+  - Product was ready about 2 seconds before Identity seeded.
+- **Timing (SC-001)**: Identity logged "Demo tenant demo created" at 07:34:38.921, and the admin's assignment has `AssignedAt` 07:34:39.594, so the grant came 0.67 seconds after the seed.
+- **Results**:
+  - BuildingBlocks: 290 tests pass;
+  - Identity: 237 pass;
+  - Product: 67 pass;
+  - gateway: 113 pass;
+  - e2e: 5 specs pass, with "Topology matches." and the cleanup check clean;
+  - the analyzer, image-pin and package-pin checks pass.
+- **Test order, honestly**: T008's tests were implemented together with T009, so they weren't seen failing on their own first.
+
 ## R9. The reset after 026
 
 The owner resets the dev stack once after this feature by dropping the Identity and Product databases and rerunning `./scripts/dev.ps1 up`. The broker's volume is reset too, so the old exchanges and the shared dead-letter queue go.
