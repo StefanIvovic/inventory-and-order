@@ -17,6 +17,14 @@ public sealed class ProductPermissionProvider(ProductDbContext db) : IPermission
             return None;
         }
 
+        var activeStaff = await db.LocalUsers.AnyAsync(
+            u => u.TenantId == tenantId && u.UserId == user.UserId && u.UserType == LocalUser.Staff && !u.IsDisabled,
+            cancellationToken);
+        if (!activeStaff)
+        {
+            return None;
+        }
+
         var roles = await db.RoleAssignments
             .Where(a => a.TenantId == tenantId && a.UserId == user.UserId)
             .Select(a => a.Role)

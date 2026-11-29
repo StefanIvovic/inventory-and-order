@@ -18,7 +18,7 @@ public sealed class PreDeclaredQueueTests(MessagingFixture infra)
             await channel.ExchangeDeclareAsync($"{RoutingTests.Publisher}.events", ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellation);
             await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, arguments: new Dictionary<string, object?>
             {
-                ["x-dead-letter-exchange"] = "wolverine-dead-letter-queue",
+                ["x-dead-letter-exchange"] = $"{queue}.dead-letters",
                 ["x-queue-type"] = "classic",
             }, cancellationToken: cancellation);
             await channel.QueueBindAsync(queue, $"{RoutingTests.Publisher}.events", RoutingExtensions.IdentityOf<WidgetCreated>(), cancellationToken: cancellation);

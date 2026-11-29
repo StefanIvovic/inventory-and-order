@@ -15,7 +15,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
         TestContext.Current.TestOutputHelper?.WriteLine(report.ToString());
 
         Assert.True(report.Failures.Count == 0, report.ToString());
-        Assert.Equal(["GET /roles (Tenant)"], report.Checked.Order(StringComparer.Ordinal));
+        Assert.Equal(["DELETE /users/{id:guid}/roles/{role} (Tenant)", "GET /roles (Tenant)", "PUT /users/{id:guid}/roles/{role} (Tenant)"], report.Checked.Order(StringComparer.Ordinal));
         Assert.Empty(report.SignedIn);
         Assert.Contains("GET /health/live", report.Skipped);
         Assert.Contains("GET /health/ready", report.Skipped);

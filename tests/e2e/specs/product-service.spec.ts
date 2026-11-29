@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const adminEmail = process.env['DEMO_ADMIN_EMAIL'] ?? '';
 const adminPassword = process.env['DEMO_ADMIN_PASSWORD'] ?? '';
 
-test('a signed-in staff user reaches the Product service, which checks its own permissions', async ({ page }) => {
+test('the seeded demo admin can use the Product service and assign its roles', async ({ page }) => {
   expect(adminEmail, 'DEMO_ADMIN_EMAIL must be set').not.toBe('');
 
   const anonymous = await page.request.get('/api/product/roles', { headers: { 'X-Bff-App': 'backoffice' } });
@@ -17,9 +17,14 @@ test('a signed-in staff user reaches the Product service, which checks its own p
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('mat-toolbar')).toContainText(adminEmail);
 
-  const response = await page.request.get('/api/product/roles', { headers: { 'X-Bff-App': 'backoffice' } });
+  await expect
+    .poll(async () => (await page.request.get('/api/product/roles', { headers: { 'X-Bff-App': 'backoffice' } })).status(), {
+      message: 'Product has granted the seeded admin its administrator role',
+      timeout: 30_000,
+    })
+    .toBe(200);
 
-  expect(response.status()).toBe(403);
-  const problem = await response.json();
-  expect(problem.missingPermissions).toEqual(['product.roles.view']);
+  const body = await (await page.request.get('/api/product/roles', { headers: { 'X-Bff-App': 'backoffice' } })).json();
+  expect(body.canAssign).toBe(true);
+  expect(body.roles.map((role: { name: string }) => role.name)).toEqual(['product.administrator', 'product.viewer']);
 });

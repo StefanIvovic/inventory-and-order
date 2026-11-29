@@ -1,5 +1,7 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Product.Api.Persistence;
 
 namespace Product.Tests;
 
@@ -42,7 +44,9 @@ public sealed class HealthTests(ContainersFixture containers)
 
         using var client = two.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/ready", Cancellation)).StatusCode);
-        Assert.Equal(1L, await CountAsync(database, "SELECT count(*) FROM \"__EFMigrationsHistory\""));
+        var defined = typeof(ProductDbContext).Assembly.GetTypes().Count(t => t.GetCustomAttributes(typeof(MigrationAttribute), false).Length > 0);
+        Assert.Equal((long)defined, await CountAsync(database, "SELECT count(DISTINCT \"MigrationId\") FROM \"__EFMigrationsHistory\""));
+        Assert.Equal((long)defined, await CountAsync(database, "SELECT count(*) FROM \"__EFMigrationsHistory\""));
     }
 
     [Fact]
