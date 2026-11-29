@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
 using Wolverine;
 
 namespace BuildingBlocks.Messaging.Tests;
@@ -7,13 +8,15 @@ namespace BuildingBlocks.Messaging.Tests;
 [Collection(SequentialMessaging.Name)]
 public sealed class RoutingTests(MessagingFixture infra)
 {
+    public const string Publisher = "test";
+
     [Fact]
     public async Task EachSubscribingServiceGetsOneCopyAndOthersNone()
     {
-        await using var s1 = await StartAsync("s1", o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
-        await using var s2 = await StartAsync("s2", o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
-        await using var s3 = await StartAsync("s3", o => o.SubscribeToEvent<WidgetAudited>().ListenToServiceQueue());
-        await using var publisher = await StartAsync("pub", o => o.PublishEvent<WidgetCreated>());
+        await using var s1 = await StartAsync(TestServiceHost.UniqueName("s1"), o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
+        await using var s2 = await StartAsync(TestServiceHost.UniqueName("s2"), o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
+        await using var s3 = await StartAsync(TestServiceHost.UniqueName("s3"), o => o.SubscribeToEvent<WidgetAudited>().ListenToServiceQueue());
+        await using var publisher = await StartAsync(Publisher, o => o.PublishEvent<WidgetCreated>());
 
         await publisher.App.Services.GetRequiredService<IMessageBus>()
             .PublishAsync(new WidgetCreated(Guid.NewGuid(), "routed"), new DeliveryOptions { TenantId = "acme" });
@@ -27,10 +30,10 @@ public sealed class RoutingTests(MessagingFixture infra)
     }
 
     [Fact]
-    public async Task IdentityIsUsedOnTheWireAndAsExchangeName()
+    public async Task EventsGoThroughThePublishersTopicExchangeKeyedByIdentity()
     {
-        await using var subscriber = await StartAsync("sub", o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
-        await using var publisher = await StartAsync("pub", o => o.PublishEvent<WidgetCreated>());
+        await using var subscriber = await StartAsync(TestServiceHost.UniqueName("sub"), o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
+        await using var publisher = await StartAsync(Publisher, o => o.PublishEvent<WidgetCreated>());
 
         await publisher.App.Services.GetRequiredService<IMessageBus>()
             .PublishAsync(new WidgetCreated(Guid.NewGuid(), "identity"), new DeliveryOptions { TenantId = "acme" });
@@ -39,15 +42,23 @@ public sealed class RoutingTests(MessagingFixture infra)
         Assert.Equal("test.widget-created.v1", subscriber.Recorder.All.Single().MessageType);
         var cancellation = TestContext.Current.CancellationToken;
         await using var connection = await new ConnectionFactory { Uri = new Uri(infra.RabbitMq.ConnectionString) }.CreateConnectionAsync(cancellation);
-        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellation);
-        await channel.ExchangeDeclarePassiveAsync("test.widget-created.v1", cancellation);
+        await using (var channel = await connection.CreateChannelAsync(cancellationToken: cancellation))
+        {
+            await channel.ExchangeDeclareAsync("test.events", ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellation);
+        }
+
+        await using (var channel = await connection.CreateChannelAsync(cancellationToken: cancellation))
+        {
+            await Assert.ThrowsAsync<OperationInterruptedException>(() => channel.ExchangeDeclarePassiveAsync("test.widget-created.v1", cancellation));
+        }
+
     }
 
     [Fact]
     public async Task SubscriberStartedBeforeAnyPublishStillReceives()
     {
-        await using var subscriber = await StartAsync("early", o => o.SubscribeToEvent<WidgetAudited>().ListenToServiceQueue());
-        await using var publisher = await StartAsync("late", o => o.PublishEvent<WidgetAudited>());
+        await using var subscriber = await StartAsync(TestServiceHost.UniqueName("early"), o => o.SubscribeToEvent<WidgetAudited>().ListenToServiceQueue());
+        await using var publisher = await StartAsync(Publisher, o => o.PublishEvent<WidgetAudited>());
 
         await publisher.App.Services.GetRequiredService<IMessageBus>()
             .PublishAsync(new WidgetAudited(Guid.NewGuid()), new DeliveryOptions { TenantId = "acme" });
@@ -55,9 +66,10 @@ public sealed class RoutingTests(MessagingFixture infra)
         await Waiting.UntilAsync(() => subscriber.Recorder.Count(nameof(WidgetAudited)) == 1, TimeSpan.FromSeconds(60), "the early subscriber receives the first event");
     }
 
-    private async Task<TestServiceHost> StartAsync(string prefix, Action<WolverineOptions> routing) =>
+
+    private async Task<TestServiceHost> StartAsync(string serviceName, Action<WolverineOptions> routing) =>
         await TestServiceHost.StartAsync(
-            TestServiceHost.UniqueName(prefix),
+            serviceName,
             await infra.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken),
             new Uri(infra.RabbitMq.ConnectionString),
             routing);

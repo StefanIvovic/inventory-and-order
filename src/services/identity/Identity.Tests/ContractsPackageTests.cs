@@ -5,11 +5,11 @@ namespace Identity.Tests;
 public sealed class ContractsPackageTests
 {
     [Fact]
-    public void ContractsReferenceOnlyTheBaseLibrary()
+    public void ContractsReferenceOnlyTheBaseLibraryAndWolverineForTheirIdentity()
     {
         var references = typeof(TenantCreated).Assembly.GetReferencedAssemblies().Select(a => a.Name!).ToList();
 
-        Assert.All(references, name => Assert.True(name == "netstandard" || name.StartsWith("System", StringComparison.Ordinal), name));
+        Assert.All(references, name => Assert.True(name is "netstandard" or "Wolverine" || name.StartsWith("System", StringComparison.Ordinal), name));
     }
 
     [Fact]

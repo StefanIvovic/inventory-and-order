@@ -47,13 +47,13 @@ public sealed class TransactionTests(MessagingFixture infra)
         Assert.Equal(0, subscriber.Recorder.Count(nameof(WidgetCreated)));
     }
 
-    private Task<TestServiceHost> StartPublisherAsync() => StartAsync("pub", infra.RabbitMq, o => o.PublishEvent<WidgetCreated>());
+    private Task<TestServiceHost> StartPublisherAsync() => StartAsync(RoutingTests.Publisher, infra.RabbitMq, o => o.PublishEvent<WidgetCreated>());
 
-    private Task<TestServiceHost> StartSubscriberAsync() => StartAsync("sub", infra.RabbitMq, o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
+    private Task<TestServiceHost> StartSubscriberAsync() => StartAsync(TestServiceHost.UniqueName("sub"), infra.RabbitMq, o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
 
-    private async Task<TestServiceHost> StartAsync(string prefix, RabbitMqFixture rabbit, Action<WolverineOptions> routing) =>
+    private async Task<TestServiceHost> StartAsync(string serviceName, RabbitMqFixture rabbit, Action<WolverineOptions> routing) =>
         await TestServiceHost.StartAsync(
-            TestServiceHost.UniqueName(prefix),
+            serviceName,
             await infra.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken),
             new Uri(rabbit.ConnectionString),
             routing);
@@ -69,7 +69,7 @@ public sealed class BrokerOutageTests(MessagingFixture infra)
         await ownBroker.InitializeAsync();
         var rabbit = new Uri(ownBroker.ConnectionString);
         await using var publisher = await TestServiceHost.StartAsync(
-            TestServiceHost.UniqueName("pub"), await infra.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken), rabbit, o => o.PublishEvent<WidgetCreated>());
+            RoutingTests.Publisher, await infra.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken), rabbit, o => o.PublishEvent<WidgetCreated>());
         await using var subscriber = await TestServiceHost.StartAsync(
             TestServiceHost.UniqueName("sub"), await infra.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken), rabbit, o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue());
 

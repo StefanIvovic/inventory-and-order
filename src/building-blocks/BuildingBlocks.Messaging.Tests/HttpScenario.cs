@@ -21,9 +21,15 @@ public sealed class HttpScenario : IAsyncDisposable
     {
         var cancellation = TestContext.Current.CancellationToken;
         var rabbit = new Uri(infra.RabbitMq.ConnectionString);
+        await using (var connection = await RawMessages.ConnectAsync(infra))
+        await using (var channel = await connection.CreateChannelAsync(cancellationToken: cancellation))
+        {
+            await channel.QueueDeleteAsync(RoutingTests.Publisher, ifUnused: false, ifEmpty: false, cancellationToken: cancellation);
+        }
+
         var archive = await TestServiceHost.StartAsync(TestServiceHost.UniqueName("archive"), await infra.Postgres.CreateDatabaseAsync(cancellation), rabbit, o => o.SubscribeToEvent<WidgetAudited>().ListenToServiceQueue());
-        var auditor = await TestServiceHost.StartAsync(TestServiceHost.UniqueName("auditor"), await infra.Postgres.CreateDatabaseAsync(cancellation), rabbit, o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue().PublishEvent<WidgetAudited>());
-        var api = await TestServiceHost.StartAsync(TestServiceHost.UniqueName("api"), await infra.Postgres.CreateDatabaseAsync(cancellation), rabbit, o => o.PublishEvent<WidgetCreated>());
+        var auditor = await TestServiceHost.StartAsync(RoutingTests.Publisher, await infra.Postgres.CreateDatabaseAsync(cancellation), rabbit, o => o.SubscribeToEvent<WidgetCreated>().ListenToServiceQueue().PublishEvent<WidgetAudited>());
+        var api = await TestServiceHost.StartAsync(RoutingTests.Publisher, await infra.Postgres.CreateDatabaseAsync(cancellation), rabbit, o => o.PublishEvent<WidgetCreated>());
         auditor.Recorder.CascadeAudit = true;
         await auditor.SeedAsync("acme", "a1", "a2");
         await auditor.SeedAsync("globex", "g1");

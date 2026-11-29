@@ -11,6 +11,7 @@ on:
       - 'tests/e2e/**'
       - 'deploy/**'
       - 'scripts/e2e.ps1'
+      - 'scripts/check-topology.ps1'
       - 'scripts/check-test-cleanup.ps1'
       - '.github/workflows/e2e.yml'
   push:
@@ -24,6 +25,7 @@ on:
       - 'tests/e2e/**'
       - 'deploy/**'
       - 'scripts/e2e.ps1'
+      - 'scripts/check-topology.ps1'
       - 'scripts/check-test-cleanup.ps1'
       - '.github/workflows/e2e.yml'
 

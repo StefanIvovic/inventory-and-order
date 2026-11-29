@@ -31,6 +31,9 @@ try {
     & docker @compose up --build --detach --wait --wait-timeout 300
     if ($LASTEXITCODE -ne 0) { throw 'The end-to-end stack did not become healthy.' }
 
+    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'check-topology.ps1') -Project $Project
+    if ($LASTEXITCODE -ne 0) { throw 'The broker topology does not match deploy/infra/rabbitmq/topology.json.' }
+
     $env:COMPOSE_PROFILES = 'infra,apps,e2e'
     & docker @compose run --rm playwright
     $exitCode = $LASTEXITCODE

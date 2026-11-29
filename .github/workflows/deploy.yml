@@ -10,6 +10,8 @@ on:
       - 'src/services/product/**'
       - 'scripts/smoke-signin.ps1'
       - 'scripts/dev.ps1'
+      - 'scripts/check-topology.ps1'
+      - 'scripts/restore-feed.ps1'
       - 'scripts/check-test-cleanup.ps1'
       - 'tools/RepoChecks/**'
       - '.github/workflows/deploy.yml'
@@ -23,6 +25,8 @@ on:
       - 'src/services/product/**'
       - 'scripts/smoke-signin.ps1'
       - 'scripts/dev.ps1'
+      - 'scripts/check-topology.ps1'
+      - 'scripts/restore-feed.ps1'
       - 'scripts/check-test-cleanup.ps1'
       - 'tools/RepoChecks/**'
       - '.github/workflows/deploy.yml'
@@ -72,6 +76,10 @@ jobs:
       - name: Dev stack up
         shell: pwsh
         run: ./scripts/dev.ps1 up -Profile infra,apps
+
+      - name: Topology check
+        shell: pwsh
+        run: ./scripts/check-topology.ps1
 
       - name: Sign-in smoke through the gateway
         shell: pwsh
