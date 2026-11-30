@@ -44,8 +44,10 @@ public sealed class RolesTests(ContainersFixture containers)
         var permissions = roles.ToDictionary(
             r => r.GetProperty("name").GetString()!,
             r => r.GetProperty("permissions").EnumerateArray().Select(p => (p.GetProperty("name").GetString(), p.GetProperty("displayName").GetString())).ToList());
-        Assert.Equal([("product.roles.assign", "Assign roles"), ("product.roles.view", "View roles")], permissions["product.administrator"]);
-        Assert.Equal([("product.roles.view", "View roles")], permissions["product.viewer"]);
+        Assert.Equal(
+            [("product.roles.assign", "Assign roles"), ("product.products.manage", "Manage products"), ("product.settings.manage", "Manage settings"), ("product.products.view", "View products"), ("product.roles.view", "View roles")],
+            permissions["product.administrator"]);
+        Assert.Equal([("product.products.view", "View products"), ("product.roles.view", "View roles")], permissions["product.viewer"]);
         Assert.Equal(role == ProductRoles.Administrator, body.GetProperty("canAssign").GetBoolean());
     }
 

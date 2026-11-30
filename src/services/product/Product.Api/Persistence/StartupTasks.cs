@@ -1,4 +1,6 @@
+using BuildingBlocks.Lookups;
 using Microsoft.EntityFrameworkCore;
+using Product.Api.Catalog;
 
 namespace Product.Api.Persistence;
 
@@ -20,6 +22,7 @@ public sealed partial class StartupTasks(IServiceScopeFactory scopes, ILogger<St
     {
         await using var scope = scopes.CreateAsyncScope();
         await MigrateAsync(scope.ServiceProvider.GetRequiredService<ProductDbContext>(), cancellationToken);
+        await LookupSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ProductDbContext>(), ProductLookups.Catalog, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
