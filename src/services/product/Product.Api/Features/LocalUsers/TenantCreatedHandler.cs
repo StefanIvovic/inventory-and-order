@@ -26,6 +26,8 @@ public sealed class TenantCreatedHandler(IEventContext context, ProductDbContext
             user.MarkStaff();
         }
 
+        await SeedCurrenciesAsync(cancellationToken);
+
         if (await Db.RoleAssignments.AnyAsync(a => a.UserId == adminId && a.Role == ProductRoles.Administrator, cancellationToken))
         {
             return [];
@@ -33,5 +35,23 @@ public sealed class TenantCreatedHandler(IEventContext context, ProductDbContext
 
         Db.RoleAssignments.Add(RoleAssignment.Create(adminId, ProductRoles.Administrator, Clock.GetUtcNow()));
         return [new PermissionAssignmentsChanged(Tenant.TenantId, adminId)];
+    }
+
+    private async Task SeedCurrenciesAsync(CancellationToken cancellationToken)
+    {
+        if (await Db.TenantSettings.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var existing = await Db.TenantCurrencies.Select(c => c.Code).ToListAsync(cancellationToken);
+        var defaults = await Db.DefaultCurrencies.AsNoTracking().ToListAsync(cancellationToken);
+        var now = Clock.GetUtcNow();
+        foreach (var currency in defaults.Where(d => !existing.Contains(d.Code)))
+        {
+            Db.TenantCurrencies.Add(TenantCurrency.Create(currency.Code, currency.Name, currency.MinorUnits, now));
+        }
+
+        Db.TenantSettings.Add(Persistence.TenantSettings.Create(Persistence.TenantSettings.InitialCurrency));
     }
 }

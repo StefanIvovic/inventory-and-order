@@ -38,15 +38,17 @@ public sealed class ProductApp : WebApplicationFactory<Program>
     public const string Audience = "product";
 
     private readonly Dictionary<string, string?> settings;
+    private readonly Action<IServiceCollection>? testServices;
 
-    private ProductApp(Dictionary<string, string?> settings)
+    private ProductApp(Dictionary<string, string?> settings, Action<IServiceCollection>? testServices)
     {
         this.settings = settings;
+        this.testServices = testServices;
     }
 
     public string Database => settings["ConnectionStrings:Product"]!;
 
-    public static async Task<ProductApp> StartAsync(ContainersFixture containers, string? connectionString = null, string? rabbitMq = null)
+    public static async Task<ProductApp> StartAsync(ContainersFixture containers, string? connectionString = null, string? rabbitMq = null, Action<IServiceCollection>? testServices = null)
     {
         ArgumentNullException.ThrowIfNull(containers);
         var database = connectionString ?? await containers.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken);
@@ -57,7 +59,7 @@ public sealed class ProductApp : WebApplicationFactory<Program>
             ["Authentication:Authority"] = TestTokens.Issuer,
             ["Authentication:Audience"] = Audience,
             ["Authentication:RequireHttpsMetadata"] = "false",
-        });
+        }, testServices);
         _ = app.Server;
         return app;
     }
@@ -139,11 +141,27 @@ public sealed class ProductApp : WebApplicationFactory<Program>
         return [.. roles];
     }
 
-    private async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
+    public async Task<T?> ScalarAsync<T>(string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new NpgsqlConnection(Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        var result = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+        return result is null or DBNull ? default : (T)result;
+    }
+
+    public Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters) => ExecuteAsync(TimeSpan.FromSeconds(30), sql, parameters);
+
+    public async Task ExecuteAsync(TimeSpan timeout, string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = (int)timeout.TotalSeconds };
         foreach (var (name, value) in parameters)
         {
             command.Parameters.AddWithValue(name, value);
@@ -168,7 +186,11 @@ public sealed class ProductApp : WebApplicationFactory<Program>
         }
 
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        builder.ConfigureTestServices(services => services.AddTestTokenValidation(Audience));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddTestTokenValidation(Audience);
+            testServices?.Invoke(services);
+        });
     }
 }
 

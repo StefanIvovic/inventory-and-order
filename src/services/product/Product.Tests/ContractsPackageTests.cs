@@ -1,22 +1,35 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
+using Wolverine.Attributes;
 
 namespace Product.Tests;
 
-public sealed class ContractsPackageTests
+public sealed partial class ContractsPackageTests
 {
     private static readonly Assembly Contracts = Assembly.Load("Product.Contracts");
 
     [Fact]
-    public void ContractsReferenceOnlyTheBaseLibrary()
+    public void ContractsReferenceOnlyTheBaseLibraryAndWolverineForTheirIdentity()
     {
         var references = Contracts.GetReferencedAssemblies().Select(a => a.Name!).ToList();
 
-        Assert.All(references, name => Assert.True(name == "netstandard" || name.StartsWith("System", StringComparison.Ordinal), name));
+        Assert.All(references, name => Assert.True(name is "netstandard" or "Wolverine" || name.StartsWith("System", StringComparison.Ordinal), name));
     }
 
     [Fact]
-    public void ContractsHoldNoMessagesYet()
+    public void ContractsHoldExactlyTheFourProductEventsWithVersionedIdentities()
     {
-        Assert.Empty(Contracts.GetExportedTypes());
+        var identities = Contracts.GetExportedTypes()
+            .Select(t => t.GetCustomAttribute<MessageIdentityAttribute>()?.Alias)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.Equal(
+            ["product.product-archived.v1", "product.product-created.v1", "product.product-restored.v1", "product.product-updated.v1"],
+            identities);
+        Assert.All(identities, identity => Assert.Matches(IdentityFormat(), identity!));
     }
+
+    [GeneratedRegex(@"^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.v[1-9][0-9]*$", RegexOptions.CultureInvariant)]
+    private static partial Regex IdentityFormat();
 }

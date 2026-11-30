@@ -22,6 +22,172 @@ namespace Product.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lookup_types_code");
+
+                    b.ToTable("lookup_types", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lookup_types_code", "\"Code\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupValue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("LookupTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LookupTypeId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lookup_values_type_code");
+
+                    b.HasIndex("LookupTypeId", "Name", "Id")
+                        .HasDatabaseName("ix_lookup_values_type_name");
+
+                    b.ToTable("lookup_values", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lookup_values_code", "\"Code\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.CatalogProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .UseCollation("C");
+
+                    b.Property<string>("NormalizedSku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("C");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Currency");
+
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .HasDatabaseName("ix_products_tenant_name");
+
+                    b.HasIndex("TenantId", "NormalizedSku")
+                        .IsUnique()
+                        .HasDatabaseName("ux_products_tenant_sku");
+
+                    b.HasIndex("TenantId", "StatusId", "NormalizedSku")
+                        .HasDatabaseName("ix_products_tenant_status_sku");
+
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_products_price", "\"Price\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.DefaultCurrency", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<short>("MinorUnits")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Code")
+                        .HasName("pk_default_currencies");
+
+                    b.ToTable("default_currencies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_default_currencies_code", "\"Code\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_default_currencies_minor_units", "\"MinorUnits\" BETWEEN 0 AND 4");
+                        });
+                });
+
             modelBuilder.Entity("Product.Api.Persistence.LocalUser", b =>
                 {
                     b.Property<string>("TenantId")
@@ -78,6 +244,88 @@ namespace Product.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Product.Api.Persistence.TenantCurrency", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("MinorUnits")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("TenantId", "Code")
+                        .HasName("pk_tenant_currencies");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("tenant_currencies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tenant_currencies_code", "\"Code\" ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_tenant_currencies_minor_units", "\"MinorUnits\" BETWEEN 0 AND 4");
+                        });
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.TenantSettings", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("DefaultCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "DefaultCurrency");
+
+                    b.ToTable("tenant_settings", (string)null);
+                });
+
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupValue", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupType", null)
+                        .WithMany()
+                        .HasForeignKey("LookupTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.CatalogProduct", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupValue", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_status");
+
+                    b.HasOne("Product.Api.Persistence.TenantCurrency", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Currency")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_currency");
+                });
+
             modelBuilder.Entity("Product.Api.Persistence.RoleAssignment", b =>
                 {
                     b.HasOne("Product.Api.Persistence.LocalUser", null)
@@ -85,6 +333,16 @@ namespace Product.Api.Persistence.Migrations
                         .HasForeignKey("TenantId", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Product.Api.Persistence.TenantSettings", b =>
+                {
+                    b.HasOne("Product.Api.Persistence.TenantCurrency", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DefaultCurrency")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tenant_settings_default_currency");
                 });
 #pragma warning restore 612, 618
         }
