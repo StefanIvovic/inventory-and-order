@@ -15,8 +15,25 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
         TestContext.Current.TestOutputHelper?.WriteLine(report.ToString());
 
         Assert.True(report.Failures.Count == 0, report.ToString());
-        Assert.Equal(["DELETE /users/{id:guid}/roles/{role} (Tenant)", "GET /roles (Tenant)", "PUT /users/{id:guid}/roles/{role} (Tenant)"], report.Checked.Order(StringComparer.Ordinal));
-        Assert.Empty(report.SignedIn);
+        Assert.Equal(
+            [
+                "DELETE /currencies/{code} (Tenant)",
+                "DELETE /users/{id:guid}/roles/{role} (Tenant)",
+                "GET /currencies (Tenant)",
+                "GET /products (Tenant)",
+                "GET /products/{id:guid} (Tenant)",
+                "GET /roles (Tenant)",
+                "GET /settings (Tenant)",
+                "POST /currencies (Tenant)",
+                "POST /products (Tenant)",
+                "POST /products/{id:guid}/archive (Tenant)",
+                "POST /products/{id:guid}/restore (Tenant)",
+                "PUT /products/{id:guid} (Tenant)",
+                "PUT /settings/default-currency (Tenant)",
+                "PUT /users/{id:guid}/roles/{role} (Tenant)",
+            ],
+            report.Checked.Order(StringComparer.Ordinal));
+        Assert.Equal(["GET /lookups/{typeCode}/values"], report.SignedIn);
         Assert.Contains("GET /health/live", report.Skipped);
         Assert.Contains("GET /health/ready", report.Skipped);
     }
