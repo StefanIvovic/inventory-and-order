@@ -130,3 +130,19 @@ Product adds `BuildingBlocks.Lookups` 0.7.0 for `product-status` (`active`, `arc
 | `currency-unavailable` | 409 | a product create or edit whose currency was removed at the same moment |
 | `validation-failed` | 400 | a field fails validation; the answer lists each field |
 | `invalid-cursor` | 422 | the list gets a malformed cursor |
+
+## R12. Findings from implementing
+
+- **Restrict, not foreign-key**: with `ON DELETE RESTRICT`, deleting a referenced currency fails with `23001` (`restrict_violation`), not `23503`. A create that races a delete still fails with `23503`. The mapper handles both, and a table test asserts `23001`. Without that, a racing removal would have answered 500.
+- **Empty tenant on events**: the tenant is stamped on a product only when the changes are saved, after the handler has built its events. The first event test caught `TenantId` empty in every event. `ProductEvents` now takes the tenant from the handler's context.
+- **Price padding**: Postgres returns `numeric(19,4)` values padded (`19.9000`). Responses and events use `TenantCurrency.Trim`, so they carry `19.9`; the decimal-places check uses the same trimming.
+- **Event JSON**: Wolverine writes the body with camelCase names (`productId`, `tenantId`, …).
+- **Redelivered `TenantCreated`**: it seeds currencies only when the tenant has no settings row yet. A redelivery therefore never brings back a currency the admin removed.
+- **Slice layout**: the product slices live in `Features/Products/` (create, list and detail, change) rather than one folder per operation; the currency and settings slices in `Features/Currencies/` and `Features/Settings/`.
+- **Plan test timing**: seeding 110,000 rows exceeded Npgsql's 30-second command timeout when the whole suite ran in parallel. The seeding and `VACUUM ANALYZE` commands now allow 5 minutes. The plans themselves pass: an index range scan, with deep pages costing about the same as the first.
+- **Dev stack, updated without a reset**: the migration backfill gave the demo tenant EUR (its default) and USD; checked read-only through Playwright. `check-topology.ps1` reports "Topology matches." with `product.events` in it.
+- **Results**:
+  - Product: 133 tests pass;
+  - e2e: 6 specs pass, with "Topology matches." and the cleanup check clean;
+  - the analyzer, image-pin, package-pin and codegen checks pass.
+  - Identity, the gateway and BuildingBlocks are unchanged since 026 and weren't re-run.
