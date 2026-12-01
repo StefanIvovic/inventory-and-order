@@ -18,8 +18,8 @@
 
 ## Phase 1: Foundational
 
-- [ ] T001 `lookups/lookups-api.ts`: `values(typeCode, options = {}, service = identityService)`. Spec first in `lookups-api.spec.ts`: Product's service URL is used when it's given, and existing callers are unchanged
-- [ ] T002 [P] API clients, per data-model.md and 027 `contracts/http.md`; specs first for URLs, parameters (`status`, `q` trimmed and left out when empty, `after`, `includeTotal`) and bodies:
+- [X] T001 `lookups/lookups-api.ts`: `values(typeCode, options = {}, service = identityService)`. Spec first in `lookups-api.spec.ts`: Product's service URL is used when it's given, and existing callers are unchanged
+- [X] T002 [P] API clients, per data-model.md and 027 `contracts/http.md`; specs first for URLs, parameters (`status`, `q` trimmed and left out when empty, `after`, `includeTotal`) and bodies:
   - `products/products-api.ts` (+ spec): list, get, create, update, archive, restore
   - `currencies/currencies-api.ts` (+ spec): list, add, remove, setDefault
 
@@ -29,7 +29,7 @@
 
 **Independent Test**: spec.md US1.
 
-- [ ] T003 [US1] Spec first, `products/products-page.spec.ts`:
+- [X] T003 [US1] Spec first, `products/products-page.spec.ts`:
   - **States**: loading; loaded; empty, with and without a search; no access on 403; error with Try again; not available for the platform admin
   - **Paging**: sizes, previous and next, total on the first page, prefetch in the background, `invalid-cursor` restarts
   - **Search**: on Enter and the button only; typing sends nothing
@@ -38,7 +38,7 @@
   - **Price**: the API's number followed by its currency code (`19.9 EUR`), not reformatted
 
   See it fail
-- [ ] T004 [US1] `products/products-page.ts`, following research.md R1 and R2. Route `products` (lazy) in `app.routes.ts`. Shell entry Products for tenant staff, with `shell/shell.spec.ts` updated first. T003 green
+- [X] T004 [US1] `products/products-page.ts`, following research.md R1 and R2. Route `products` (lazy) in `app.routes.ts`. Shell entry Products for tenant staff, with `shell/shell.spec.ts` updated first. T003 green
 
 ---
 
@@ -46,7 +46,7 @@
 
 **Independent Test**: spec.md US2.
 
-- [ ] T005 [US2] Spec first, `products/product-dialog.spec.ts`:
+- [X] T005 [US2] Spec first, `products/product-dialog.spec.ts`:
   - **Create**: loads the currencies and preselects the default; field checks (SKU pattern, name and description lengths, price ≥ 0)
   - **Save**: success closes the dialog with the SKU; `errors.<field>` from the API shows on the field; `product-sku-taken` and `currency-unavailable` show at the top
   - **Edit**: loads the detail, prefills the fields with the product's currency, and the SKU is read-only
@@ -57,7 +57,7 @@
   - after saving, it shows "Product <SKU> saved." and reloads.
 
   See it fail
-- [ ] T006 [US2] `products/product-dialog.ts` (research.md R3) and the page's create and edit actions. T005 green
+- [X] T006 [US2] `products/product-dialog.ts` (research.md R3) and the page's create and edit actions. T005 green
 
 ---
 
@@ -65,7 +65,7 @@
 
 **Independent Test**: spec.md US3.
 
-- [ ] T007 [US3] Spec first, in the page spec:
+- [X] T007 [US3] Spec first, in the page spec:
   - Archive is offered only with `canArchive`, asks for confirmation (cancel sends nothing), then reloads and announces
   - Restore is offered only with `canRestore`
   - a 404 shows the API's message and reloads
@@ -78,7 +78,7 @@
 
 **Independent Test**: spec.md US4.
 
-- [ ] T008 [US4] Specs first:
+- [X] T008 [US4] Specs first:
   - **`currencies/currencies-page.spec.ts`**:
     - states (loading, loaded, no access, error, not available)
     - the table with a Default marker
@@ -89,15 +89,15 @@
     - `currency-exists` and field errors from the API
 
   See them fail
-- [ ] T009 [US4] `currencies/currencies-page.ts` and `currencies/add-currency-dialog.ts` (research.md R5). Route `currencies` (lazy) and shell entry Currencies, with `shell/shell.spec.ts` updated first. T008 green
+- [X] T009 [US4] `currencies/currencies-page.ts` and `currencies/add-currency-dialog.ts` (research.md R5). Route `currencies` (lazy) and shell entry Currencies, with `shell/shell.spec.ts` updated first. T008 green
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T010 [P] e2e `tests/e2e/specs/backoffice-products.spec.ts`, per research.md R8
-- [ ] T011 Run the whole backoffice Vitest suite and lint in the Node image, then the production build. Record the initial bundle size before and after; it must stay under the 500 kB warning. Then `./scripts/e2e.ps1`: all specs pass, the topology matches, and the cleanup check is clean. Rebuild the dev stack (`./scripts/dev.ps1 up -Profile infra,apps`, no reset) and check, read-only through Playwright, that the demo admin sees Products and Currencies and that both pages load. Check new files for comments
-- [ ] T012 Record findings in research.md. Commit docs first, then code in chunks:
+- [X] T010 [P] e2e `tests/e2e/specs/backoffice-products.spec.ts`, per research.md R8
+- [X] T011 Run the whole backoffice Vitest suite and lint in the Node image, then the production build. Record the initial bundle size before and after; it must stay under the 500 kB warning. Then `./scripts/e2e.ps1`: all specs pass, the topology matches, and the cleanup check is clean. Rebuild the dev stack (`./scripts/dev.ps1 up -Profile infra,apps`, no reset) and check, read-only through Playwright, that the demo admin sees Products and Currencies and that both pages load. Check new files for comments
+- [X] T012 Record findings in research.md. Commit docs first, then code in chunks:
   1. API clients and lookups
   2. Products page and dialog
   3. Currencies page

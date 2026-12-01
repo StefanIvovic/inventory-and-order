@@ -86,3 +86,18 @@ Read on 2026-11-30 from `src/web/backoffice/src/app`: the Tenants page and its c
 ## R9. Bundle
 
 Both pages are lazily loaded. The initial-bundle budget is a 500 kB warning and 1 MB error. The build shows the size before and after, and the change must stay under the warning.
+
+## R10. Findings from implementing
+
+- **The API's message**: `problemOf` didn't read the problem's `detail`, so a page couldn't show the service's message (FR-008). `Problem` now carries `detail`, and `messageOf(error, fallback)` picks the field errors, then the detail, then the fallback. The product page uses it for archive and restore, the currencies page for make default and remove. The dialogs put field errors on their fields and the rest at the top.
+- **Bundle over budget before this feature**: the initial bundle was already 656.02 kB on `master`, over the 500 kB warning. With this feature it is 656.78 kB (+0.76 kB, the two routes and nav entries). The pages are lazy chunks: `products-page` 18.09 kB, `currencies-page` 9.81 kB. Getting under the warning is a separate follow-up, not part of this feature.
+- **`maxlength` with signal forms**: Angular refuses a `maxlength` attribute on an input that uses `[formField]` (NG8022). The currency code relies on its validator instead.
+- **Upper-casing the code**: an effect upper-cases the model's code, so the input shows capitals as the user types, whatever order the input listeners run in.
+- **Currencies in the dialog**: they load in the foreground with the dialog's own progress bar, and with Try again when they fail.
+- **Navigation in other e2e specs**: `backoffice-staff` and `backoffice-tenants` asserted the staff menu as Home, Users, Roles; both now include Products and Currencies.
+- **e2e snack bars**: a snack bar that is still closing can overlap the next one; the spec matches snack bars by their text.
+- **Dev stack, updated without a reset**: the demo admin sees Products (empty, Create product shown, status Active) and Currencies (EUR default, USD with Make default and Remove); checked read-only through Playwright.
+- **Results**:
+  - backoffice: 290 Vitest tests in 28 files pass in the Node image; lint passes; the production build passes with the budget warning above;
+  - e2e: 7 specs pass, with "Topology matches." and the cleanup check clean;
+  - no server code changed, so the services weren't re-run.
