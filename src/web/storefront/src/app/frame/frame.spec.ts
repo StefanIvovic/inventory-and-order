@@ -24,6 +24,18 @@ describe('Frame', () => {
     expect(harness.location.assigned).toEqual(['/bff/shop/demo/login?returnUrl=' + encodeURIComponent('/shop/demo/some/page')]);
   });
 
+  it('links to the products of the shop for visitors and customers', async () => {
+    harness = setUpSession();
+    await loadAs(harness, null);
+    const visitor = render();
+    expect(visitor.element.querySelector<HTMLAnchorElement>('a[data-nav="products"]')?.getAttribute('href')).toBe('/demo/products');
+    expect(visitor.element.querySelector('a[data-nav="products"]')?.textContent?.trim()).toBe('Products');
+
+    await loadAs(harness, customer);
+    const signedIn = render();
+    expect(signedIn.element.querySelector<HTMLAnchorElement>('a[data-nav="products"]')?.getAttribute('href')).toBe('/demo/products');
+  });
+
   it('shows the sign-in error message', async () => {
     harness = setUpSession('/shop/demo/', '?signin-error=access_denied');
     await loadAs(harness, null);

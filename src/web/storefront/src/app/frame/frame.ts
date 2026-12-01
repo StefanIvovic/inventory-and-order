@@ -12,6 +12,7 @@ import { signInErrorMessage } from '../session/sign-in-errors';
   template: `
     <mat-toolbar>
       <a class="title" [routerLink]="['/', session.shop]">{{ session.shop }}</a>
+      <a mat-button class="nav" data-nav="products" [routerLink]="['/', session.shop, 'products']">Products</a>
       <span class="spacer"></span>
       @if (user(); as current) {
         <button mat-button type="button" aria-label="Account menu" [matMenuTriggerFor]="menu">

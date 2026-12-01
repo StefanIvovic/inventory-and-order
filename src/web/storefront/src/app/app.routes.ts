@@ -10,6 +10,8 @@ export const routes: Routes = [
     children: [
       { path: '', component: Home },
       { path: 'account', component: Account },
+      { path: 'products', loadComponent: () => import('./catalog/catalog-page').then((page) => page.CatalogPage) },
+      { path: 'products/:id', loadComponent: () => import('./catalog/product-page').then((page) => page.ProductPage) },
       { path: '**', component: Home },
     ],
   },
