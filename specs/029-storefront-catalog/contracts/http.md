@@ -7,7 +7,7 @@ Tenant routes, added beside 027's `contracts/http.md`. Through the gateway they 
 | Route | Permission | Answer |
 |---|---|---|
 | `GET /catalog/products?q=&size=25&after=&includeTotal=false` | `product.catalog.view` | 200, as in "List shape" below. A bad cursor is 422 `invalid-cursor`; a bad size or q is 400 |
-| `GET /catalog/products/{id:guid}` | `product.catalog.view` | 200 `CatalogDetail`; archived, unknown or another tenant's: 404 `product` |
+| `GET /catalog/products/{id:guid}` | `product.catalog.view` | 200 `CatalogDetail`; archived, unknown or another tenant's: 404 `not-found` ("The requested product was not found.") |
 
 **Who has `product.catalog.view`**:
 - every customer of the tenant, unless Product knows them as disabled;

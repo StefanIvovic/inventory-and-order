@@ -23,7 +23,7 @@ Read on 2026-12-01 from Product (`Authorization/`, `Features/Products/ListProduc
 - **List**: query `q`, `size` (1–100, default 25), `after` and `includeTotal`, with no `status`.
   - It reuses 027's query shape: active products only, ordered by normalized SKU, prefix search on SKU or name, and the same cursor (`ProductCursor`).
   - The cursor is shared, so a refused token answers 422 `invalid-cursor`, as on the staff list.
-- **Detail**: an active product of the tenant, or 404 `product`. An archived product is also 404, so customers can't tell it exists.
+- **Detail**: an active product of the tenant, or 404 `not-found`. An archived product is also 404, so customers can't tell it exists.
 - **Views**: `CatalogItem { id, sku, name, price, currency }`, `CatalogList { items, nextCursor, total? }` and `CatalogDetail` (the item plus `description`). There are no action flags, status or timestamps.
 
 ## R4. Route tests
@@ -78,3 +78,16 @@ Read on 2026-12-01 from Product (`Authorization/`, `Features/Products/ListProduc
 ## R8. Codegen
 
 Product ships pre-generated Wolverine handlers (`TypeLoadMode.Static`). The new handlers are generated with the existing codegen command, and the CI guard checks that they match.
+
+## R9. Findings from implementing
+
+- **The 404 code**: `NotFoundException("product")` answers with the shared code `not-found`; "product" only goes into the message ("The requested product was not found."). The first test run caught it. The contract, this research and the tasks now say `not-found`; 027's contract has the same shorthand.
+- **New customers**: a customer with no row in `local_users` reads the catalog (tested), so the first call never waits for `UserRegistered`. A disabled customer is refused, and `UserDisabled` clears the cache on the next request (tested).
+- **Codegen left half-done**: `codegen.ps1` deletes `Internal/Generated` before writing it. A run that was cut off left the folder missing; rerunning the script restored it, with only the two registries changed and four new catalog files.
+- **Storefront bundle**: the initial bundle went from 417.23 kB to 472.37 kB (+55 kB), still under the 500 kB warning. A build without the two lazy routes is 417.40 kB, and a build without the header link is 472.21 kB, so the growth comes from the first lazy routes: the builder moves the parts that the lazy pages and the main bundle share into the main bundle. The pages themselves are lazy chunks: `catalog-page` 197.59 kB and `product-page` 2.93 kB. Loading them eagerly would cost more.
+- **Dev stack, updated without a reset**: a visitor at `/shop/demo/products` sees the Products link and the sign-in prompt; checked read-only through Playwright.
+- **Results**:
+  - Product: 168 tests pass; the codegen, image-pin and package-pin checks pass;
+  - storefront: 88 Vitest tests in 11 files pass in the Node image; lint and the production build pass;
+  - backoffice: 290 tests pass, unchanged;
+  - e2e: 8 specs pass, with "Topology matches." and the cleanup check clean.
