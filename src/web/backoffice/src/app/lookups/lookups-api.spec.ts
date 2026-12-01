@@ -32,6 +32,17 @@ describe('LookupsApi', () => {
     expect(await answer).toEqual(items);
   });
 
+  it('reads the values from another service when it is given', async () => {
+    const answer = firstValueFrom(api.values('product-status', { background: true }, '/api/product'));
+
+    const request = http.expectOne((candidate) => candidate.url === '/api/product/lookups/product-status/values');
+    expect(request.request.params.get('size')).toBe('200');
+    expect(request.request.context.get(BACKGROUND)).toBe(true);
+    request.flush({ items: [{ id: 'a', code: 'active', name: 'Active' }], nextCursor: null });
+
+    expect(await answer).toEqual([{ id: 'a', code: 'active', name: 'Active' }]);
+  });
+
   it('asks for a page with search, ids, codes and cursor', async () => {
     const answer = firstValueFrom(api.page('a b', { q: ' sta ', ids: ['1', '2'], codes: ['x'], size: 50, after: 'c1' }));
 

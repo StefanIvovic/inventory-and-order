@@ -31,8 +31,8 @@ export class LookupsApi {
 
   private readonly http = inject(HttpClient);
 
-  values(typeCode: string, options: RequestOptions = {}): Observable<LookupValue[]> {
-    return this.page(typeCode, { size: LookupsApi.maxValues }, identityService, options).pipe(map((page) => page.items));
+  values(typeCode: string, options: RequestOptions = {}, service = identityService): Observable<LookupValue[]> {
+    return this.page(typeCode, { size: LookupsApi.maxValues }, service, options).pipe(map((page) => page.items));
   }
 
   page(typeCode: string, request: LookupPageRequest, service = identityService, options: RequestOptions = {}): Observable<LookupValuePage> {

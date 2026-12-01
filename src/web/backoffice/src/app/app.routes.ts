@@ -6,5 +6,7 @@ export const routes: Routes = [
   { path: 'tenants', loadComponent: () => import('./tenants/tenants-page').then((page) => page.TenantsPage) },
   { path: 'users', loadComponent: () => import('./users/users-page').then((page) => page.UsersPage) },
   { path: 'roles', loadComponent: () => import('./roles/roles-page').then((page) => page.RolesPage) },
+  { path: 'products', loadComponent: () => import('./products/products-page').then((page) => page.ProductsPage) },
+  { path: 'currencies', loadComponent: () => import('./currencies/currencies-page').then((page) => page.CurrenciesPage) },
   { path: '**', component: Home },
 ];

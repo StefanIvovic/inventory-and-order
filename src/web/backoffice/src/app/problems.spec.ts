@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { problemOf } from './problems';
+import { messageOf, problemOf } from './problems';
 
 const rfcConflict = 'https://tools.ietf.org/html/rfc9110#section-15.5.10';
 const rfcBadRequest = 'https://tools.ietf.org/html/rfc9110#section-15.5.1';
@@ -28,6 +28,33 @@ describe('problemOf', () => {
     const error = new HttpErrorResponse({ status: 409, error: { type: rfcConflict, title: 'Conflict', status: 409, code: 'tenant-slug-taken' } });
 
     expect(problemOf(error)).toEqual({ status: 409, code: 'tenant-slug-taken', errors: {} });
+  });
+
+  it('reads the service message from the detail', () => {
+    const error = new HttpErrorResponse({
+      status: 409,
+      error: { type: rfcConflict, title: 'Conflict', status: 409, code: 'currency-in-use', detail: 'The currency is used by at least one product.' },
+    });
+
+    expect(problemOf(error)?.detail).toBe('The currency is used by at least one product.');
+  });
+
+  it('has no detail when the service sends none or a non-string one', () => {
+    expect(problemOf(new HttpErrorResponse({ status: 409, error: { code: 'x' } }))?.detail).toBeUndefined();
+    expect(problemOf(new HttpErrorResponse({ status: 409, error: { code: 'x', detail: 5 } }))?.detail).toBeUndefined();
+  });
+
+  describe('messageOf', () => {
+    it('prefers the field errors, then the detail, then the fallback', () => {
+      const withFields = new HttpErrorResponse({ status: 400, error: { detail: 'Invalid.', errors: { currency: ['Not in the list.'], name: ['Too long.'] } } });
+      const withDetail = new HttpErrorResponse({ status: 409, error: { code: 'x', detail: 'Taken.' } });
+      const bare = new HttpErrorResponse({ status: 500, error: 'oops' });
+
+      expect(messageOf(withFields, 'Failed.')).toBe('Not in the list. Too long.');
+      expect(messageOf(withDetail, 'Failed.')).toBe('Taken.');
+      expect(messageOf(bare, 'Failed.')).toBe('Failed.');
+      expect(messageOf(new Error('x'), 'Failed.')).toBe('Failed.');
+    });
   });
 
   it('falls back to the type for gateway problems', () => {

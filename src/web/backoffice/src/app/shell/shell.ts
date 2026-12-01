@@ -24,6 +24,8 @@ const homeEntry: NavigationEntry = { label: 'Home', path: '/' };
 const tenantsEntry: NavigationEntry = { label: 'Tenants', path: '/tenants' };
 const usersEntry: NavigationEntry = { label: 'Users', path: '/users' };
 const rolesEntry: NavigationEntry = { label: 'Roles', path: '/roles' };
+const productsEntry: NavigationEntry = { label: 'Products', path: '/products' };
+const currenciesEntry: NavigationEntry = { label: 'Currencies', path: '/currencies' };
 const userTypeList = 'user-type';
 
 @Component({
@@ -158,7 +160,7 @@ export class Shell {
   });
 
   protected readonly entries = computed(() =>
-    this.user()?.userType === 'platform' ? [homeEntry, tenantsEntry] : [homeEntry, usersEntry, rolesEntry],
+    this.user()?.userType === 'platform' ? [homeEntry, tenantsEntry] : [homeEntry, usersEntry, rolesEntry, productsEntry, currenciesEntry],
   );
 
   constructor() {

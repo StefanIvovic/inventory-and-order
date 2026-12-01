@@ -1,0 +1,238 @@
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { CurrenciesApi, CurrencyList } from '../currencies/currencies-api';
+import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
+import { ProductDialog, ProductDialogData } from './product-dialog';
+import { ProductDetail, ProductsApi } from './products-api';
+
+const currencies: CurrencyList = {
+  items: [
+    { code: 'EUR', name: 'Euro', minorUnits: 2, isDefault: false, actions: { canRemove: false, canSetDefault: true } },
+    { code: 'USD', name: 'United States dollar', minorUnits: 2, isDefault: true, actions: { canRemove: false, canSetDefault: false } },
+  ],
+  actions: { canAdd: true },
+};
+
+const detail: ProductDetail = {
+  id: 'p-1',
+  sku: 'MUG',
+  name: 'Mug',
+  description: 'Big mug',
+  price: 7.5,
+  currency: 'EUR',
+  status: 'active',
+  createdAt: '2026-11-30T10:00:00Z',
+  updatedAt: '2026-11-30T10:00:00Z',
+  actions: { canEdit: true, canArchive: true, canRestore: false },
+};
+
+type Field = 'sku' | 'name' | 'description' | 'price';
+
+describe('ProductDialog', () => {
+  let harness: SessionHarness;
+  let closed: unknown[];
+
+  async function setUp(data: ProductDialogData) {
+    closed = [];
+    TestBed.overrideProvider(MatDialogRef, { useValue: { close: (value: unknown) => closed.push(value), disableClose: false } });
+    TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: data });
+    harness = setUpSession();
+    await loadAs(harness, staffUser);
+  }
+
+  afterEach(() => harness.http.verify());
+
+  function render() {
+    const fixture = TestBed.createComponent(ProductDialog);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      for (let tick = 0; tick < 5; tick++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      fixture.detectChanges();
+    };
+    const input = (name: Field) => element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-field="${name}"]`)!;
+    const type = (name: Field, value: string) => {
+      const field = input(name);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      field.dispatchEvent(new Event('blur'));
+    };
+    const fill = async (values: Partial<Record<Field, string>>) => {
+      const all = { sku: 'MUG', name: 'Mug', description: '', price: '7.5', ...values };
+      for (const [name, value] of Object.entries(all)) {
+        if (!input(name as Field).readOnly) {
+          type(name as Field, value);
+        }
+      }
+      await settle();
+    };
+    const currency = () => element.querySelector('mat-select[data-field="currency"] .mat-mdc-select-value')?.textContent?.trim();
+    const currencyOptions = async () => {
+      element.querySelector<HTMLElement>('mat-select[data-field="currency"] .mat-mdc-select-trigger')?.click();
+      await settle();
+      const texts = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
+      return texts;
+    };
+    const pickCurrency = async (text: string) => {
+      element.querySelector<HTMLElement>('mat-select[data-field="currency"] .mat-mdc-select-trigger')?.click();
+      await settle();
+      Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === text)?.click();
+      await settle();
+    };
+    const saveButton = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const save = async () => {
+      saveButton().click();
+      await settle();
+    };
+    const errorsUnder = (name: Field) =>
+      Array.from(input(name).closest('mat-form-field')?.querySelectorAll('mat-error') ?? []).map((error) => error.textContent?.trim());
+    const topError = () => element.querySelector('[role="alert"]')?.textContent?.trim();
+    const title = () => element.querySelector('h2')?.textContent?.trim();
+    return { element, settle, input, type, fill, currency, currencyOptions, pickCurrency, saveButton, save, errorsUnder, topError, title };
+  }
+
+  async function opened(data: ProductDialogData = { id: null }) {
+    await setUp(data);
+    const view = render();
+    harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+    if (data.id) {
+      harness.http.expectOne(`${ProductsApi.url}/${data.id}`).flush(detail);
+    }
+
+    await view.settle();
+    return view;
+  }
+
+  describe('create', () => {
+    it('loads the tenant currencies and preselects the default', async () => {
+      const view = await opened();
+
+      expect(view.title()).toBe('Create product');
+      expect(view.currency()).toBe('USD · United States dollar');
+      expect(await view.currencyOptions()).toEqual(['EUR · Euro', 'USD · United States dollar']);
+    });
+
+    it('says when the currencies cannot be loaded and tries again', async () => {
+      await setUp({ id: null });
+      const view = render();
+      harness.http.expectOne(CurrenciesApi.url).flush({}, { status: 500, statusText: 'Error' });
+      await view.settle();
+
+      expect(view.element.textContent).toContain('The product form could not be loaded.');
+      Array.from(view.element.querySelectorAll<HTMLButtonElement>('button')).find((button) => button.textContent?.trim() === 'Try again')?.click();
+      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      await view.settle();
+      expect(view.currency()).toBe('USD · United States dollar');
+    });
+
+    it.each([
+      ['sku', 'has space', 'Use 1–64 letters, digits, dots, hyphens or underscores.'],
+      ['sku', '', 'Required.'],
+      ['name', '', 'Required.'],
+      ['name', 'x'.repeat(201), 'At most 200 characters.'],
+      ['description', 'x'.repeat(2001), 'At most 2000 characters.'],
+      ['price', '', 'Required.'],
+      ['price', '-1', 'Enter a number of at least 0.'],
+      ['price', 'abc', 'Enter a number of at least 0.'],
+    ] as [Field, string, string][])('checks %s = %j before sending', async (field, value, message) => {
+      const view = await opened();
+      await view.fill({ [field]: value });
+
+      expect(view.errorsUnder(field)).toContain(message);
+      expect(view.saveButton().disabled).toBe(true);
+    });
+
+    it('sends the trimmed fields with the chosen currency and closes with the SKU', async () => {
+      const view = await opened();
+      await view.fill({ sku: ' MUG-1 ', name: '  Mug ', description: '  ', price: ' 7.50 ' });
+      await view.pickCurrency('EUR · Euro');
+      await view.save();
+
+      const request = harness.http.expectOne(ProductsApi.url);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ sku: 'MUG-1', name: 'Mug', description: null, price: 7.5, currency: 'EUR' });
+      request.flush({ id: 'p-9' }, { status: 201, statusText: 'Created' });
+      await view.settle();
+
+      expect(closed).toEqual(['MUG-1']);
+    });
+
+    it('shows the service field errors under their fields and the others at the top', async () => {
+      const view = await opened();
+      await view.fill({});
+      await view.save();
+
+      harness.http
+        .expectOne(ProductsApi.url)
+        .flush(
+          { code: 'validation-failed', errors: { price: ['Too many decimals.'], currency: ['Unknown currency.'] } },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await view.settle();
+
+      expect(view.errorsUnder('price')).toContain('Too many decimals.');
+      expect(view.topError()).toContain('Unknown currency.');
+      expect(closed).toEqual([]);
+    });
+
+    it.each([
+      ['product-sku-taken', 'Another product in this tenant already uses this SKU.'],
+      ['currency-unavailable', "The currency is no longer in the tenant's list."],
+    ])('shows the %s conflict with the service message at the top', async (code, detailText) => {
+      const view = await opened();
+      await view.fill({});
+      await view.save();
+
+      harness.http.expectOne(ProductsApi.url).flush({ status: 409, code, detail: detailText }, { status: 409, statusText: 'Conflict' });
+      await view.settle();
+
+      expect(view.topError()).toBe(detailText);
+      expect(closed).toEqual([]);
+    });
+
+    it('shows a generic message when the service gives none', async () => {
+      const view = await opened();
+      await view.fill({});
+      await view.save();
+
+      harness.http.expectOne(ProductsApi.url).flush({}, { status: 500, statusText: 'Error' });
+      await view.settle();
+
+      expect(view.topError()).toBe('The product could not be saved. Please try again.');
+    });
+  });
+
+  describe('edit', () => {
+    it('loads the product and prefills it with its own currency, with the SKU read-only', async () => {
+      const view = await opened({ id: 'p-1' });
+
+      expect(view.title()).toBe('Edit product');
+      expect(view.input('sku').value).toBe('MUG');
+      expect(view.input('sku').readOnly).toBe(true);
+      expect(view.input('name').value).toBe('Mug');
+      expect(view.input('description').value).toBe('Big mug');
+      expect(view.input('price').value).toBe('7.5');
+      expect(view.currency()).toBe('EUR · Euro');
+    });
+
+    it('sends the changes without the SKU and closes with the SKU', async () => {
+      const view = await opened({ id: 'p-1' });
+      view.type('price', '8');
+      await view.settle();
+      await view.save();
+
+      const request = harness.http.expectOne(`${ProductsApi.url}/p-1`);
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ name: 'Mug', description: 'Big mug', price: 8, currency: 'EUR' });
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      await view.settle();
+
+      expect(closed).toEqual(['MUG']);
+    });
+  });
+});
