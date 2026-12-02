@@ -45,8 +45,8 @@
 
 ## Phase 5 — PR 05 `05-gateway-route` (gateway)
 
-- [ ] T013 Tests first in `src/gateway/Gateway.Tests/RoutingTests.cs` and `ApiForwardingTests.cs`: `/api/inventory/**` needs a session and forwards with the prefix removed. See them fail
-- [ ] T014 `src/gateway/Gateway.Api/appsettings.json` route `api-inventory` and cluster `inventory`; `src/gateway/compose.yaml` address. T013 green
+- [X] T013 Tests first in `src/gateway/Gateway.Tests/RoutingTests.cs` and `ApiForwardingTests.cs`: `/api/inventory/**` needs a session and forwards with the prefix removed. See them fail
+- [X] T014 `src/gateway/Gateway.Api/appsettings.json` route `api-inventory` and cluster `inventory`; `src/gateway/compose.yaml` address. T013 green
 
 ## Phase 6 — PR 06 `06-contracts-project` (package)
 
