@@ -29,12 +29,22 @@ public static class CatalogApi
         return viewer;
     }
 
-    public static async Task<HttpResponseMessage> SendAsync(ProductApp app, HttpMethod method, Guid caller, string path, object? body = null, string tenant = Tenant)
+    public static Task<HttpResponseMessage> SendAsync(ProductApp app, HttpMethod method, Guid caller, string path, object? body = null, string tenant = Tenant) =>
+        SendWithTokenAsync(app, method, ProductApp.StaffToken(caller, tenant), path, body);
+
+    public static Task<HttpResponseMessage> SendAsCustomerAsync(ProductApp app, HttpMethod method, Guid customer, string path, object? body = null, string tenant = Tenant) =>
+        SendWithTokenAsync(app, method, ProductApp.CustomerToken(customer, tenant), path, body);
+
+    public static async Task<HttpResponseMessage> SendWithTokenAsync(ProductApp app, HttpMethod method, string? token, string path, object? body = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         using var client = app.CreateClient();
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ProductApp.StaffToken(caller, tenant));
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
         if (body is not null)
         {
             request.Content = JsonContent.Create(body);

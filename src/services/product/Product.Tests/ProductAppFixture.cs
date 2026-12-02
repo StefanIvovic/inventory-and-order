@@ -66,6 +66,8 @@ public sealed class ProductApp : WebApplicationFactory<Program>
 
     public static string StaffToken(Guid userId, string tenantId) => TestTokens.For(userId, tenantId, audience: Audience);
 
+    public static string CustomerToken(Guid userId, string tenantId) => TestTokens.For(userId, tenantId, BuildingBlocks.Core.Identity.UserType.Customer, Audience);
+
     public async Task WaitUntilMigratedAsync()
     {
         var state = Services.GetRequiredService<MigrationState>();

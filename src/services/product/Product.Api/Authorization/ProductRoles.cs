@@ -9,7 +9,7 @@ public static class ProductRoles
         new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             [Administrator] = ProductPermissions.All,
-            [Viewer] = [ProductPermissions.RolesView, ProductPermissions.ProductsView],
+            [Viewer] = [ProductPermissions.RolesView, ProductPermissions.ProductsView, ProductPermissions.CatalogView],
         };
 
     public static IReadOnlyDictionary<string, string> DisplayNames { get; } =
