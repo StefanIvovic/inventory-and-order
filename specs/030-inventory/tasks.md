@@ -40,8 +40,8 @@
 
 ## Phase 4 — PR 04 `04-ci` (ci)
 
-- [ ] T011 `.github/workflows/inventory.yml` copied from `product.yml` (build, tests, codegen guard, Static smoke start, cleanup check)
-- [ ] T012 `.github/workflows/deploy.yml` and `e2e.yml`: add `src/services/inventory/**` to their paths
+- [X] T011 `.github/workflows/inventory.yml` copied from `product.yml` (build, tests, codegen guard, Static smoke start, cleanup check)
+- [X] T012 `.github/workflows/deploy.yml` and `e2e.yml`: add `src/services/inventory/**` to their paths
 
 ## Phase 5 — PR 05 `05-gateway-route` (gateway)
 
