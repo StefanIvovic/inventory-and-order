@@ -24,6 +24,10 @@
     <Project Path="src/services/identity/Identity.Contracts/Identity.Contracts.csproj" />
     <Project Path="src/services/identity/Identity.Tests/Identity.Tests.csproj" />
   </Folder>
+  <Folder Name="/services/inventory/">
+    <Project Path="src/services/inventory/Inventory.Api/Inventory.Api.csproj" />
+    <Project Path="src/services/inventory/Inventory.Tests/Inventory.Tests.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/RepoChecks/RepoChecks.csproj" />
     <Project Path="tools/RepoChecks.Tests/RepoChecks.Tests.csproj" />
