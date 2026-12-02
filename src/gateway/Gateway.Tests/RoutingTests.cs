@@ -45,6 +45,7 @@ public sealed class RoutingTests
 
         Assert.Contains(routes, route => route.RouteId == "api-identity");
         Assert.Contains(routes, route => route.RouteId == "api-product" && route.Match.Path == "/api/product/{**rest}" && route.ClusterId == "product");
+        Assert.Contains(routes, route => route.RouteId == "api-inventory" && route.Match.Path == "/api/inventory/{**rest}" && route.ClusterId == "inventory");
     }
 
     [Theory]

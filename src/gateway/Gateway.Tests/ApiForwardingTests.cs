@@ -201,4 +201,33 @@ public sealed class ApiForwardingTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.Status);
         Assert.Empty(app.ProductApi.RequestsTo("/roles"));
     }
+
+    [Fact]
+    public async Task InventoryCallsReachTheInventoryServiceWithTheBearerTokenAndWithoutThePrefix()
+    {
+        await using var app = await GatewayApp.StartAsync();
+        using var browser = await app.SignedInBackofficeAsync();
+
+        var response = await browser.GetAsync("/api/inventory/roles?x=1", request => request.Headers.Add("X-Bff-App", "backoffice"));
+
+        Assert.Equal(HttpStatusCode.OK, response.Status);
+        var echo = JsonSerializer.Deserialize<EchoBody>(response.Body, JsonSerializerOptions.Web)!;
+        Assert.Equal("/roles", echo.Path);
+        Assert.Equal("?x=1", echo.Query);
+        Assert.Equal("Bearer " + app.Identity.IssuedAccessTokens.Single(), echo.Headers["Authorization"]);
+        Assert.False(echo.Headers.ContainsKey("Cookie"));
+        Assert.Single(app.InventoryApi.RequestsTo("/roles"));
+    }
+
+    [Fact]
+    public async Task InventoryCallsWithoutASessionAre401AndNotForwarded()
+    {
+        await using var app = await GatewayApp.StartAsync();
+        using var browser = app.CreateBrowser();
+
+        var response = await browser.GetAsync("/api/inventory/roles", request => request.Headers.Add("X-Bff-App", "backoffice"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.Status);
+        Assert.Empty(app.InventoryApi.RequestsTo("/roles"));
+    }
 }
