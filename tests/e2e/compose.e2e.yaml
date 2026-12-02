@@ -11,6 +11,12 @@ services:
     tmpfs:
       - /var/lib/postgresql
 
+  inventory-db:
+    ports: !reset []
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql
+
   rabbitmq:
     ports: !reset []
     volumes: !reset []

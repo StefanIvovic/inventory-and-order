@@ -1,0 +1,55 @@
+services:
+  inventory-db:
+    image: ${POSTGRES_IMAGE}
+    profiles:
+      - infra
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: ${INVENTORY_DB_USER}
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${INVENTORY_DB_PORT}:5432"
+    volumes:
+      - inventory-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  inventory-api:
+    build:
+      context: .
+      additional_contexts:
+        packages: ../../../artifacts/packages
+      args:
+        DOTNET_SDK_IMAGE: ${DOTNET_SDK_IMAGE}
+        DOTNET_ASPNET_IMAGE: ${DOTNET_ASPNET_IMAGE}
+    profiles:
+      - apps
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Inventory: "Host=inventory-db;Port=5432;Database=inventory;Username=${INVENTORY_DB_USER};Password=${INVENTORY_DB_PASSWORD};GSS Encryption Mode=Disable"
+      RabbitMq__Uri: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      Authentication__Authority: "${IDENTITY_ISSUER}"
+      Authentication__Audience: inventory
+      Authentication__RequireHttpsMetadata: "${IDENTITY_REQUIRE_HTTPS}"
+      Authentication__InternalAddress: "http://identity-api:8080"
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/ready > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  inventory-db-data:
