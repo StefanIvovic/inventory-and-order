@@ -139,7 +139,7 @@ from every service.
 ### VIII. Everything Runs in Docker
 
 - Every runtime component runs as a container: services, gateway, both SPAs (nginx), databases,
-  broker, observability stack and, from phase 5, Redis.
+  broker, observability stack and, from phase 4, Redis.
 - Each service owns its `compose.yaml` (API plus its database). `deploy/compose.yaml` composes
   them with `include:` and the profiles `infra`, `apps`, `observability` and `cache`.
 - Every container image MUST be pinned to an exact version tag: the component's full published
@@ -181,25 +181,20 @@ lines (e.g. `Co-Authored-By`, session links, "Generated with" footers).
 | SPA auth | Backend for frontend (BFF). The gateway is a confidential OpenID Connect client and runs the authorization code flow with PKCE and a client secret. Browsers hold only the gateway's encrypted session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) and send an anti-forgery header on API calls. Tokens never reach the browser. Everything is served from one origin through the gateway. Identity's own login cookie is `SameSite=Lax`, because it must survive the redirect back from sign-in. 15-minute signed (not encrypted) access tokens whose audience is the requested API scopes, refresh tokens rotated with no reuse, security stamp re-checked at refresh, no immediate revocation |
 | Request flow | The gateway checks the browser's session cookie (401) and forwards the session's access token as a bearer token. The service validates the token via cached JWKS, sets the tenant context, and the handler checks permissions (403). The tenant filter makes cross-tenant access 404 |
 | User awareness | Identity publishes `TenantCreated`, `UserRegistered` and `UserDisabled`. Services keep a local user table and grant their admin role to a new tenant's first admin |
-| Messaging | Wolverine with RabbitMQ transport, explicit routing per integration event, durable inbox and outbox. MassTransit and MediatR are not used |
+| Messaging | Wolverine with RabbitMQ transport, durable inbox and outbox. MassTransit and MediatR are not used. Each publishing service has one topic exchange (`<service>.events`), and the routing key is the event's explicit, versioned message identity. Each consuming service has one durable queue bound to the exact keys it handles, with no wildcards. Commands go directly to the target service's queue. Internal broadcasts keep their own per-service route. Each service has its own dead-letter queue (`<service>.dead-letters`), and unknown messages are dead-lettered. Exchanges, queues and bindings are defined in `deploy/infra/rabbitmq/topology.json` and loaded by a one-off topology step before services start. Every new publisher or consumer adds its entries there |
 | Persistence | EF Core with PostgreSQL in every service. Marten is not used |
 | Lookups | A fixed set of choices that is stored in a database or exposed by an API MUST come from the owning service's own lookup tables (`lookup_types`: id, code, name; `lookup_values`: id, code, name, lookup_type_id), not from enums or unchecked text. Enums used only inside code are allowed. Codes are permanent and are what APIs, tokens and messages carry; ids link rows inside the service. Lookups are global per service unless a feature needs tenant-specific values. Clients address a list by its type code. Shared lookup machinery lives in `BuildingBlocks.Lookups`; the lists belong to each service |
 | Seed data | Each service defines in code, with fixed ids, the lookup data it needs to function, and seeds it on every start after migrations and before serving. Seeding adds missing rows and restores names, never deletes, and is safe to repeat and to run concurrently. The service refuses to start if a defined value is missing. Demo data is not lookup data |
 | Sync vs async | Events by default. Consumers keep local read models (e.g. Order keeps product prices) |
 | Wolverine code generation | Runtime generation (`TypeLoadMode.Dynamic`, `WolverineFx.RuntimeCompilation` in Debug only) in development and tests. Pre-generated, committed code (`TypeLoadMode.Static`) in production images, with a CI guard that regenerates and fails on any diff, and a CI smoke start in Static mode. This applies to every service project from its creation, first in feature 011 (identity-service-skeleton) |
 | Background work | Wolverine scheduled and timeout messages. Hangfire is not used |
-| Caching | Redis from phase 5 only, for HybridCache L2 on the catalog and gateway rate limiting |
+| Caching | Redis from phase 4 only, for HybridCache L2 on the catalog and gateway rate limiting |
 | Resilience | Microsoft.Extensions.Http.Resilience (Polly v8) |
-| API versioning | Asp.Versioning with a URL segment (`/v1/`) |
+| API versioning | Routes carry no version segment. A breaking HTTP change gets a new route alongside the old one, and a breaking message change gets a new versioned message (principle II) |
 | Observability | OpenTelemetry Collector → Prometheus, Tempo and Loki → Grafana. Serilog writes through OpenTelemetry |
 | Repository | Monorepo. `src/services/<name>/` holds `<Name>.slnx`, `<Name>.Api`, `<Name>.Contracts`, `<Name>.Tests`, `Directory.Packages.props`, `Dockerfile` and `compose.yaml`. `src/building-blocks/`, `src/gateway/` and `src/web/{backoffice,storefront}`. `deploy/` for root compose and observability configuration. `tests/e2e/`. A root `InventoryAndOrder.slnx` exists for the IDE only |
 | CI | GitHub Actions, one workflow per service with `paths:` filters. Packages are packed before services are built. The feed may move to GitHub Packages in the deployment phase |
 | Runtime | .NET 10 / ASP.NET Core, Angular |
-
-Items to verify in the first feature that touches them: Wolverine discovers `Handle` on classes
-derived from the generic base handlers. `MapPostToWolverine` returns the first tuple element as the
-response and cascades `OutgoingMessages`. Tenant and user propagation through message headers is
-implemented as Wolverine middleware.
 
 ## Development Workflow & Quality Gates
 
@@ -207,10 +202,11 @@ implemented as Wolverine middleware.
   → `/speckit-plan` → `/speckit-tasks` → (`/speckit-analyze`) → `/speckit-implement`. There are
   no ad-hoc edits outside a feature.
 - Implementation starts only after the spec, plan and tasks have been reviewed by the project owner.
-- Delivery follows phases: 1 Foundation (compose, gateway, identity, databases), 2 Core services
-  (Product, Inventory, Order), 3 Messaging (integration events, outbox), 4 Business workflows
-  (Payment, saga, compensation), 5 Infrastructure (Redis, observability, resilience), 6 Quality
-  (unit, integration, end-to-end), 7 Deployment (CI/CD, later Kubernetes).
+- Delivery follows phases: 1 Foundation (compose, gateway, identity, databases, messaging with
+  inbox and outbox), 2 Core services (Product, Inventory, Order, each with its integration events
+  and broker topology), 3 Business workflows (Payment, saga, compensation), 4 Infrastructure
+  (Redis, observability, resilience), 5 Quality (unit, integration, end-to-end), 6 Deployment
+  (CI/CD, later Kubernetes).
 - A plan MUST include a Constitution Check that confirms compliance with every principle, or
   documents and justifies any deviation in its complexity tracking.
 - Merge gates: build, unit tests, integration tests, the no-roles 403 route test (with its 401
@@ -231,4 +227,4 @@ MUST verify compliance with it.
 - Any deviation from a principle MUST be justified in the feature plan's complexity tracking and
   approved by the project owner before implementation.
 
-**Version**: 1.6.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-25
+**Version**: 1.7.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02
