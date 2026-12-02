@@ -25,12 +25,12 @@
 
 **Goal**: an Inventory service that starts, answers health, and validates tokens. Mirrors Product 024 (research.md R1).
 
-- [ ] T002 Tests first: `Inventory.Tests/InventoryAppFixture.cs` and `ContainersFixture.cs` copied from Product's; `HealthTests.cs` and `AuthenticationTests.cs` adapted from Product's. See them fail
-- [ ] T003 Create `Inventory.slnx`, `Directory.Build.props`, `Directory.Packages.props` (BuildingBlocks 0.7.0, Identity.Contracts 0.2.0, Wolverine 6.65.1, as Product's), `nuget.config`, `codegen.env`, `Inventory.Api/Inventory.Api.csproj`, `Inventory.Tests/Inventory.Tests.csproj`
-- [ ] T004 `Inventory.Api/Program.cs` (as Product's, without subscriptions or publishing), `Inventory.Api/Health/ReadinessCheck.cs`, `Inventory.Api/Persistence/InventoryDbContext.cs`, `DesignTimeDbContextFactory.cs`, `StartupTasks.cs`, `StartupCompletion.cs`. T002 green
-- [ ] T005 `migration` commit: `Inventory.Api/Persistence/Migrations/<ts>_Initial` (empty model)
-- [ ] T006 `codegen` commit: `Inventory.Api/Internal/Generated/`
-- [ ] T007 Add `src/services/inventory/**` projects to the root `InventoryAndOrder.slnx`
+- [X] T002 Tests first: `Inventory.Tests/InventoryAppFixture.cs` and `ContainersFixture.cs` copied from Product's; `HealthTests.cs` and `AuthenticationTests.cs` adapted from Product's. See them fail
+- [X] T003 Create `Inventory.slnx`, `Directory.Build.props`, `Directory.Packages.props` (BuildingBlocks 0.7.0, Identity.Contracts 0.2.0, Wolverine 6.65.1, as Product's), `nuget.config`, `codegen.env`, `Inventory.Api/Inventory.Api.csproj`, `Inventory.Tests/Inventory.Tests.csproj`
+- [X] T004 `Inventory.Api/Program.cs` (as Product's, without subscriptions or publishing), `Inventory.Api/Health/ReadinessCheck.cs`, `Inventory.Api/Persistence/InventoryDbContext.cs`, `DesignTimeDbContextFactory.cs`, `StartupTasks.cs`, `StartupCompletion.cs`. T002 green
+- [X] T005 `migration` commit: `Inventory.Api/Persistence/Migrations/<ts>_Initial` (empty model)
+- [X] T006 `codegen` commit: `Inventory.Api/Internal/Generated/`
+- [X] T007 Add `src/services/inventory/**` projects to the root `InventoryAndOrder.slnx`
 
 ## Phase 3 — PR 03 `03-container` (deploy)
 
