@@ -34,9 +34,9 @@
 
 ## Phase 3 — PR 03 `03-container` (deploy)
 
-- [ ] T008 `Dockerfile` and `.dockerignore` (as Product's, images only through build args from `deploy/versions.env`)
-- [ ] T009 `compose.yaml` with `inventory-api` and `inventory-db` on `INVENTORY_DB_PORT`; `deploy/compose.yaml` include; `deploy/dev.env` `INVENTORY_DB_USER`/`INVENTORY_DB_PASSWORD`
-- [ ] T010 `tests/e2e/compose.e2e.yaml`: `inventory-db` on tmpfs; check the image-pin check passes and `./scripts/dev.ps1 up` starts the service healthy
+- [X] T008 `Dockerfile` and `.dockerignore` (as Product's, images only through build args from `deploy/versions.env`)
+- [X] T009 `compose.yaml` with `inventory-api` and `inventory-db` on `INVENTORY_DB_PORT`; `deploy/compose.yaml` include; `deploy/dev.env` `INVENTORY_DB_USER`/`INVENTORY_DB_PASSWORD`
+- [X] T010 `tests/e2e/compose.e2e.yaml`: `inventory-db` on tmpfs; check the image-pin check passes and `./scripts/dev.ps1 up` starts the service healthy; the service creates `inventory.dead-letters` at start, so its exchange, queue and binding are added to `deploy/infra/rabbitmq/topology.json` here (moved from T026)
 
 ## Phase 4 — PR 04 `04-ci` (ci)
 
@@ -74,7 +74,7 @@
 
 - [ ] T024 [US6] Tests first: `Inventory.Tests/LocalUserEventTests.cs`, `FirstAdminTests.cs`, `BrokerDeliveryTests.cs` adapted from Product's (idempotent, order-independent, first admin gets `inventory.manager`, disabled user loses permissions). See them fail
 - [ ] T025 [US6] `Inventory.Api/Features/LocalUsers/` (`IdentityEventTenant.cs`, `TenantCreatedHandler.cs`, `UserRegisteredHandler.cs`, `UserDisabledHandler.cs`); `Inventory.Api/Users/TenantUsers.cs`, `UserErrors.cs`; subscriptions and `ListenToServiceQueue()` in `Program.cs`. T024 green
-- [ ] T026 [US6] `deploy/infra/rabbitmq/topology.json`: `inventory.dead-letters` exchange and queue, `inventory` queue with dead-letter exchange, bindings for the three Identity keys (contracts/events.md)
+- [ ] T026 [US6] `deploy/infra/rabbitmq/topology.json`: `inventory` queue with dead-letter exchange, bindings for the three Identity keys (contracts/events.md)
 - [ ] T027 [US6] `codegen` commit
 
 ## Phase 10 — PR 10 `10-role-assignment` (command) [US6]

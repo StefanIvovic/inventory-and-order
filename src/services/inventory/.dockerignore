@@ -1,0 +1,6 @@
+**/bin
+**/obj
+Inventory.Tests
+compose.yaml
+Dockerfile
+.dockerignore
