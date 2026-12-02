@@ -212,8 +212,16 @@ lines (e.g. `Co-Authored-By`, session links, "Generated with" footers).
 - Merge gates: build, unit tests, integration tests, the no-roles 403 route test (with its 401
   check for signed-in routes; the route-table test for the gateway), the test
   cleanup check and the image-pin check all pass for every affected service.
-- Every feature ships as its own branch (`NNN-short-name`) and its own pull request. Phases are
-  split into small, independently reviewable features that each leave the system working.
+- Phases are split into features. Each feature has one spec, plan and tasks, and is delivered as
+  many pull requests. `tasks.md` groups the tasks into numbered pull requests.
+- Each pull request MUST be the smallest unit the project owner can follow and verify on its own,
+  and MUST leave the system working. There is no line limit; size follows from scope.
+- A pull request MUST NOT mix kinds of change. A database change, a command or route, a query,
+  integration events with their broker topology, and a UI page each go in separate pull requests.
+- Each pull request has its own branch from `master`, named `NNN-feature/NN-step`. The spec, plan
+  and tasks go first, in their own pull request.
+- Generated code that belongs to a pull request (Wolverine codegen, EF Core migrations) ships in
+  that pull request as its own commit.
 
 ## Governance
 
@@ -227,4 +235,4 @@ MUST verify compliance with it.
 - Any deviation from a principle MUST be justified in the feature plan's complexity tracking and
   approved by the project owner before implementation.
 
-**Version**: 1.7.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02
+**Version**: 1.8.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02
