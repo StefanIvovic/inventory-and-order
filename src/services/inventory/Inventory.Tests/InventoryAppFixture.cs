@@ -73,6 +73,56 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
         Assert.True(state.Applied, "Inventory migrations did not finish within 60 seconds.");
     }
 
+    public async Task AssignAsync(string tenantId, Guid userId, string role)
+    {
+        await AddLocalUserAsync(tenantId, userId);
+        await AssignWithoutLocalUserAsync(tenantId, userId, role);
+    }
+
+    public async Task AssignWithoutLocalUserAsync(string tenantId, Guid userId, string role) =>
+        await ExecuteAsync(
+            "INSERT INTO role_assignments (\"TenantId\", \"UserId\", \"Role\", \"AssignedAt\") VALUES (@tenant, @user, @role, now())",
+            ("tenant", tenantId), ("user", userId), ("role", role));
+
+    public async Task AddLocalUserAsync(string tenantId, Guid userId, string? userType = "staff", bool disabled = false) =>
+        await ExecuteAsync(
+            "INSERT INTO local_users (\"TenantId\", \"UserId\", \"UserType\", \"Email\", \"IsDisabled\") VALUES (@tenant, @user, @type, NULL, @disabled) ON CONFLICT DO NOTHING",
+            ("tenant", tenantId), ("user", userId), ("type", (object?)userType ?? DBNull.Value), ("disabled", disabled));
+
+    public async Task<LocalUserRow?> FindLocalUserAsync(string tenantId, Guid userId)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(
+            "SELECT \"UserType\", \"Email\", \"IsDisabled\" FROM local_users WHERE \"TenantId\" = @tenant AND \"UserId\" = @user",
+            connection);
+        command.Parameters.AddWithValue("tenant", tenantId);
+        command.Parameters.AddWithValue("user", userId);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        if (!await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            return null;
+        }
+
+        return new LocalUserRow(
+            reader.IsDBNull(0) ? null : reader.GetString(0),
+            reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.GetBoolean(2));
+    }
+
+    public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new NpgsqlConnection(Database);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
@@ -92,3 +142,5 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services => services.AddTestTokenValidation(Audience));
     }
 }
+
+public sealed record LocalUserRow(string? UserType, string? Email, bool IsDisabled);
