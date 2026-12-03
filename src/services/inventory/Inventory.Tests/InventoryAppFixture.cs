@@ -62,7 +62,16 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
             ["Authentication:Audience"] = Audience,
             ["Authentication:RequireHttpsMetadata"] = "false",
         });
-        _ = app.Server;
+        try
+        {
+            _ = app.Server;
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
+
         return app;
     }
 

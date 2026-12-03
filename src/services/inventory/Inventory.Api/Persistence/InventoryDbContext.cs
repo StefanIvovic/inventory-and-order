@@ -1,5 +1,6 @@
 using BuildingBlocks.Core.Tenancy;
 using BuildingBlocks.EntityFrameworkCore;
+using BuildingBlocks.Lookups;
 using Inventory.Api.Authorization;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.ApplyLookups();
 
         modelBuilder.Entity<LocalUser>(entity =>
         {
