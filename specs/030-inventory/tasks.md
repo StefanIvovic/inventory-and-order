@@ -65,10 +65,10 @@
 
 ## Phase 8 — PR 08 `08-roles-route` (route) [US6]
 
-- [ ] T020 [US6] Tests first: `Inventory.Tests/RolesTests.cs` (catalogue with display names, `canAssign`) and `NoRolesRouteTests.cs` adapted from Product's. See them fail
-- [ ] T021 [US6] `Inventory.Api/Authorization/InventoryPermissions.cs`, `InventoryRoles.cs`, `InventoryPermissionProvider.cs` per research.md R7 (customers and the platform admin get nothing, FR-004)
-- [ ] T022 [US6] `Inventory.Api/Features/ListRoles/` (`GetRoles.cs`, `GetRolesHandler.cs`, `RolesEndpoint.cs`). T020 green
-- [ ] T023 [US6] `codegen` commit
+- [X] T020 [US6] Tests first: `Inventory.Tests/RolesTests.cs` (catalogue with display names, `canAssign`) and `NoRolesRouteTests.cs` adapted from Product's. See them fail
+- [X] T021 [US6] `Inventory.Api/Authorization/InventoryPermissions.cs`, `InventoryRoles.cs`, `InventoryPermissionProvider.cs` per research.md R7 (customers and the platform admin get nothing, FR-004)
+- [X] T022 [US6] `Inventory.Api/Features/ListRoles/` (`GetRoles.cs`, `GetRolesHandler.cs`, `RolesEndpoint.cs`). T020 green
+- [X] T023 [US6] `codegen` commit
 
 ## Phase 9 — PR 09 `09-identity-events` (messaging) [US6]
 
