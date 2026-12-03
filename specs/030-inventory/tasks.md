@@ -72,15 +72,15 @@
 
 ## Phase 9 — PR 09 `09-identity-events` (messaging) [US6]
 
-- [ ] T024 [US6] Tests first: `Inventory.Tests/LocalUserEventTests.cs`, `FirstAdminTests.cs`, `BrokerDeliveryTests.cs` adapted from Product's (idempotent, order-independent, first admin gets `inventory.manager`, disabled user loses permissions). See them fail
-- [ ] T025 [US6] `Inventory.Api/Features/LocalUsers/` (`IdentityEventTenant.cs`, `TenantCreatedHandler.cs`, `UserRegisteredHandler.cs`, `UserDisabledHandler.cs`); `Inventory.Api/Users/TenantUsers.cs`, `UserErrors.cs`; subscriptions and `ListenToServiceQueue()` in `Program.cs`. T024 green
-- [ ] T026 [US6] `deploy/infra/rabbitmq/topology.json`: `inventory` queue with dead-letter exchange, bindings for the three Identity keys (contracts/events.md)
-- [ ] T027 [US6] `codegen` commit
+- [X] T024 [US6] Tests first: `Inventory.Tests/LocalUserEventTests.cs`, `FirstAdminTests.cs`, `BrokerDeliveryTests.cs` adapted from Product's (idempotent, order-independent, first admin gets `inventory.manager`, disabled user loses permissions). See them fail
+- [X] T025 [US6] `Inventory.Api/Features/LocalUsers/` (`IdentityEventTenant.cs`, `TenantCreatedHandler.cs`, `UserRegisteredHandler.cs`, `UserDisabledHandler.cs`); subscriptions and `ListenToServiceQueue()` in `Program.cs`. T024 green
+- [X] T026 [US6] `deploy/infra/rabbitmq/topology.json`: `inventory` queue with dead-letter exchange, bindings for the three Identity keys (contracts/events.md)
+- [X] T027 [US6] `codegen` commit
 
 ## Phase 10 — PR 10 `10-role-assignment` (command) [US6]
 
 - [ ] T028 [US6] Tests first: `Inventory.Tests/RoleAssignmentTests.cs` adapted from Product's (contracts/http.md Roles refusals, permission-change message). See them fail
-- [ ] T029 [US6] `Inventory.Api/Features/AssignRole/` (`AssignRole.cs`, `RoleAssignmentHandlers.cs`, `RoleAssignmentEndpoints.cs`); add the routes to `NoRolesRouteTests.cs` if it lists them. T028 green
+- [ ] T029 [US6] `Inventory.Api/Features/AssignRole/` (`AssignRole.cs`, `RoleAssignmentHandlers.cs`, `RoleAssignmentEndpoints.cs`); `Inventory.Api/Users/TenantUsers.cs`, `UserErrors.cs`; add the routes to `NoRolesRouteTests.cs` if it lists them. T028 green
 - [ ] T030 [US6] `codegen` commit
 
 ---
