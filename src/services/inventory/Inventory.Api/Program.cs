@@ -1,6 +1,7 @@
 using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
+using BuildingBlocks.Validation;
 using Identity.Contracts;
 using Inventory.Api.Authorization;
 using Inventory.Api.Health;
@@ -33,6 +34,7 @@ builder.Host.UseWolverine(options =>
     options.ApplicationAssembly = typeof(Program).Assembly;
     options.UseBuildingBlocksMessaging(new MessagingSettings("inventory", connectionString, rabbitMqUri));
     options.UseBuildingBlocksPermissionInvalidation();
+    options.UseBuildingBlocksValidation();
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
