@@ -1,6 +1,7 @@
 using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
+using Identity.Contracts;
 using Inventory.Api.Authorization;
 using Inventory.Api.Health;
 using Inventory.Api.Persistence;
@@ -31,6 +32,11 @@ builder.Host.UseWolverine(options =>
 {
     options.ApplicationAssembly = typeof(Program).Assembly;
     options.UseBuildingBlocksMessaging(new MessagingSettings("inventory", connectionString, rabbitMqUri));
+    options.UseBuildingBlocksPermissionInvalidation();
+    options.SubscribeToEvent<TenantCreated>();
+    options.SubscribeToEvent<UserRegistered>();
+    options.SubscribeToEvent<UserDisabled>();
+    options.ListenToServiceQueue();
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
 #else
