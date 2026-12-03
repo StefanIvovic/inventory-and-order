@@ -22,6 +22,66 @@ namespace Inventory.Api.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lookup_types_code");
+
+                    b.ToTable("lookup_types", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lookup_types_code", "\"Code\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupValue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("LookupTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LookupTypeId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_lookup_values_type_code");
+
+                    b.HasIndex("LookupTypeId", "Name", "Id")
+                        .HasDatabaseName("ix_lookup_values_type_name");
+
+                    b.ToTable("lookup_values", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lookup_values_code", "\"Code\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'");
+                        });
+                });
+
             modelBuilder.Entity("Inventory.Api.Persistence.LocalUser", b =>
                 {
                     b.Property<string>("TenantId")
@@ -76,6 +136,15 @@ namespace Inventory.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_role_assignments_role", "\"Role\" IN ('inventory.manager', 'inventory.operator', 'inventory.viewer')");
                         });
+                });
+
+            modelBuilder.Entity("BuildingBlocks.Lookups.LookupValue", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupType", null)
+                        .WithMany()
+                        .HasForeignKey("LookupTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Inventory.Api.Persistence.RoleAssignment", b =>
