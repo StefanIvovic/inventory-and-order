@@ -30,7 +30,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
         modelBuilder.Entity<RoleAssignment>(entity =>
         {
             entity.HasOne<LocalUser>().WithMany().HasForeignKey(a => new { a.TenantId, a.UserId }).OnDelete(DeleteBehavior.Restrict);
-            var roles = string.Join(", ", InventoryRoles.All.Order(StringComparer.Ordinal).Select(name => $"'{name}'"));
+            var roles = string.Join(", ", InventoryRoles.Tenant.Keys.Order(StringComparer.Ordinal).Select(name => $"'{name}'"));
             entity.ToTable("role_assignments", table => table.HasCheckConstraint("ck_role_assignments_role", $"\"Role\" IN ({roles})"));
             entity.HasKey(a => new { a.TenantId, a.UserId, a.Role });
             entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);

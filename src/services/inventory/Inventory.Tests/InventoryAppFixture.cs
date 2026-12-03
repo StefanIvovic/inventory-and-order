@@ -45,6 +45,10 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
 
     public string Database => settings["ConnectionStrings:Inventory"]!;
 
+    public static string StaffToken(Guid userId, string tenantId) => TestTokens.For(userId, tenantId, audience: Audience);
+
+    public static string CustomerToken(Guid userId, string tenantId) => TestTokens.For(userId, tenantId, BuildingBlocks.Core.Identity.UserType.Customer, Audience);
+
     public static async Task<InventoryApp> StartAsync(ContainersFixture containers, string? connectionString = null)
     {
         ArgumentNullException.ThrowIfNull(containers);
