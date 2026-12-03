@@ -3,6 +3,7 @@
     <PackageReference Include="BuildingBlocks.AspNetCore" />
     <PackageReference Include="BuildingBlocks.EntityFrameworkCore" />
     <PackageReference Include="BuildingBlocks.Messaging" />
+    <PackageReference Include="Identity.Contracts" />
     <PackageReference Include="WolverineFx.Http" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

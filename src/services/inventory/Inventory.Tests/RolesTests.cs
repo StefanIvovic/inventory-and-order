@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BuildingBlocks.Testing;
+using Identity.Contracts;
 using Inventory.Api.Authorization;
 
 namespace Inventory.Tests;
@@ -129,6 +130,21 @@ public sealed class RolesTests(ContainersFixture containers)
         var response = await GetAsync(app, InventoryApp.StaffToken(user, "acme"));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DisablingAnAllowedUserTakesEffectOnTheNextRequest()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AssignAsync("acme", user, InventoryRoles.Manager);
+        Assert.Equal(HttpStatusCode.OK, (await GetAsync(app, InventoryApp.StaffToken(user, "acme"))).StatusCode);
+
+        await app.InvokeAsync("acme", new UserDisabled(user, "acme"));
+
+        await Eventually.TrueAsync(
+            async () => (await GetAsync(app, InventoryApp.StaffToken(user, "acme"))).StatusCode == HttpStatusCode.Forbidden,
+            "the disabled user's cached permissions are refreshed");
     }
 
     [Fact]
