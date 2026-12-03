@@ -59,9 +59,9 @@
 
 **Goal**: Inventory can store its users and their roles. data-model.md `local_users`, `role_assignments`.
 
-- [ ] T017 [US6] Tests first: `Inventory.Tests/LocalUserTableTests.cs`, `RoleAssignmentTableTests.cs` adapted from Product's (keys, tenant filter). See them fail
-- [ ] T018 [US6] `Inventory.Api/Persistence/LocalUser.cs`, `RoleAssignment.cs`, mapping in `InventoryDbContext.cs`. T017 green
-- [ ] T019 [US6] `migration` commit: `<ts>_Users`
+- [X] T017 [US6] Tests first: `Inventory.Tests/LocalUserTableTests.cs`, `RoleAssignmentTableTests.cs` adapted from Product's (keys, tenant filter). See them fail
+- [X] T018 [US6] `Inventory.Api/Persistence/LocalUser.cs`, `RoleAssignment.cs`, mapping in `InventoryDbContext.cs`. T017 green
+- [X] T019 [US6] `migration` commit: `<ts>_Users`
 
 ## Phase 8 — PR 08 `08-roles-route` (route) [US6]
 
