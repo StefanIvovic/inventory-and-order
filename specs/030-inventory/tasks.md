@@ -79,9 +79,9 @@
 
 ## Phase 10 — PR 10 `10-role-assignment` (command) [US6]
 
-- [ ] T028 [US6] Tests first: `Inventory.Tests/RoleAssignmentTests.cs` adapted from Product's (contracts/http.md Roles refusals, permission-change message). See them fail
-- [ ] T029 [US6] `Inventory.Api/Features/AssignRole/` (`AssignRole.cs`, `RoleAssignmentHandlers.cs`, `RoleAssignmentEndpoints.cs`); `Inventory.Api/Users/TenantUsers.cs`, `UserErrors.cs`; add the routes to `NoRolesRouteTests.cs` if it lists them. T028 green
-- [ ] T030 [US6] `codegen` commit
+- [X] T028 [US6] Tests first: `Inventory.Tests/RoleAssignmentTests.cs` adapted from Product's (contracts/http.md Roles refusals, permission-change message). See them fail
+- [X] T029 [US6] `Inventory.Api/Features/AssignRole/` (`AssignRole.cs`, `RoleAssignmentHandlers.cs`, `RoleAssignmentEndpoints.cs`); `Inventory.Api/Users/TenantUsers.cs`, `UserErrors.cs`; add the routes to `NoRolesRouteTests.cs` if it lists them. T028 green
+- [X] T030 [US6] `codegen` commit
 
 ---
 
