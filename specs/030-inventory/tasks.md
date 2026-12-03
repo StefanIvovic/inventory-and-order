@@ -50,8 +50,8 @@
 
 ## Phase 6 — PR 06 `06-contracts-project` (package)
 
-- [ ] T015 Test first: `Inventory.Tests/ContractsPackageTests.cs` adapted from Product's. See it fail
-- [ ] T016 `Inventory.Contracts/Inventory.Contracts.csproj`, packable, MinVer prefix `inventory-contracts/v`, referencing WolverineFx; add to `Inventory.slnx`. T015 green
+- [X] T015 Test first: `Inventory.Tests/ContractsPackageTests.cs` adapted from Product's. See it fail
+- [X] T016 `Inventory.Contracts/Inventory.Contracts.csproj`, packable, MinVer prefix `inventory-contracts/v`, referencing WolverineFx; add to `Inventory.slnx`. T015 green
 
 ---
 
