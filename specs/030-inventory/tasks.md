@@ -93,9 +93,9 @@
 
 ## Phase 12 — PR 12 `12-lookups-route` (route)
 
-- [ ] T034 Tests first: route part of `Inventory.Tests/LookupTests.cs` (values per type, 401 without a token in `NoRolesRouteTests.cs`). See them fail
-- [ ] T035 `Inventory.Api/Features/Lookups/` copied from Product's. T034 green
-- [ ] T036 `codegen` commit
+- [x] T034 Tests first: route part of `Inventory.Tests/LookupTests.cs` (values per type, 401 without a token in `NoRolesRouteTests.cs`). See them fail
+- [x] T035 `Inventory.Api/Features/Lookups/` copied from Product's. T034 green
+- [x] T036 `codegen` commit
 
 ---
 
