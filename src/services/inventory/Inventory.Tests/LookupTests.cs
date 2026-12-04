@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using BuildingBlocks.Lookups;
 using BuildingBlocks.Testing;
 using Inventory.Api.Stock;
@@ -73,6 +77,67 @@ public sealed class LookupTests(ContainersFixture containers)
         var failure = await Assert.ThrowsAnyAsync<Exception>(async () => await InventoryApp.StartAsync(containers, database));
 
         Assert.Contains(Chain(failure), e => e is LookupSeedException);
+    }
+
+    public static TheoryData<string> Callers => ["staff", "customer", "platform"];
+
+    [Theory]
+    [InlineData(WarehouseStatuses.TypeCode, "active|Active,inactive|Inactive")]
+    [InlineData(StockEntryKinds.TypeCode, "adjusted|Adjusted,received|Received")]
+    [InlineData(AdjustmentReasons.TypeCode, "count-correction|Count correction,damaged|Damaged,lost|Lost,other|Other")]
+    public async Task EachTypeListsItsValues(string typeCode, string expected)
+    {
+        await using var app = await MigratedAsync();
+
+        var response = await GetAsync(app, typeCode, InventoryApp.StaffToken(Guid.NewGuid(), "acme"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected.Split(','), await ItemsAsync(response));
+    }
+
+    [Theory]
+    [MemberData(nameof(Callers))]
+    public async Task EverySignedInUserReadsTheValues(string caller)
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        var token = caller switch
+        {
+            "staff" => InventoryApp.StaffToken(user, "acme"),
+            "customer" => InventoryApp.CustomerToken(user, "acme"),
+            _ => TestTokens.Platform(user, InventoryApp.Audience),
+        };
+
+        var response = await GetAsync(app, WarehouseStatuses.TypeCode, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(["active|Active", "inactive|Inactive"], await ItemsAsync(response));
+    }
+
+    [Fact]
+    public async Task AnonymousCallerIs401()
+    {
+        await using var app = await MigratedAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(app, WarehouseStatuses.TypeCode, null)).StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(InventoryApp app, string typeCode, string? token)
+    {
+        using var client = app.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/lookups/{typeCode}/values");
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return await client.SendAsync(request, Cancellation);
+    }
+
+    private static async Task<List<string>> ItemsAsync(HttpResponseMessage response)
+    {
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        return [.. page.GetProperty("items").EnumerateArray().Select(i => $"{i.GetProperty("code").GetString()}|{i.GetProperty("name").GetString()}")];
     }
 
     private static IEnumerable<Exception> Chain(Exception exception)
