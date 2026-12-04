@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageVersion Include="BuildingBlocks.AspNetCore" Version="0.7.0" />
     <PackageVersion Include="BuildingBlocks.EntityFrameworkCore" Version="0.7.0" />
+    <PackageVersion Include="BuildingBlocks.Lookups" Version="0.7.0" />
     <PackageVersion Include="BuildingBlocks.Messaging" Version="0.7.0" />
     <PackageVersion Include="BuildingBlocks.Testing" Version="0.7.0" />
     <PackageVersion Include="BuildingBlocks.Validation" Version="0.7.0" />

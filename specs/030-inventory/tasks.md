@@ -87,9 +87,9 @@
 
 ## Phase 11 — PR 11 `11-lookup-tables` (database)
 
-- [ ] T031 Tests first: `Inventory.Tests/LookupTests.cs` seeding part (the three types of research.md R6 at fixed ids, repeat-safe, start refused when a value is missing). See them fail
-- [ ] T032 Reference `BuildingBlocks.Lookups` 0.7.0; `Inventory.Api/Stock/InventoryLookups.cs`, `WarehouseStatuses.cs`, `StockEntryKinds.cs`, `AdjustmentReasons.cs`; `ApplyLookups()` in `InventoryDbContext.cs`; `LookupSeeder.SeedAsync` in `StartupTasks.cs`; `UseLookupCaching()` in `Program.cs`. T031 green
-- [ ] T033 `migration` commit: `<ts>_Lookups`
+- [x] T031 Tests first: `Inventory.Tests/LookupTests.cs` seeding part (the three types of research.md R6 at fixed ids, repeat-safe, start refused when a value is missing). See them fail
+- [x] T032 Reference `BuildingBlocks.Lookups` 0.7.0; `Inventory.Api/Stock/InventoryLookups.cs`, `WarehouseStatuses.cs`, `StockEntryKinds.cs`, `AdjustmentReasons.cs`; `ApplyLookups()` in `InventoryDbContext.cs`; `LookupSeeder.SeedAsync` in `StartupTasks.cs`; `UseLookupCaching()` in `Program.cs`. T031 green
+- [x] T033 `migration` commit: `<ts>_Lookups`
 
 ## Phase 12 — PR 12 `12-lookups-route` (route)
 

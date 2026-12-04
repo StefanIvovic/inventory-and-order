@@ -1,3 +1,5 @@
+using BuildingBlocks.Lookups;
+using Inventory.Api.Stock;
 using Microsoft.EntityFrameworkCore;
 
 namespace Inventory.Api.Persistence;
@@ -20,6 +22,7 @@ public sealed partial class StartupTasks(IServiceScopeFactory scopes, ILogger<St
     {
         await using var scope = scopes.CreateAsyncScope();
         await MigrateAsync(scope.ServiceProvider.GetRequiredService<InventoryDbContext>(), cancellationToken);
+        await LookupSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<InventoryDbContext>(), InventoryLookups.Catalog, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
