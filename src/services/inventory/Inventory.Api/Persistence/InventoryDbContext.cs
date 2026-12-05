@@ -9,9 +9,17 @@ namespace Inventory.Api.Persistence;
 public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options, ITenantContext tenantContext)
     : TenantDbContext(options, tenantContext)
 {
+    public const string WarehouseCodeIndex = "ux_warehouses_tenant_code";
+    public const string WarehouseNameIndex = "ix_warehouses_tenant_name";
+    public const string WarehouseStatusForeignKey = "fk_warehouses_status";
+
+    private const string ByteOrderCollation = "C";
+
     public DbSet<LocalUser> LocalUsers => Set<LocalUser>();
 
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
+
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +46,21 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.HasKey(a => new { a.TenantId, a.UserId, a.Role });
             entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);
             entity.Property(a => a.AssignedAt).IsRequired();
+        });
+
+        modelBuilder.Entity<Warehouse>(entity =>
+        {
+            entity.ToTable("warehouses");
+            entity.HasKey(w => w.Id);
+            entity.Property(w => w.Code).IsRequired().HasMaxLength(Warehouse.CodeMaxLength);
+            entity.Property(w => w.NormalizedCode).IsRequired().HasMaxLength(Warehouse.CodeMaxLength).UseCollation(ByteOrderCollation);
+            entity.Property(w => w.Name).IsRequired().HasMaxLength(Warehouse.NameMaxLength);
+            entity.Property(w => w.NormalizedName).IsRequired().HasMaxLength(Warehouse.NameMaxLength).UseCollation(ByteOrderCollation);
+            entity.Property(w => w.Address).IsRequired().HasMaxLength(Warehouse.AddressMaxLength);
+            entity.HasIndex(w => new { w.TenantId, w.NormalizedCode }).IsUnique().HasDatabaseName(WarehouseCodeIndex);
+            entity.HasIndex(w => new { w.TenantId, w.NormalizedName }).HasDatabaseName(WarehouseNameIndex);
+            entity.HasOne<LookupValue>().WithMany().HasForeignKey(w => w.StatusId)
+                .HasConstraintName(WarehouseStatusForeignKey).OnDelete(DeleteBehavior.Restrict);
         });
 
         base.OnModelCreating(modelBuilder);
