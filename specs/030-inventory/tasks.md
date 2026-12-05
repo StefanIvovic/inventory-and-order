@@ -109,9 +109,9 @@
 
 ## Phase 14 — PR 14 `14-create-warehouse` (command) [US1]
 
-- [ ] T040 [US1] Tests first: `Inventory.Tests/WarehouseCreateTests.cs` (201 with the item; validation per data-model.md `warehouses.Code`, `warehouses.Name`, `warehouses.Address`; 409 `warehouse-code-taken` ignoring case; two concurrent creates give one 201 and one 409; Viewer and Operator 403). See them fail
-- [ ] T041 [US1] `Inventory.Api/Stock/WarehouseErrors.cs`; `Inventory.Api/Persistence/UniqueViolationMapper.cs` copied from Product's for `ux_warehouses_tenant_code`; `Inventory.Api/Features/Warehouses/CreateWarehouse.cs`, `WarehouseFieldRules.cs`, `WarehouseViews.cs`. T040 green
-- [ ] T042 [US1] `codegen` commit
+- [x] T040 [US1] Tests first: `Inventory.Tests/WarehouseCreateTests.cs` (201 with the item; validation per data-model.md `warehouses.Code`, `warehouses.Name`, `warehouses.Address`; 409 `warehouse-code-taken` ignoring case; two concurrent creates give one 201 and one 409; Viewer and Operator 403). See them fail
+- [x] T041 [US1] `Inventory.Api/Stock/WarehouseErrors.cs`; `Inventory.Api/Persistence/UniqueViolationMapper.cs` copied from Product's for `ux_warehouses_tenant_code`; `Inventory.Api/Features/Warehouses/CreateWarehouse.cs`, `WarehouseFieldRules.cs`, `WarehouseViews.cs`. T040 green
+- [x] T042 [US1] `codegen` commit
 
 ## Phase 15 — PR 15 `15-change-warehouse` (command) [US1]
 
