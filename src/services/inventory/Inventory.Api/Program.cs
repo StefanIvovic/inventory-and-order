@@ -24,6 +24,7 @@ var rabbitMqUri = new Uri(builder.Configuration["RabbitMq:Uri"]
 builder.Services.AddBuildingBlocks();
 builder.Services.AddBuildingBlocksPermissions<InventoryPermissionProvider>();
 builder.Services.AddDbContextWithWolverineIntegration<InventoryDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, UniqueViolationMapper>();
 builder.Services.AddSingleton<MigrationState>();
 builder.Services.AddHostedService<StartupTasks>();
 builder.Services.AddBuildingBlocksAuthentication(builder.Configuration);
