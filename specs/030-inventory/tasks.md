@@ -112,17 +112,18 @@
 - [x] T040 [US1] Tests first: `Inventory.Tests/WarehouseCreateTests.cs` (201 with the item; validation per data-model.md `warehouses.Code`, `warehouses.Name`, `warehouses.Address`; 409 `warehouse-code-taken` ignoring case; two concurrent creates give one 201 and one 409; Viewer and Operator 403). See them fail
 - [x] T041 [US1] `Inventory.Api/Stock/WarehouseErrors.cs`; `Inventory.Api/Persistence/UniqueViolationMapper.cs` copied from Product's for `ux_warehouses_tenant_code`; `Inventory.Api/Features/Warehouses/CreateWarehouse.cs`, `WarehouseFieldRules.cs`, `WarehouseViews.cs`. T040 green
 - [x] T042 [US1] `codegen` commit
+- [ ] T042a Constitution 1.9.0 (principle III, `Features/<Area>/<UseCase>/`): restructure the slices of Identity, Product and Inventory into area and use-case folders, one file each for the command with its validator, the handler and the endpoint; shared area types (field rules, views, cursors) in the area folder. No behaviour change; all three test suites green; `codegen` for all three
 
 ## Phase 15 — PR 15 `15-change-warehouse` (command) [US1]
 
 - [ ] T043 [US1] Tests first: `Inventory.Tests/WarehouseEditTests.cs` (name and address change; different code 422 `code-immutable`; unknown or other tenant 404 `warehouse`). See them fail
-- [ ] T044 [US1] `Warehouse.Change` domain method in `Inventory.Api/Persistence/Warehouse.cs`; `Inventory.Api/Features/Warehouses/ChangeWarehouse.cs`. T043 green
+- [ ] T044 [US1] `Warehouse.Change` domain method in `Inventory.Api/Persistence/Warehouse.cs`; `Inventory.Api/Features/Warehouses/ChangeWarehouse/`. T043 green
 - [ ] T045 [US1] `codegen` commit
 
 ## Phase 16 — PR 16 `16-list-warehouses` (query) [US1]
 
 - [ ] T046 [US1] Tests first: `Inventory.Tests/WarehouseListTests.cs` (research.md R8 warehouses: keyset, `q`, `status`, total, `invalid-cursor`, action flags per role) and `WarehouseListPlanTests.cs` (as `ProductListPlanTests.cs`). See them fail
-- [ ] T047 [US1] `Inventory.Api/Features/Warehouses/ListWarehouses.cs`, `WarehouseCursor.cs`, and `GET /warehouses/{id}`. T046 green
+- [ ] T047 [US1] `Inventory.Api/Features/Warehouses/ListWarehouses/`, `GetWarehouse/` (`GET /warehouses/{id}`), `WarehouseCursor.cs` in the area. T046 green
 - [ ] T048 [US1] `codegen` commit
 
 ---
@@ -151,7 +152,7 @@
 ## Phase 20 — PR 20 `20-product-events` (messaging) [US2]
 
 - [ ] T059 [US2] Tests first: `Inventory.Tests/ProductCopyEventTests.cs` (each of the four events upserts the copy; redelivery is a no-op; an older version after a newer one is ignored; archived sets `IsActive` false; delivery through the broker). See them fail
-- [ ] T060 [US2] Pin `Product.Contracts` 0.2.0 in `Directory.Packages.props` (`scripts/restore-feed.ps1 -Service inventory`); `Inventory.Api/Features/ProductCopies/ProductEventHandlers.cs`; subscriptions in `Program.cs`. T059 green
+- [ ] T060 [US2] Pin `Product.Contracts` 0.2.0 in `Directory.Packages.props` (`scripts/restore-feed.ps1 -Service inventory`); `Inventory.Api/Features/ProductCopies/On<Event>/`, one folder per Product event; subscriptions in `Program.cs`. T059 green
 - [ ] T061 [US2] `deploy/infra/rabbitmq/topology.json`: bindings from `product.events` to `inventory` for the four keys
 - [ ] T062 [US2] `codegen` commit
 - [ ] T063 [US2] After merge: ask the owner to approve the one-off dev reset (research.md R12); run it only with approval
@@ -175,31 +176,31 @@
 
 - [ ] T067 [US2] Spike test first: `Inventory.Tests/StockConcurrencyTests.cs`, 20 concurrent receipts for one product across two warehouses end with on-hand = sum of entries and product total = sum of levels (research.md R2). See it fail or pass; record the transaction-mode finding in research.md R13
 - [ ] T068 [US2] Tests first: `Inventory.Tests/ReceiveStockTests.cs` (contracts/http.md receipts: 201; validation; 404 `product` and `warehouse`; 409 `product-archived` and `warehouse-inactive`; missing key 400; same key and body 200 with the same answer; same key, other body 422; two concurrent identical submissions record one entry; Viewer 403). See them fail
-- [ ] T069 [US2] `StockLevel.Receive` and `ProductStock.Apply` domain methods; `Inventory.Api/Stock/StockErrors.cs`; `Inventory.Api/Features/Stock/ReceiveStock.cs`, `StockLock.cs` (`FOR SHARE` on the warehouse row, `FOR UPDATE` on `product_stock`, and the `ON CONFLICT DO NOTHING` inserts, research.md R2), `IdempotencyKey.cs`; mapper case for `ux_stock_entries_tenant_key`. T067 and T068 green
+- [ ] T069 [US2] `StockLevel.Receive` and `ProductStock.Apply` domain methods; `Inventory.Api/Stock/StockErrors.cs`; `Inventory.Api/Features/Stock/ReceiveStock/`; in the area, `StockLock.cs` (`FOR SHARE` on the warehouse row, `FOR UPDATE` on `product_stock`, and the `ON CONFLICT DO NOTHING` inserts, research.md R2), `IdempotencyKey.cs`; mapper case for `ux_stock_entries_tenant_key`. T067 and T068 green
 - [ ] T070 [US2] `codegen` commit
 
 ## Phase 23 — PR 23 `23-adjust-stock` (command) [US2]
 
 - [ ] T071 [US2] Tests first: `Inventory.Tests/AdjustStockTests.cs` (positive and negative; reason required and from the lookup; 422 `stock-below-zero` with nothing changed; archived product can go down; an inactive warehouse is refused with 409 `warehouse-inactive`; idempotency as receipts). See them fail
-- [ ] T072 [US2] `StockLevel.Adjust`; `Inventory.Api/Features/Stock/AdjustStock.cs`. T071 green
+- [ ] T072 [US2] `StockLevel.Adjust`; `Inventory.Api/Features/Stock/AdjustStock/`. T071 green
 - [ ] T073 [US2] `codegen` commit
 
 ## Phase 24 — PR 24 `24-deactivate-warehouse` (command) [US1]
 
 - [ ] T074 [US1] Tests first: `Inventory.Tests/WarehouseDeactivateTests.cs` (204; repeat no-op; 422 `warehouse-has-stock`; receipts then refused with `warehouse-inactive`; edit of an inactive warehouse 409 `warehouse-inactive`; `canDeactivate` flag). See them fail
-- [ ] T075 [US1] `Warehouse.Deactivate`; `Inventory.Api/Features/Warehouses/DeactivateWarehouse.cs`; the handler takes `FOR UPDATE` on the warehouse row, then checks `stock_levels`, so a racing receipt (which holds `FOR SHARE`) either finishes first and blocks deactivation, or waits and then sees `warehouse-inactive` (research.md R2); a test runs both concurrently. T074 green
+- [ ] T075 [US1] `Warehouse.Deactivate`; `Inventory.Api/Features/Warehouses/DeactivateWarehouse/`; the handler takes `FOR UPDATE` on the warehouse row, then checks `stock_levels`, so a racing receipt (which holds `FOR SHARE`) either finishes first and blocks deactivation, or waits and then sees `warehouse-inactive` (research.md R2); a test runs both concurrently. T074 green
 - [ ] T076 [US1] `codegen` commit
 
 ## Phase 25 — PR 25 `25-stock-list` (query) [US3]
 
 - [ ] T077 [US3] Tests first: `Inventory.Tests/StockListTests.cs` (research.md R8 stock: order, `q` on SKU or name, `warehouseId`, zero rows listed, total, `canReceive` and `canAdjust` per role) and `StockListPlanTests.cs` at 100,000 rows. See them fail
-- [ ] T078 [US3] `Inventory.Api/Features/Stock/ListStock.cs`, `StockCursor.cs`. T077 green
+- [ ] T078 [US3] `Inventory.Api/Features/Stock/ListStock/` with its `StockCursor.cs`. T077 green
 - [ ] T079 [US3] `codegen` commit
 
 ## Phase 26 — PR 26 `26-stock-history` (query) [US3]
 
 - [ ] T080 [US3] Tests first: `Inventory.Tests/StockHistoryTests.cs` (newest first; fields per contracts/http.md; the sum of quantities equals on-hand; paging; another tenant 404). See them fail
-- [ ] T081 [US3] `Inventory.Api/Features/Stock/ListStockEntries.cs`. T080 green
+- [ ] T081 [US3] `Inventory.Api/Features/Stock/ListStockEntries/`. T080 green
 - [ ] T082 [US3] `codegen` commit
 
 ---
@@ -221,14 +222,14 @@
 ## Phase 29 — PR 29 `29-product-stock-events` (messaging, Product) [US4]
 
 - [ ] T091 [US4] Tests first: `Product.Tests/StockEventTests.cs` (applies `ProductOnHand`; older version ignored; redelivery no-op; unknown product acknowledged; through the broker). See them fail
-- [ ] T092 [US4] Pin `Inventory.Contracts` 0.1.0 in Product's `Directory.Packages.props`; `Product.Api/Features/Stock/StockChangedHandler.cs`; subscription in `Program.cs`. T091 green
+- [ ] T092 [US4] Pin `Inventory.Contracts` 0.1.0 in Product's `Directory.Packages.props`; `Product.Api/Features/Stock/OnStockChanged/StockChangedHandler.cs`; subscription in `Program.cs`. T091 green
 - [ ] T093 [US4] `deploy/infra/rabbitmq/topology.json`: binding `inventory.stock-changed.v1` from `inventory.events` to `product`
 - [ ] T094 [US4] `codegen` commit in Product
 
 ## Phase 30 — PR 30 `30-catalog-in-stock` (query, Product) [US4]
 
 - [ ] T095 [US4] Tests first: `Product.Tests/CatalogTests.cs` (products with `OnHand` 0 neither listed nor counted; detail 404; staff list unchanged) and a catalog case in `ProductListPlanTests.cs`. See them fail
-- [ ] T096 [US4] `OnHand > 0` in `Product.Api/Features/Catalog/CatalogHandlers.cs`. T095 green
+- [ ] T096 [US4] `OnHand > 0` in `Product.Api/Features/Catalog/ListCatalog/ListCatalogHandler.cs` and `GetCatalogProduct/GetCatalogProductHandler.cs`. T095 green
 - [ ] T097 [US4] `tests/e2e/specs/storefront-catalog.spec.ts`: create a warehouse and receive stock through the API before the customer looks; assert the product appears within 5 s of the receipt and disappears within 5 s of adjusting it to zero (SC-002); run `./scripts/e2e.ps1`
 - [ ] T098 [US4] `codegen` commit in Product if it changed
 
