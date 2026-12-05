@@ -103,9 +103,9 @@
 
 **Goal**: data-model.md `warehouses`.
 
-- [ ] T037 [US1] Tests first: `Inventory.Tests/WarehouseTableTests.cs` (unique `warehouses.NormalizedCode` per tenant, same code in another tenant allowed, status foreign key, tenant filter). See them fail
-- [ ] T038 [US1] `Inventory.Api/Persistence/Warehouse.cs` with fields per data-model.md `warehouses.Code`, `warehouses.NormalizedCode`, `warehouses.Name`, `warehouses.NormalizedName`, `warehouses.Address`, `warehouses.StatusId`; mapping and indexes in `InventoryDbContext.cs`. T037 green
-- [ ] T039 [US1] `migration` commit: `<ts>_Warehouses`
+- [x] T037 [US1] Tests first: `Inventory.Tests/WarehouseTableTests.cs` (unique `warehouses.NormalizedCode` per tenant, same code in another tenant allowed, status foreign key, tenant filter). See them fail
+- [x] T038 [US1] `Inventory.Api/Persistence/Warehouse.cs` with fields per data-model.md `warehouses.Code`, `warehouses.NormalizedCode`, `warehouses.Name`, `warehouses.NormalizedName`, `warehouses.Address`, `warehouses.StatusId`; mapping and indexes in `InventoryDbContext.cs`. T037 green
+- [x] T039 [US1] `migration` commit: `<ts>_Warehouses`
 
 ## Phase 14 — PR 14 `14-create-warehouse` (command) [US1]
 
