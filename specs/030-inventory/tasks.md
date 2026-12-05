@@ -112,7 +112,7 @@
 - [x] T040 [US1] Tests first: `Inventory.Tests/WarehouseCreateTests.cs` (201 with the item; validation per data-model.md `warehouses.Code`, `warehouses.Name`, `warehouses.Address`; 409 `warehouse-code-taken` ignoring case; two concurrent creates give one 201 and one 409; Viewer and Operator 403). See them fail
 - [x] T041 [US1] `Inventory.Api/Stock/WarehouseErrors.cs`; `Inventory.Api/Persistence/UniqueViolationMapper.cs` copied from Product's for `ux_warehouses_tenant_code`; `Inventory.Api/Features/Warehouses/CreateWarehouse.cs`, `WarehouseFieldRules.cs`, `WarehouseViews.cs`. T040 green
 - [x] T042 [US1] `codegen` commit
-- [ ] T042a Constitution 1.9.0 (principle III, `Features/<Area>/<UseCase>/`): restructure the slices of Identity, Product and Inventory into area and use-case folders, one file each for the command with its validator, the handler and the endpoint; shared area types (field rules, views, cursors) in the area folder. No behaviour change; all three test suites green; `codegen` for all three
+- [x] T042a Constitution 1.9.0 (principle III, `Features/<Area>/<UseCase>/`): restructure the slices of Identity, Product and Inventory into area and use-case folders, one file each for the command with its validator, the handler and the endpoint; shared area types (field rules, views, cursors) in the area folder. No behaviour change; all three test suites green; `codegen` for all three
 
 ## Phase 15 — PR 15 `15-change-warehouse` (command) [US1]
 
