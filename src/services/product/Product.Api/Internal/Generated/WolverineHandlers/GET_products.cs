@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.ListProductsEndpoint").SetTag("http.route", "/products").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.ListProducts.ListProductsEndpoint").SetTag("http.route", "/products").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var q = httpContext.Request.Query["q"];
             var status = (string?)httpContext.Request.Query["status"] ?? "active";
@@ -47,7 +47,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var productList_response = await Product.Api.Features.Products.ListProductsEndpoint.List(messageContext, httpContext.RequestAborted, q, status, size, after, includeTotal).ConfigureAwait(false);
+            var productList_response = await Product.Api.Features.Products.ListProducts.ListProductsEndpoint.List(messageContext, httpContext.RequestAborted, q, status, size, after, includeTotal).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, productList_response, 404);

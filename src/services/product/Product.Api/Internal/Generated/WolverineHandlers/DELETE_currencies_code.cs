@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Currencies.CurrencyEndpoints").SetTag("http.route", "/currencies/{code}").SetTag("http.request.method", "DELETE");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Currencies.RemoveCurrency.RemoveCurrencyEndpoint").SetTag("http.route", "/currencies/{code}").SetTag("http.request.method", "DELETE");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var code = (string?)httpContext.GetRouteValue("code");
             if(code == null)
@@ -35,7 +35,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var result = await Product.Api.Features.Currencies.CurrencyEndpoints.Remove(code, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Product.Api.Features.Currencies.RemoveCurrency.RemoveCurrencyEndpoint.Remove(code, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

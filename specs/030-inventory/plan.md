@@ -138,7 +138,7 @@ src/services/inventory/
 │   ├── Stock/                          lookups, errors, StockEvents
 │   ├── Persistence/                    InventoryDbContext, LocalUser, RoleAssignment, Warehouse, ProductCopy,
 │   │                                   ProductStock, StockLevel, StockEntry, StartupTasks, UniqueViolationMapper, Migrations/
-│   ├── Features/ListRoles, AssignRole, LocalUsers, Lookups, Warehouses, ProductCopies, Stock
+│   ├── Features/Roles, LocalUsers, Lookups, Warehouses, ProductCopies, Stock (one folder per use case in each)
 │   ├── Health/
 │   └── Internal/Generated/
 └── Inventory.Tests/

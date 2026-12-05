@@ -47,9 +47,9 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 BuildingBlocks.Messaging.TenantContextMiddleware.Before(context.Envelope, tenantContext, _httpContextAccessor);
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Inventory.Api.Features.LocalUsers.UserRegisteredHandler");
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Inventory.Api.Features.LocalUsers.UserRegisteredHandler");
-                var userRegisteredHandler = new Inventory.Api.Features.LocalUsers.UserRegisteredHandler(eventContext, inventoryDbContext);
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Inventory.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler");
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Inventory.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler");
+                var userRegisteredHandler = new Inventory.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler(eventContext, inventoryDbContext);
                 
                 // The actual message execution
                 await userRegisteredHandler.Handle(userRegistered, cancellation).ConfigureAwait(false);

@@ -51,8 +51,12 @@ Rationale: pinned versions let each service upgrade its dependencies on its own 
   database). Message-triggered work uses `MessageHandler<TDbContext>` with `IEventContext` (tenant, correlation and
   initiating user from message headers, with no permission access). Logic shared by both lives in
   the domain.
-- Code is organized in vertical slices: `Features/<UseCase>/` holds the command, handler and
-  validator together.
+- Code is organized in vertical slices: `Features/<Area>/<UseCase>/`, one folder per use case
+  named after its command or query (e.g. `Features/Products/CreateProduct/`). It holds the command
+  or query with its validator, the handler and the endpoint, one file each. Types shared by
+  several use cases of one area (field rules, views, cursors) live in `Features/<Area>/`. Event
+  handlers are use cases too, in a folder named `On<Event>` (e.g.
+  `Features/LocalUsers/OnTenantCreated/`), so the folder's namespace does not hide the event type.
 - Exception: Identity's OpenID Connect protocol endpoints and its server-rendered sign-in and
   sign-out pages use the framework's sign-in, sign-out and challenge APIs directly, because a
   message handler cannot. They contain authentication only and no business rules.
@@ -235,4 +239,4 @@ MUST verify compliance with it.
 - Any deviation from a principle MUST be justified in the feature plan's complexity tracking and
   approved by the project owner before implementation.
 
-**Version**: 1.8.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-02
+**Version**: 1.9.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-05

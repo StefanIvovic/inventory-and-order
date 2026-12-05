@@ -13,4 +13,8 @@ public static class WarehouseStatuses
 
     public static readonly LookupTypeDefinition Type = new(
         Guid.Parse("9f3a6c1e-2b7d-4e58-b4a0-6c1e8d2f3a97"), TypeCode, "Warehouse status", ActiveValue, InactiveValue);
+
+    public static string CodeOf(Guid id) =>
+        Type.Values.SingleOrDefault(v => v.Id == id)?.Code
+        ?? throw new ArgumentException($"'{id}' is not a warehouse status id.", nameof(id));
 }

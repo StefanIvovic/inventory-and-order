@@ -10,7 +10,7 @@ namespace Inventory.Tests;
 
 public sealed class AuthenticationTests(ContainersFixture containers)
 {
-    private const string AnyPath = "/warehouses";
+    private const string AnyPath = "/no-such-route";
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

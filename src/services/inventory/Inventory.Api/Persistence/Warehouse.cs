@@ -1,4 +1,5 @@
 using BuildingBlocks.Core.Tenancy;
+using Inventory.Api.Stock;
 
 namespace Inventory.Api.Persistence;
 
@@ -31,4 +32,33 @@ public sealed class Warehouse : ITenantOwned
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    public bool IsActive => StatusId == WarehouseStatuses.ActiveValue.Id;
+
+    public string Status => WarehouseStatuses.CodeOf(StatusId);
+
+    public static string Normalize(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return value.Trim().ToUpperInvariant();
+    }
+
+    public static Warehouse Create(string code, string name, string address, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        return new Warehouse
+        {
+            Id = Guid.CreateVersion7(),
+            Code = code,
+            NormalizedCode = Normalize(code),
+            Name = name.Trim(),
+            NormalizedName = Normalize(name),
+            Address = address.Trim(),
+            StatusId = WarehouseStatuses.ActiveValue.Id,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+    }
 }

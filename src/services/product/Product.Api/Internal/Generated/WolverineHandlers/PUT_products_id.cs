@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.ChangeProductEndpoints").SetTag("http.route", "/products/{id:guid}").SetTag("http.request.method", "PUT");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.UpdateProduct.UpdateProductEndpoint").SetTag("http.route", "/products/{id:guid}").SetTag("http.request.method", "PUT");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             string id_rawValue = (string?)httpContext.GetRouteValue("id");
             System.Guid id = default;
@@ -39,11 +39,11 @@ namespace Internal.Generated.WolverineHandlers
             }
 
             // Reading the request body via JSON deserialization
-            var (body, jsonContinue) = await ReadJsonAsync<Product.Api.Features.Products.UpdateProductBody>(httpContext);
+            var (body, jsonContinue) = await ReadJsonAsync<Product.Api.Features.Products.UpdateProduct.UpdateProductBody>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual HTTP request handler execution
-            var result = await Product.Api.Features.Products.ChangeProductEndpoints.Update(id, body, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Product.Api.Features.Products.UpdateProduct.UpdateProductEndpoint.Update(id, body, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

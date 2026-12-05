@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using BuildingBlocks.Core.Identity;
 using BuildingBlocks.Testing;
 using Identity.Api.Authorization;
-using Identity.Api.Features.ListRoles;
+using Identity.Api.Features.Roles.GetRoles;
 
 namespace Identity.Tests;
 

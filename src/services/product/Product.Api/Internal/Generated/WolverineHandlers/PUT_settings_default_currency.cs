@@ -24,14 +24,14 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Settings.SettingsEndpoints").SetTag("http.route", "/settings/default-currency").SetTag("http.request.method", "PUT");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Settings.SetDefaultCurrency.SetDefaultCurrencyEndpoint").SetTag("http.route", "/settings/default-currency").SetTag("http.request.method", "PUT");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Reading the request body via JSON deserialization
-            var (command, jsonContinue) = await ReadJsonAsync<Product.Api.Features.Settings.SetDefaultCurrency>(httpContext);
+            var (command, jsonContinue) = await ReadJsonAsync<Product.Api.Features.Settings.SetDefaultCurrency.SetDefaultCurrency>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual HTTP request handler execution
-            var result = await Product.Api.Features.Settings.SettingsEndpoints.SetDefault(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Product.Api.Features.Settings.SetDefaultCurrency.SetDefaultCurrencyEndpoint.SetDefault(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

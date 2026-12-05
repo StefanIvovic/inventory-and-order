@@ -24,11 +24,11 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Settings.SettingsEndpoints").SetTag("http.route", "/settings").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Settings.GetSettings.GetSettingsEndpoint").SetTag("http.route", "/settings").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             
             // The actual HTTP request handler execution
-            var settingsResponse_response = await Product.Api.Features.Settings.SettingsEndpoints.Get(messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var settingsResponse_response = await Product.Api.Features.Settings.GetSettings.GetSettingsEndpoint.Get(messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, settingsResponse_response, 404);
