@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.ListProductsEndpoint").SetTag("http.route", "/products/{id:guid}").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Products.GetProduct.GetProductEndpoint").SetTag("http.route", "/products/{id:guid}").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             string id_rawValue = (string?)httpContext.GetRouteValue("id");
             System.Guid id = default;
@@ -40,7 +40,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var productDetail_response = await Product.Api.Features.Products.ListProductsEndpoint.Get(id, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var productDetail_response = await Product.Api.Features.Products.GetProduct.GetProductEndpoint.Get(id, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, productDetail_response, 404);

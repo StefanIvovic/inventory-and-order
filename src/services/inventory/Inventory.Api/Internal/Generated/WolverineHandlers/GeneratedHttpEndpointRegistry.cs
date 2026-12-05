@@ -9,7 +9,7 @@ namespace Internal.Generated.WolverineHandlers
     {
         public override System.Type[] EndpointTypes()
         {
-            return new System.Type[] { typeof(Inventory.Api.Features.AssignRole.RoleAssignmentEndpoints), typeof(Inventory.Api.Features.ListRoles.RolesEndpoint), typeof(Inventory.Api.Features.Lookups.ListLookupValuesEndpoint), typeof(Inventory.Api.Features.Warehouses.CreateWarehouseEndpoint) };
+            return new System.Type[] { typeof(Inventory.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint), typeof(Inventory.Api.Features.Roles.AssignRole.AssignRoleEndpoint), typeof(Inventory.Api.Features.Roles.GetRoles.RolesEndpoint), typeof(Inventory.Api.Features.Roles.UnassignRole.UnassignRoleEndpoint), typeof(Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseEndpoint) };
         }
     }
 
@@ -28,10 +28,11 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GET_roles))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.POST_warehouses))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.PUT_users_id_roles_role))]
-        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.AssignRole.RoleAssignmentEndpoints))]
-        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.ListRoles.RolesEndpoint))]
-        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Lookups.ListLookupValuesEndpoint))]
-        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.CreateWarehouseEndpoint))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.AssignRole.AssignRoleEndpoint))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.GetRoles.RolesEndpoint))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.UnassignRole.UnassignRoleEndpoint))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseEndpoint))]
         public static void Pin()
         {
             // Intentionally empty. The [DynamicDependency] attributes above are the payload: they root the generated types for Native AOT, and [ModuleInitializer] guarantees this method is itself an ILC root.

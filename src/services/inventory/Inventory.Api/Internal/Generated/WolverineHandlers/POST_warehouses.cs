@@ -24,14 +24,14 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Inventory.Api.Features.Warehouses.CreateWarehouseEndpoint").SetTag("http.route", "/warehouses").SetTag("http.request.method", "POST");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseEndpoint").SetTag("http.route", "/warehouses").SetTag("http.request.method", "POST");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Reading the request body via JSON deserialization
-            var (command, jsonContinue) = await ReadJsonAsync<Inventory.Api.Features.Warehouses.CreateWarehouse>(httpContext);
+            var (command, jsonContinue) = await ReadJsonAsync<Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouse>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual HTTP request handler execution
-            var result = await Inventory.Api.Features.Warehouses.CreateWarehouseEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

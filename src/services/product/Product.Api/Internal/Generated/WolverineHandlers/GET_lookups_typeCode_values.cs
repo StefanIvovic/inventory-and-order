@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Lookups.ListLookupValuesEndpoint").SetTag("http.route", "/lookups/{typeCode}/values").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Product.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint").SetTag("http.route", "/lookups/{typeCode}/values").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var typeCode = (string?)httpContext.GetRouteValue("typeCode");
             if(typeCode == null)
@@ -56,7 +56,7 @@ namespace Internal.Generated.WolverineHandlers
             var after = httpContext.Request.Query["after"];
             
             // The actual HTTP request handler execution
-            var lookupValuePage_response = await Product.Api.Features.Lookups.ListLookupValuesEndpoint.Get(typeCode, messageContext, httpContext.RequestAborted, q, ids, codes, size, after).ConfigureAwait(false);
+            var lookupValuePage_response = await Product.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint.Get(typeCode, messageContext, httpContext.RequestAborted, q, ids, codes, size, after).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, lookupValuePage_response, 404);

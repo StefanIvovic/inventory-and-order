@@ -47,9 +47,9 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 BuildingBlocks.Messaging.TenantContextMiddleware.Before(context.Envelope, tenantContext, _httpContextAccessor);
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Product.Api.Features.LocalUsers.TenantCreatedHandler");
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Product.Api.Features.LocalUsers.TenantCreatedHandler");
-                var tenantCreatedHandler = new Product.Api.Features.LocalUsers.TenantCreatedHandler(eventContext, productDbContext);
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Product.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler");
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Product.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler");
+                var tenantCreatedHandler = new Product.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler(eventContext, productDbContext);
                 
                 // The actual message execution
                 var outgoing1 = await tenantCreatedHandler.Handle(tenantCreated, cancellation).ConfigureAwait(false);
