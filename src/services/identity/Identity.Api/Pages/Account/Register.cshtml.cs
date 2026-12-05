@@ -1,6 +1,6 @@
 using BuildingBlocks.Core.Errors;
 using FluentValidation;
-using Identity.Api.Features.RegisterCustomer;
+using Identity.Api.Features.Users.RegisterCustomer;
 using Identity.Api.Persistence;
 using Identity.Api.Protocol;
 using Identity.Api.Tenants;
