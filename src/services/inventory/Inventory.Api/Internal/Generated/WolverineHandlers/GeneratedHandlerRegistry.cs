@@ -9,7 +9,7 @@ namespace Internal.Generated.WolverineHandlers
     {
         public override System.Type[] HandlerTypes()
         {
-            return new System.Type[] { typeof(BuildingBlocks.Messaging.PermissionAssignmentsChangedHandler), typeof(Inventory.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler), typeof(Inventory.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler), typeof(Inventory.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler), typeof(Inventory.Api.Features.Lookups.ListLookupValues.ListLookupValuesHandler), typeof(Inventory.Api.Features.Roles.AssignRole.AssignRoleHandler), typeof(Inventory.Api.Features.Roles.GetRoles.GetRolesHandler), typeof(Inventory.Api.Features.Roles.UnassignRole.UnassignRoleHandler), typeof(Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseHandler) };
+            return new System.Type[] { typeof(BuildingBlocks.Messaging.PermissionAssignmentsChangedHandler), typeof(Inventory.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler), typeof(Inventory.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler), typeof(Inventory.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler), typeof(Inventory.Api.Features.Lookups.ListLookupValues.ListLookupValuesHandler), typeof(Inventory.Api.Features.Roles.AssignRole.AssignRoleHandler), typeof(Inventory.Api.Features.Roles.GetRoles.GetRolesHandler), typeof(Inventory.Api.Features.Roles.UnassignRole.UnassignRoleHandler), typeof(Inventory.Api.Features.Warehouses.ChangeWarehouse.ChangeWarehouseHandler), typeof(Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseHandler) };
         }
 
         public override System.Type[] MessageTypes()
@@ -29,6 +29,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GeneratedHandlerRegistry))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.AssignRoleHandler609106296))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.ChangeWarehouseHandler1518822081))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.CreateWarehouseHandler1247537793))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GetRolesHandler2117830152))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.ListLookupValuesHandler465985816))]
@@ -45,6 +46,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.AssignRole.AssignRoleHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.GetRoles.GetRolesHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.UnassignRole.UnassignRoleHandler))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.ChangeWarehouse.ChangeWarehouseHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouseHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::BuildingBlocks.Messaging.PermissionAssignmentsChanged))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Identity.Contracts.TenantCreated))]
@@ -54,6 +56,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.AssignRole.AssignRole))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.GetRoles.GetRoles))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Roles.UnassignRole.UnassignRole))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.ChangeWarehouse.ChangeWarehouse))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Inventory.Api.Features.Warehouses.CreateWarehouse.CreateWarehouse))]
         public static void Pin()
         {
