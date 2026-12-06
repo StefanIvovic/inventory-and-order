@@ -24,14 +24,14 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.CreateTenant.CreateTenantEndpoint").SetTag("http.route", "/tenants").SetTag("http.request.method", "POST");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.Tenants.CreateTenant.CreateTenantEndpoint").SetTag("http.route", "/tenants").SetTag("http.request.method", "POST");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Reading the request body via JSON deserialization
-            var (command, jsonContinue) = await ReadJsonAsync<Identity.Api.Features.CreateTenant.CreateTenant>(httpContext);
+            var (command, jsonContinue) = await ReadJsonAsync<Identity.Api.Features.Tenants.CreateTenant.CreateTenant>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual HTTP request handler execution
-            var result = await Identity.Api.Features.CreateTenant.CreateTenantEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Identity.Api.Features.Tenants.CreateTenant.CreateTenantEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

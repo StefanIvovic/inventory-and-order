@@ -19,6 +19,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
             [
                 "DELETE /users/{id:guid}/roles/{role} (Tenant)",
                 "GET /roles (Tenant)",
+                "POST /warehouses (Tenant)",
                 "PUT /users/{id:guid}/roles/{role} (Tenant)",
             ],
             report.Checked.Order(StringComparer.Ordinal));

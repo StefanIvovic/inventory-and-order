@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.ListUsers.ListUsersEndpoint").SetTag("http.route", "/users").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.Users.ListUsers.ListUsersEndpoint").SetTag("http.route", "/users").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var q = httpContext.Request.Query["q"];
             var status = httpContext.Request.Query["status"];
@@ -48,7 +48,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var userList_response = await Identity.Api.Features.ListUsers.ListUsersEndpoint.Get(messageContext, httpContext.RequestAborted, q, status, role, size, after, includeTotal).ConfigureAwait(false);
+            var userList_response = await Identity.Api.Features.Users.ListUsers.ListUsersEndpoint.Get(messageContext, httpContext.RequestAborted, q, status, role, size, after, includeTotal).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, userList_response, 404);

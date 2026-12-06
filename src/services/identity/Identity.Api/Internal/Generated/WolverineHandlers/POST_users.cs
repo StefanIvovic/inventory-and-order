@@ -24,14 +24,14 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.CreateStaffUser.CreateStaffUserEndpoint").SetTag("http.route", "/users").SetTag("http.request.method", "POST");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.Users.CreateStaffUser.CreateStaffUserEndpoint").SetTag("http.route", "/users").SetTag("http.request.method", "POST");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Reading the request body via JSON deserialization
-            var (command, jsonContinue) = await ReadJsonAsync<Identity.Api.Features.CreateStaffUser.CreateStaffUser>(httpContext);
+            var (command, jsonContinue) = await ReadJsonAsync<Identity.Api.Features.Users.CreateStaffUser.CreateStaffUser>(httpContext);
             if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual HTTP request handler execution
-            var result = await Identity.Api.Features.CreateStaffUser.CreateStaffUserEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
+            var result = await Identity.Api.Features.Users.CreateStaffUser.CreateStaffUserEndpoint.Post(command, messageContext, httpContext.RequestAborted).ConfigureAwait(false);
 
             await result.ExecuteAsync(httpContext).ConfigureAwait(false);
             

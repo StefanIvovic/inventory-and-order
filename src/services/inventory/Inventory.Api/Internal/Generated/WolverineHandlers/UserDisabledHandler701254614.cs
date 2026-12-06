@@ -47,9 +47,9 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 BuildingBlocks.Messaging.TenantContextMiddleware.Before(context.Envelope, tenantContext, _httpContextAccessor);
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Inventory.Api.Features.LocalUsers.UserDisabledHandler");
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Inventory.Api.Features.LocalUsers.UserDisabledHandler");
-                var userDisabledHandler = new Inventory.Api.Features.LocalUsers.UserDisabledHandler(eventContext, inventoryDbContext);
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Inventory.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler");
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Inventory.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler");
+                var userDisabledHandler = new Inventory.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler(eventContext, inventoryDbContext);
                 
                 // The actual message execution
                 var outgoing1 = await userDisabledHandler.Handle(userDisabled, cancellation).ConfigureAwait(false);

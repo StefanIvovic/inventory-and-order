@@ -24,7 +24,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
         {
             var messageContext = new Wolverine.Runtime.MessageContext(_wolverineRuntime);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.ListTenants.ListTenantsEndpoint").SetTag("http.route", "/tenants").SetTag("http.request.method", "GET");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Identity.Api.Features.Tenants.ListTenants.ListTenantsEndpoint").SetTag("http.route", "/tenants").SetTag("http.request.method", "GET");
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             var q = httpContext.Request.Query["q"];
             string size_rawValue = httpContext.Request.Query["size"];
@@ -46,7 +46,7 @@ namespace Internal.Generated.WolverineHandlers
 
             
             // The actual HTTP request handler execution
-            var tenantList_response = await Identity.Api.Features.ListTenants.ListTenantsEndpoint.Get(messageContext, httpContext.RequestAborted, q, size, after, includeTotal).ConfigureAwait(false);
+            var tenantList_response = await Identity.Api.Features.Tenants.ListTenants.ListTenantsEndpoint.Get(messageContext, httpContext.RequestAborted, q, size, after, includeTotal).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, tenantList_response, 404);
