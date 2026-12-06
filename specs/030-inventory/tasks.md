@@ -116,9 +116,9 @@
 
 ## Phase 15 — PR 15 `15-change-warehouse` (command) [US1]
 
-- [ ] T043 [US1] Tests first: `Inventory.Tests/WarehouseEditTests.cs` (name and address change; different code 422 `code-immutable`; unknown or other tenant 404 `warehouse`). See them fail
-- [ ] T044 [US1] `Warehouse.Change` domain method in `Inventory.Api/Persistence/Warehouse.cs`; `Inventory.Api/Features/Warehouses/ChangeWarehouse/`. T043 green
-- [ ] T045 [US1] `codegen` commit
+- [x] T043 [US1] Tests first: `Inventory.Tests/WarehouseEditTests.cs` (name and address change; different code 422 `code-immutable`; unknown or other tenant 404 `warehouse`). See them fail
+- [x] T044 [US1] `Warehouse.Change` domain method in `Inventory.Api/Persistence/Warehouse.cs`; `Inventory.Api/Features/Warehouses/ChangeWarehouse/`. T043 green
+- [x] T045 [US1] `codegen` commit
 
 ## Phase 16 — PR 16 `16-list-warehouses` (query) [US1]
 
