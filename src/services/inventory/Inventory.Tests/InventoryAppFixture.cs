@@ -39,9 +39,12 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
 
     private readonly Dictionary<string, string?> settings;
 
-    private InventoryApp(Dictionary<string, string?> settings)
+    private readonly Action<IServiceCollection>? testServices;
+
+    private InventoryApp(Dictionary<string, string?> settings, Action<IServiceCollection>? testServices)
     {
         this.settings = settings;
+        this.testServices = testServices;
     }
 
     public string Database => settings["ConnectionStrings:Inventory"]!;
@@ -50,7 +53,7 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
 
     public static string CustomerToken(Guid userId, string tenantId) => TestTokens.For(userId, tenantId, BuildingBlocks.Core.Identity.UserType.Customer, Audience);
 
-    public static async Task<InventoryApp> StartAsync(ContainersFixture containers, string? connectionString = null, string? rabbitMq = null)
+    public static async Task<InventoryApp> StartAsync(ContainersFixture containers, string? connectionString = null, string? rabbitMq = null, Action<IServiceCollection>? testServices = null)
     {
         ArgumentNullException.ThrowIfNull(containers);
         var database = connectionString ?? await containers.Postgres.CreateDatabaseAsync(TestContext.Current.CancellationToken);
@@ -61,7 +64,7 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
             ["Authentication:Authority"] = TestTokens.Issuer,
             ["Authentication:Audience"] = Audience,
             ["Authentication:RequireHttpsMetadata"] = "false",
-        });
+        }, testServices);
         try
         {
             _ = app.Server;
@@ -164,11 +167,13 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
         return result is null or DBNull ? default : (T)result;
     }
 
-    public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
+    public Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters) => ExecuteAsync(TimeSpan.FromSeconds(30), sql, parameters);
+
+    public async Task ExecuteAsync(TimeSpan timeout, string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new NpgsqlConnection(Database);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = (int)timeout.TotalSeconds };
         foreach (var (name, value) in parameters)
         {
             command.Parameters.AddWithValue(name, value);
@@ -193,7 +198,11 @@ public sealed class InventoryApp : WebApplicationFactory<Program>
         }
 
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        builder.ConfigureTestServices(services => services.AddTestTokenValidation(Audience));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddTestTokenValidation(Audience);
+            testServices?.Invoke(services);
+        });
     }
 }
 
