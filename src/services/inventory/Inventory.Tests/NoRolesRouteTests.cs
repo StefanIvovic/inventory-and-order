@@ -21,6 +21,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
                 "GET /roles (Tenant)",
                 "POST /warehouses (Tenant)",
                 "PUT /users/{id:guid}/roles/{role} (Tenant)",
+                "PUT /warehouses/{id:guid} (Tenant)",
             ],
             report.Checked.Order(StringComparer.Ordinal));
         Assert.Equal(["GET /lookups/{typeCode}/values"], report.SignedIn);

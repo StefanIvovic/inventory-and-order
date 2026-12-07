@@ -61,4 +61,21 @@ public sealed class Warehouse : ITenantOwned
             UpdatedAt = now,
         };
     }
+
+    public void Change(string name, string address, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(address);
+        var cleanName = name.Trim();
+        var cleanAddress = address.Trim();
+        if (Name == cleanName && Address == cleanAddress)
+        {
+            return;
+        }
+
+        Name = cleanName;
+        NormalizedName = Normalize(cleanName);
+        Address = cleanAddress;
+        UpdatedAt = now;
+    }
 }
