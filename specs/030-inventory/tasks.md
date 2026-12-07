@@ -122,9 +122,9 @@
 
 ## Phase 16 — PR 16 `16-list-warehouses` (query) [US1]
 
-- [ ] T046 [US1] Tests first: `Inventory.Tests/WarehouseListTests.cs` (research.md R8 warehouses: keyset, `q`, `status`, total, `invalid-cursor`, action flags per role) and `WarehouseListPlanTests.cs` (as `ProductListPlanTests.cs`). See them fail
-- [ ] T047 [US1] `Inventory.Api/Features/Warehouses/ListWarehouses/`, `GetWarehouse/` (`GET /warehouses/{id}`), `WarehouseCursor.cs` in the area. T046 green
-- [ ] T048 [US1] `codegen` commit
+- [x] T046 [US1] Tests first: `Inventory.Tests/WarehouseListTests.cs` (research.md R8 warehouses: keyset, `q`, `status`, total, `invalid-cursor`, action flags per role) and `WarehouseListPlanTests.cs` (as `ProductListPlanTests.cs`). See them fail
+- [x] T047 [US1] `Inventory.Api/Features/Warehouses/ListWarehouses/`, `GetWarehouse/` (`GET /warehouses/{id}`), `WarehouseCursor.cs` in the area. T046 green
+- [x] T048 [US1] `codegen` commit
 
 ---
 
