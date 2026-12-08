@@ -6,6 +6,7 @@
     <PackageReference Include="BuildingBlocks.Messaging" />
     <PackageReference Include="BuildingBlocks.Validation" />
     <PackageReference Include="Identity.Contracts" />
+    <PackageReference Include="Product.Contracts" />
     <PackageReference Include="WolverineFx.Http" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
