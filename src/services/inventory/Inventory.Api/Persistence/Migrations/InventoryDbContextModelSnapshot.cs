@@ -153,6 +153,9 @@ namespace Inventory.Api.Persistence.Migrations
 
                     b.HasIndex("TenantId");
 
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .HasDatabaseName("ix_product_copies_tenant_name");
+
                     b.HasIndex("TenantId", "NormalizedSku")
                         .IsUnique()
                         .HasDatabaseName("ux_product_copies_tenant_sku");
