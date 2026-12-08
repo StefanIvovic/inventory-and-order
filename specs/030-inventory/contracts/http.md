@@ -20,7 +20,7 @@ Same refusals as Product: unknown role 400, unknown or other-tenant or customer 
 
 | Route | Permission | Body / query | Answer |
 |---|---|---|---|
-| `GET /warehouses` | `warehouses.view` | `q`, `status` (`active`\|`inactive`\|`all`), `size`, `after`, `includeTotal` | `{ items: [{ id, code, name, address, status, actions: { canEdit, canDeactivate } }], next, total?, canCreate }` |
+| `GET /warehouses` | `warehouses.view` | `q`, `status` (`active`\|`inactive`\|`all`), `size`, `after`, `includeTotal` | `{ items: [{ id, code, name, address, status, actions: { canEdit, canDeactivate } }], nextCursor, total?, actions: { canCreate } }`, as Product's list. A bad cursor is 422 `invalid-cursor`; a bad size, status or q is 400 |
 | `GET /warehouses/{id:guid}` | `warehouses.view` | | the item |
 | `POST /warehouses` | `warehouses.manage` | `{ code, name, address }` | 201 with the item |
 | `PUT /warehouses/{id:guid}` | `warehouses.manage` | `{ name, address, code? }` | 200; a different `code` is 422 `code-immutable` |

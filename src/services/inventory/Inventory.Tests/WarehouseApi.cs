@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Inventory.Api.Authorization;
+using Inventory.Api.Stock;
 
 namespace Inventory.Tests;
 
@@ -39,6 +40,21 @@ public static class WarehouseApi
         var response = await SendAsync(app, HttpMethod.Post, caller, "/warehouses", new { code, name = $"Name {code}", address = "Somewhere 1" }, tenant);
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Cancellation));
         return (await JsonAsync(response)).GetProperty("id").GetGuid();
+    }
+
+    public static Task InsertAsync(InventoryApp app, string code, string? name = null, bool active = true, string tenant = Tenant)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        name ??= $"Name {code}";
+        return app.ExecuteAsync(
+            "INSERT INTO warehouses (\"Id\", \"TenantId\", \"Code\", \"NormalizedCode\", \"Name\", \"NormalizedName\", \"Address\", \"StatusId\", \"CreatedAt\", \"UpdatedAt\") VALUES (gen_random_uuid(), @tenant, @code, upper(@code), @name, upper(@name), 'Somewhere 1', @status, now(), now())",
+            ("tenant", tenant), ("code", code), ("name", name), ("status", active ? WarehouseStatuses.ActiveValue.Id : WarehouseStatuses.InactiveValue.Id));
+    }
+
+    public static Task DeactivateAsync(InventoryApp app, Guid id)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        return app.ExecuteAsync("UPDATE warehouses SET \"StatusId\" = @status WHERE \"Id\" = @id", ("status", WarehouseStatuses.InactiveValue.Id), ("id", id));
     }
 
     public static async Task<JsonElement> JsonAsync(HttpResponseMessage response)
