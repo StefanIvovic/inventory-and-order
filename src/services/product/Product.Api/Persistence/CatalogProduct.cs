@@ -38,6 +38,8 @@ public sealed class CatalogProduct : ITenantOwned
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    public long Version { get; private set; }
+
     public bool IsActive => StatusId == ProductStatuses.ActiveValue.Id;
 
     public string Status => ProductStatuses.CodeOf(StatusId);
@@ -58,6 +60,7 @@ public sealed class CatalogProduct : ITenantOwned
             NormalizedSku = Normalize(sku),
             StatusId = ProductStatuses.ActiveValue.Id,
             CreatedAt = now,
+            Version = 1,
         };
         product.Apply(name, description, currency, price, now);
         return product;
@@ -78,6 +81,7 @@ public sealed class CatalogProduct : ITenantOwned
         }
 
         Apply(name, description, currency, price, now);
+        Version++;
         return true;
     }
 
@@ -106,6 +110,7 @@ public sealed class CatalogProduct : ITenantOwned
 
         StatusId = statusId;
         UpdatedAt = now;
+        Version++;
         return true;
     }
 

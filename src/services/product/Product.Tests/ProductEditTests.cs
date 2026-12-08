@@ -85,6 +85,36 @@ public sealed class ProductEditTests(ContainersFixture containers)
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(app, HttpMethod.Post, admin, $"/products/{theirs}/archive")).StatusCode);
     }
 
+    [Fact]
+    public async Task EachChangeAddsOneToTheVersionAndNoOpsDoNot()
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        var id = await CreateAsync(app, admin, "A", 10m);
+        var versions = new List<long> { await VersionAsync(app, id) };
+        var edit = new { name = "Renamed", price = 10m, currency = "EUR" };
+
+        foreach (var (method, path, body) in new (HttpMethod, string, object?)[]
+        {
+            (HttpMethod.Put, $"/products/{id}", edit),
+            (HttpMethod.Put, $"/products/{id}", edit),
+            (HttpMethod.Post, $"/products/{id}/archive", null),
+            (HttpMethod.Post, $"/products/{id}/archive", null),
+            (HttpMethod.Put, $"/products/{id}", new { name = "Again", price = 10m, currency = "EUR" }),
+            (HttpMethod.Post, $"/products/{id}/restore", null),
+            (HttpMethod.Post, $"/products/{id}/restore", null),
+        })
+        {
+            await SendAsync(app, method, admin, path, body);
+            versions.Add(await VersionAsync(app, id));
+        }
+
+        Assert.Equal([1L, 2L, 2L, 3L, 3L, 3L, 4L, 4L], versions);
+    }
+
+    private static async Task<long> VersionAsync(ProductApp app, Guid id) =>
+        await app.ScalarAsync<long>("SELECT \"Version\" FROM products WHERE \"Id\" = @id", ("id", id));
+
     private static string Flags(JsonElement detail)
     {
         var actions = detail.GetProperty("actions");

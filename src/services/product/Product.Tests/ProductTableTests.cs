@@ -48,6 +48,16 @@ public sealed class ProductTableTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task AProductWrittenWithoutAVersionStartsAtZero()
+    {
+        await using var app = await MigratedAsync();
+        await CatalogData.AddCurrencyAsync(app, "acme", "EUR");
+        await CatalogData.InsertProductAsync(app, "acme", "A", "EUR", 1m);
+
+        Assert.Equal(0L, await app.ScalarAsync<long>("SELECT \"Version\" FROM products WHERE \"Sku\" = 'A'"));
+    }
+
+    [Fact]
     public async Task AProductsCurrencyMustBeInItsTenantsList()
     {
         await using var app = await MigratedAsync();
