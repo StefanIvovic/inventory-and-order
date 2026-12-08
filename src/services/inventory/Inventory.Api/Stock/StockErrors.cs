@@ -8,6 +8,8 @@ public static class StockErrors
 
     public const string WarehouseInactive = "warehouse-inactive";
 
+    public const string StockBelowZero = "stock-below-zero";
+
     public const string IdempotencyKeyMissing = "idempotency-key-missing";
 
     public const string IdempotencyKeyReused = "idempotency-key-reused";
@@ -19,6 +21,9 @@ public static class StockErrors
 
     public static DomainException WarehouseInactiveError() =>
         new(WarehouseInactive, DomainErrorKind.Conflict, "The warehouse is inactive.");
+
+    public static DomainException StockBelowZeroError() =>
+        new(StockBelowZero, DomainErrorKind.Rule, "The adjustment would leave the warehouse's on-hand below zero.");
 
     public static DomainException IdempotencyKeyReusedError() =>
         new(IdempotencyKeyReused, DomainErrorKind.Rule, "This Idempotency-Key was already used for a different change.");
