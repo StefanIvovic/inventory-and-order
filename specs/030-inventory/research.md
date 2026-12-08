@@ -96,4 +96,6 @@ All lists follow 027's keyset paging: `size` 1–100 (default 25), `after` curso
 
 ## R13. Findings from implementing
 
-To be filled during implementation.
+- **Transaction mode (R2, phase 22)**: Wolverine's EF transaction middleware opens the transaction before the handler runs (the generated code calls `BeginTransactionAsync` ahead of `Handle`), so `FOR SHARE` and `FOR UPDATE` taken in the handler hold until commit. No change to eager transactions was needed. `StockConcurrencyTests` (20 concurrent receipts across two warehouses) passes: each level equals the sum of its entries and its latest `OnHandAfter`, and the product total equals the sum of its levels, with `Version` 20.
+- **Idempotency races (R3)**: the handler checks the key again after taking the product lock, so two identical submissions serialize on that lock and the second answers the first entry (200) without reaching the unique index. The same key used for a different product at the same time still ends in the unique violation on `ux_stock_entries_tenant_key`, which the mapper answers as 422 `idempotency-key-reused`.
+- **Fractional quantities**: a JSON number that doesn't fit `long` fails model binding with a 400 that has no `code`. The request body therefore takes `quantity` as a decimal and the validator requires a whole number, so a fractional quantity is 400 `validation-failed` on `quantity`, as the contract says.

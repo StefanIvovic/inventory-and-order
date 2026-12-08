@@ -21,4 +21,12 @@ public sealed class StockLevel : ITenantOwned
     public long OnHand { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    public long Receive(long quantity, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        OnHand = checked(OnHand + quantity);
+        UpdatedAt = now;
+        return OnHand;
+    }
 }

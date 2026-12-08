@@ -7,9 +7,10 @@ namespace Inventory.Api.Persistence;
 
 public sealed class UniqueViolationMapper : IExceptionProblemMapper
 {
-    private static readonly Dictionary<string, (string Code, string Detail)> UniqueConstraints = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, (int Status, string Code, string Detail)> UniqueConstraints = new(StringComparer.Ordinal)
     {
-        [InventoryDbContext.WarehouseCodeIndex] = (WarehouseErrors.CodeTaken, WarehouseErrors.CodeTakenError().Message),
+        [InventoryDbContext.WarehouseCodeIndex] = (StatusCodes.Status409Conflict, WarehouseErrors.CodeTaken, WarehouseErrors.CodeTakenError().Message),
+        [InventoryDbContext.StockEntryKeyIndex] = (StatusCodes.Status422UnprocessableEntity, StockErrors.IdempotencyKeyReused, StockErrors.IdempotencyKeyReusedError().Message),
     };
 
     public bool TryMap(Exception exception, HttpContext context, [NotNullWhen(true)] out MappedProblem? problem)
@@ -21,7 +22,7 @@ public sealed class UniqueViolationMapper : IExceptionProblemMapper
                 && UniqueConstraints.TryGetValue(name, out var mapped))
             {
                 problem = new MappedProblem(
-                    StatusCodes.Status409Conflict,
+                    mapped.Status,
                     mapped.Code,
                     mapped.Detail,
                     new Dictionary<string, object?>(StringComparer.Ordinal),
