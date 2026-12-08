@@ -181,9 +181,9 @@
 
 ## Phase 23 — PR 23 `23-adjust-stock` (command) [US2]
 
-- [ ] T071 [US2] Tests first: `Inventory.Tests/AdjustStockTests.cs` (positive and negative; reason required and from the lookup; 422 `stock-below-zero` with nothing changed; archived product can go down; an inactive warehouse is refused with 409 `warehouse-inactive`; idempotency as receipts). See them fail
-- [ ] T072 [US2] `StockLevel.Adjust`; `Inventory.Api/Features/Stock/AdjustStock/`. T071 green
-- [ ] T073 [US2] `codegen` commit
+- [x] T071 [US2] Tests first: `Inventory.Tests/AdjustStockTests.cs` (positive and negative; reason required and from the lookup; 422 `stock-below-zero` with nothing changed; archived product can go down; an inactive warehouse is refused with 409 `warehouse-inactive`; idempotency as receipts). See them fail
+- [x] T072 [US2] `StockLevel.Adjust`; `Inventory.Api/Features/Stock/AdjustStock/`. T071 green
+- [x] T073 [US2] `codegen` commit
 
 ## Phase 24 — PR 24 `24-deactivate-warehouse` (command) [US1]
 
