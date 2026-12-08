@@ -17,4 +17,7 @@ public static class AdjustmentReasons
 
     public static readonly LookupTypeDefinition Type = new(
         Guid.Parse("5c8e2a71-9d3f-4b06-a1e4-7f2b6c9d0e38"), TypeCode, "Adjustment reason", DamagedValue, LostValue, CountCorrectionValue, OtherValue);
+
+    public static LookupValueDefinition? Find(string? code) =>
+        Type.Values.SingleOrDefault(v => string.Equals(v.Code, code, StringComparison.Ordinal));
 }

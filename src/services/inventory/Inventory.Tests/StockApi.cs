@@ -29,11 +29,17 @@ public static class StockApi
         return await app.ScalarAsync<Guid>("SELECT \"Id\" FROM warehouses WHERE \"TenantId\" = @tenant AND \"Code\" = @code", ("tenant", tenant), ("code", code));
     }
 
-    public static async Task<HttpResponseMessage> ReceiveAsync(InventoryApp app, Guid caller, object body, string? key, string tenant = Tenant)
+    public static Task<HttpResponseMessage> ReceiveAsync(InventoryApp app, Guid caller, object body, string? key, string tenant = Tenant) =>
+        PostAsync(app, "/stock/receipts", caller, body, key, tenant);
+
+    public static Task<HttpResponseMessage> AdjustAsync(InventoryApp app, Guid caller, object body, string? key, string tenant = Tenant) =>
+        PostAsync(app, "/stock/adjustments", caller, body, key, tenant);
+
+    private static async Task<HttpResponseMessage> PostAsync(InventoryApp app, string path, Guid caller, object body, string? key, string tenant)
     {
         ArgumentNullException.ThrowIfNull(app);
         using var client = app.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/stock/receipts");
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", InventoryApp.StaffToken(caller, tenant));
         if (key is not null)
         {
