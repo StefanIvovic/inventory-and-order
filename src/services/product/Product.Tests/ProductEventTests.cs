@@ -20,7 +20,7 @@ public sealed class ProductEventTests(ContainersFixture containers) : IAsyncLife
     public async ValueTask DisposeAsync() => await broker.DisposeAsync();
 
     [Fact]
-    public async Task EachChangePublishesExactlyOneEventWithTheFullState()
+    public async Task EachChangePublishesExactlyOneEventWithTheFullStateAndVersion()
     {
         await using var app = await MigratedAsync();
         var admin = await AdminAsync(app);
@@ -34,10 +34,10 @@ public sealed class ProductEventTests(ContainersFixture containers) : IAsyncLife
         var events = await capture.TakeAsync(4);
         Assert.Equal(Identities, events.Select(e => e.Key));
         Assert.All(events, e => Assert.Equal(Tenant, e.TenantId));
-        Assert.Equal($"{id}|acme|Shirt-1|Red shirt||10|EUR|active", Body(events[0].Body));
-        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|active", Body(events[1].Body));
-        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|archived", Body(events[2].Body));
-        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|active", Body(events[3].Body));
+        Assert.Equal($"{id}|acme|Shirt-1|Red shirt||10|EUR|active|1", Body(events[0].Body));
+        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|active|2", Body(events[1].Body));
+        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|archived|3", Body(events[2].Body));
+        Assert.Equal($"{id}|acme|Shirt-1|Blue shirt|Linen|12.5|USD|active|4", Body(events[3].Body));
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class ProductEventTests(ContainersFixture containers) : IAsyncLife
     }
 
     private static string Body(JsonElement e) =>
-        $"{e.GetProperty("productId")}|{e.GetProperty("tenantId")}|{e.GetProperty("sku")}|{e.GetProperty("name")}|{(e.GetProperty("description").ValueKind == JsonValueKind.Null ? "" : e.GetProperty("description").GetString())}|{e.GetProperty("price")}|{e.GetProperty("currency")}|{e.GetProperty("status")}";
+        $"{e.GetProperty("productId")}|{e.GetProperty("tenantId")}|{e.GetProperty("sku")}|{e.GetProperty("name")}|{(e.GetProperty("description").ValueKind == JsonValueKind.Null ? "" : e.GetProperty("description").GetString())}|{e.GetProperty("price")}|{e.GetProperty("currency")}|{e.GetProperty("status")}|{e.GetProperty("version").GetInt64()}";
 
     private async Task<Capture> CaptureAsync()
     {
