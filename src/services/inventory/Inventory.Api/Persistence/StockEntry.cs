@@ -1,4 +1,5 @@
 using BuildingBlocks.Core.Tenancy;
+using Inventory.Api.Stock;
 
 namespace Inventory.Api.Persistence;
 
@@ -31,4 +32,24 @@ public sealed class StockEntry : ITenantOwned
     public Guid IdempotencyKey { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    public static StockEntry Received(Guid productId, Guid warehouseId, long quantity, long onHandAfter, Guid userId, Guid idempotencyKey, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        return new StockEntry
+        {
+            Id = Guid.CreateVersion7(),
+            ProductId = productId,
+            WarehouseId = warehouseId,
+            KindId = StockEntryKinds.ReceivedValue.Id,
+            Quantity = quantity,
+            OnHandAfter = onHandAfter,
+            UserId = userId,
+            IdempotencyKey = idempotencyKey,
+            CreatedAt = now,
+        };
+    }
+
+    public bool Records(Guid kindId, Guid productId, Guid warehouseId, long quantity, Guid? reasonId) =>
+        KindId == kindId && ProductId == productId && WarehouseId == warehouseId && Quantity == quantity && ReasonId == reasonId;
 }

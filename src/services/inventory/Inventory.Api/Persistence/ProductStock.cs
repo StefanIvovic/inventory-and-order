@@ -15,4 +15,10 @@ public sealed class ProductStock : ITenantOwned
     public long OnHand { get; private set; }
 
     public long Version { get; private set; }
+
+    public void Apply(long quantity)
+    {
+        OnHand = checked(OnHand + quantity);
+        Version++;
+    }
 }
