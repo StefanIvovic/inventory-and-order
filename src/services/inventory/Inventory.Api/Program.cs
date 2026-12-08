@@ -11,6 +11,7 @@ using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Product.Contracts;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Http;
@@ -40,6 +41,10 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
+    options.SubscribeToEvent<ProductCreated>();
+    options.SubscribeToEvent<ProductUpdated>();
+    options.SubscribeToEvent<ProductArchived>();
+    options.SubscribeToEvent<ProductRestored>();
     options.ListenToServiceQueue();
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;

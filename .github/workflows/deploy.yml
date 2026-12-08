@@ -75,6 +75,10 @@ jobs:
         shell: pwsh
         run: ./scripts/restore-feed.ps1 -Service product
 
+      - name: Restore Inventory package feed from tag
+        shell: pwsh
+        run: ./scripts/restore-feed.ps1 -Service inventory
+
       - name: Dev stack up
         shell: pwsh
         run: ./scripts/dev.ps1 up -Profile infra,apps

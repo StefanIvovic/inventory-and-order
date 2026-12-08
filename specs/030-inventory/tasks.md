@@ -151,10 +151,10 @@
 
 ## Phase 20 — PR 20 `20-product-events` (messaging) [US2]
 
-- [ ] T059 [US2] Tests first: `Inventory.Tests/ProductCopyEventTests.cs` (each of the four events upserts the copy; redelivery is a no-op; an older version after a newer one is ignored; archived sets `IsActive` false; delivery through the broker). See them fail
-- [ ] T060 [US2] Pin `Product.Contracts` 0.2.0 in `Directory.Packages.props` (`scripts/restore-feed.ps1 -Service inventory`); `Inventory.Api/Features/ProductCopies/On<Event>/`, one folder per Product event; subscriptions in `Program.cs`. T059 green
-- [ ] T061 [US2] `deploy/infra/rabbitmq/topology.json`: bindings from `product.events` to `inventory` for the four keys
-- [ ] T062 [US2] `codegen` commit
+- [x] T059 [US2] Tests first: `Inventory.Tests/ProductCopyEventTests.cs` (each of the four events upserts the copy; redelivery is a no-op; an older version after a newer one is ignored; archived sets `IsActive` false; delivery through the broker). See them fail
+- [x] T060 [US2] Pin `Product.Contracts` 0.2.0 in `Directory.Packages.props` (`scripts/restore-feed.ps1 -Service inventory`); `Inventory.Api/Features/ProductCopies/On<Event>/`, one folder per Product event; subscriptions in `Program.cs`. T059 green
+- [x] T061 [US2] `deploy/infra/rabbitmq/topology.json`: bindings from `product.events` to `inventory` for the four keys
+- [x] T062 [US2] `codegen` commit
 - [ ] T063 [US2] After merge: ask the owner to approve the one-off dev reset (research.md R12); run it only with approval
 
 ---

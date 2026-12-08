@@ -16,7 +16,7 @@ $compose = @(
     '--env-file', (Join-Path $deploy 'versions.env')
 )
 
-foreach ($service in 'identity', 'product') {
+foreach ($service in 'identity', 'product', 'inventory') {
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'restore-feed.ps1') -Service $service
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Restoring the package feed for $service failed." -ErrorAction Continue
