@@ -160,6 +160,31 @@ namespace Inventory.Api.Persistence.Migrations
                     b.ToTable("product_copies", (string)null);
                 });
 
+            modelBuilder.Entity("Inventory.Api.Persistence.ProductStock", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("OnHand")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TenantId", "ProductId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("product_stock", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_stock_on_hand", "\"OnHand\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Inventory.Api.Persistence.RoleAssignment", b =>
                 {
                     b.Property<string>("TenantId")
@@ -183,6 +208,120 @@ namespace Inventory.Api.Persistence.Migrations
                     b.ToTable("role_assignments", null, t =>
                         {
                             t.HasCheckConstraint("ck_role_assignments_role", "\"Role\" IN ('inventory.manager', 'inventory.operator', 'inventory.viewer')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.StockEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("KindId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("OnHandAfter")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("ReasonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KindId");
+
+                    b.HasIndex("ReasonId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_entries_tenant_key");
+
+                    b.HasIndex("TenantId", "ProductId", "WarehouseId", "Sequence")
+                        .IsDescending(false, false, false, true)
+                        .HasDatabaseName("ix_stock_entries_history");
+
+                    b.ToTable("stock_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_entries_on_hand_after", "\"OnHandAfter\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.StockLevel", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedSku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .UseCollation("C");
+
+                    b.Property<string>("NormalizedWarehouseCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .UseCollation("C");
+
+                    b.Property<long>("OnHand")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "ProductId", "WarehouseId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("TenantId", "NormalizedSku", "NormalizedWarehouseCode")
+                        .HasDatabaseName("ix_stock_levels_tenant_sku_warehouse");
+
+                    b.HasIndex("TenantId", "WarehouseId", "NormalizedSku")
+                        .HasDatabaseName("ix_stock_levels_tenant_warehouse_sku");
+
+                    b.ToTable("stock_levels", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_levels_on_hand", "\"OnHand\" >= 0");
                         });
                 });
 
@@ -265,6 +404,39 @@ namespace Inventory.Api.Persistence.Migrations
                         .HasForeignKey("TenantId", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.StockEntry", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupValue", null)
+                        .WithMany()
+                        .HasForeignKey("KindId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_entries_kind");
+
+                    b.HasOne("BuildingBlocks.Lookups.LookupValue", null)
+                        .WithMany()
+                        .HasForeignKey("ReasonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_entries_reason");
+
+                    b.HasOne("Inventory.Api.Persistence.StockLevel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductId", "WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_entries_level");
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.StockLevel", b =>
+                {
+                    b.HasOne("Inventory.Api.Persistence.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_levels_warehouse");
                 });
 
             modelBuilder.Entity("Inventory.Api.Persistence.Warehouse", b =>
