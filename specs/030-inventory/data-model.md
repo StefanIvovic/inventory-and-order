@@ -30,7 +30,7 @@ Copies of Product's (024, 026): user id, tenant, user type, email, disabled flag
 |---|---|---|
 | `TenantId`, `ProductId` | text(64), uuid | primary key |
 | `Sku`, `NormalizedSku` | varchar(64) | unique (`TenantId`, `NormalizedSku`) |
-| `Name`, `NormalizedName` | varchar(200) | |
+| `Name`, `NormalizedName` | varchar(200) | `NormalizedName` in collation `C`, indexed with `TenantId` (stock search by name, R8) |
 | `IsActive` | bool | from the event's status |
 | `Version` | bigint | an event applies only if its version is greater |
 

@@ -191,6 +191,12 @@
 - [x] T075 [US1] `Warehouse.Deactivate`; `Inventory.Api/Features/Warehouses/DeactivateWarehouse/`; the handler takes `FOR UPDATE` on the warehouse row, then checks `stock_levels`, so a racing receipt (which holds `FOR SHARE`) either finishes first and blocks deactivation, or waits and then sees `warehouse-inactive` (research.md R2); a test runs both concurrently. T074 green
 - [x] T076 [US1] `codegen` commit
 
+## Phase 25a — PR 25a `25a-product-copy-name-index` (database) [US3]
+
+- [x] T076a [US3] Tests first: `Inventory.Tests/ProductCopyTableTests.cs` (index `ix_product_copies_tenant_name` on (`TenantId`, `NormalizedName`)). See it fail
+- [x] T076b [US3] The index in `InventoryDbContext.cs` (research.md R13). T076a green
+- [x] T076c [US3] `migration` commit: `<ts>_ProductCopyNameIndex`
+
 ## Phase 25 — PR 25 `25-stock-list` (query) [US3]
 
 - [ ] T077 [US3] Tests first: `Inventory.Tests/StockListTests.cs` (research.md R8 stock: order, `q` on SKU or name, `warehouseId`, zero rows listed, total, `canReceive` and `canAdjust` per role) and `StockListPlanTests.cs` at 100,000 rows. See them fail
