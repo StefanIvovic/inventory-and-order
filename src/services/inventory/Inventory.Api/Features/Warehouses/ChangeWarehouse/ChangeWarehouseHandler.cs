@@ -17,6 +17,11 @@ public sealed class ChangeWarehouseHandler(IRequestContext context, InventoryDbC
         await validation.EnsureValidAsync(command, cancellationToken);
 
         var warehouse = await Db.Warehouses.SingleOrDefaultAsync(w => w.Id == command.Id, cancellationToken) ?? throw WarehouseErrors.NotFound();
+        if (!warehouse.IsActive)
+        {
+            throw StockErrors.WarehouseInactiveError();
+        }
+
         if (command.Code is not null && command.Code != warehouse.Code)
         {
             throw WarehouseErrors.CodeImmutableError();

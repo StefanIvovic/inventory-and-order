@@ -187,9 +187,9 @@
 
 ## Phase 24 — PR 24 `24-deactivate-warehouse` (command) [US1]
 
-- [ ] T074 [US1] Tests first: `Inventory.Tests/WarehouseDeactivateTests.cs` (204; repeat no-op; 422 `warehouse-has-stock`; receipts then refused with `warehouse-inactive`; edit of an inactive warehouse 409 `warehouse-inactive`; `canDeactivate` flag). See them fail
-- [ ] T075 [US1] `Warehouse.Deactivate`; `Inventory.Api/Features/Warehouses/DeactivateWarehouse/`; the handler takes `FOR UPDATE` on the warehouse row, then checks `stock_levels`, so a racing receipt (which holds `FOR SHARE`) either finishes first and blocks deactivation, or waits and then sees `warehouse-inactive` (research.md R2); a test runs both concurrently. T074 green
-- [ ] T076 [US1] `codegen` commit
+- [x] T074 [US1] Tests first: `Inventory.Tests/WarehouseDeactivateTests.cs` (204; repeat no-op; 422 `warehouse-has-stock`; receipts then refused with `warehouse-inactive`; edit of an inactive warehouse 409 `warehouse-inactive`; `canDeactivate` flag). See them fail
+- [x] T075 [US1] `Warehouse.Deactivate`; `Inventory.Api/Features/Warehouses/DeactivateWarehouse/`; the handler takes `FOR UPDATE` on the warehouse row, then checks `stock_levels`, so a racing receipt (which holds `FOR SHARE`) either finishes first and blocks deactivation, or waits and then sees `warehouse-inactive` (research.md R2); a test runs both concurrently. T074 green
+- [x] T076 [US1] `codegen` commit
 
 ## Phase 25 — PR 25 `25-stock-list` (query) [US3]
 

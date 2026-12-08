@@ -62,6 +62,22 @@ public sealed class Warehouse : ITenantOwned
         };
     }
 
+    public void Deactivate(bool holdsStock, DateTimeOffset now)
+    {
+        if (!IsActive)
+        {
+            return;
+        }
+
+        if (holdsStock)
+        {
+            throw WarehouseErrors.HasStockError();
+        }
+
+        StatusId = WarehouseStatuses.InactiveValue.Id;
+        UpdatedAt = now;
+    }
+
     public void Change(string name, string address, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
