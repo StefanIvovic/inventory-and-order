@@ -174,10 +174,10 @@
 
 ## Phase 22 — PR 22 `22-receive-stock` (command) [US2]
 
-- [ ] T067 [US2] Spike test first: `Inventory.Tests/StockConcurrencyTests.cs`, 20 concurrent receipts for one product across two warehouses end with on-hand = sum of entries and product total = sum of levels (research.md R2). See it fail or pass; record the transaction-mode finding in research.md R13
-- [ ] T068 [US2] Tests first: `Inventory.Tests/ReceiveStockTests.cs` (contracts/http.md receipts: 201; validation; 404 `product` and `warehouse`; 409 `product-archived` and `warehouse-inactive`; missing key 400; same key and body 200 with the same answer; same key, other body 422; two concurrent identical submissions record one entry; Viewer 403). See them fail
-- [ ] T069 [US2] `StockLevel.Receive` and `ProductStock.Apply` domain methods; `Inventory.Api/Stock/StockErrors.cs`; `Inventory.Api/Features/Stock/ReceiveStock/`; in the area, `StockLock.cs` (`FOR SHARE` on the warehouse row, `FOR UPDATE` on `product_stock`, and the `ON CONFLICT DO NOTHING` inserts, research.md R2), `IdempotencyKey.cs`; mapper case for `ux_stock_entries_tenant_key`. T067 and T068 green
-- [ ] T070 [US2] `codegen` commit
+- [x] T067 [US2] Spike test first: `Inventory.Tests/StockConcurrencyTests.cs`, 20 concurrent receipts for one product across two warehouses end with on-hand = sum of entries and product total = sum of levels (research.md R2). See it fail or pass; record the transaction-mode finding in research.md R13
+- [x] T068 [US2] Tests first: `Inventory.Tests/ReceiveStockTests.cs` (contracts/http.md receipts: 201; validation; 404 `product` and `warehouse`; 409 `product-archived` and `warehouse-inactive`; missing key 400; same key and body 200 with the same answer; same key, other body 422; two concurrent identical submissions record one entry; Viewer 403). See them fail
+- [x] T069 [US2] `StockLevel.Receive` and `ProductStock.Apply` domain methods; `Inventory.Api/Stock/StockErrors.cs`; `Inventory.Api/Features/Stock/ReceiveStock/`; in the area, `StockLock.cs` (`FOR SHARE` on the warehouse row, `FOR UPDATE` on `product_stock`, and the `ON CONFLICT DO NOTHING` inserts, research.md R2), `IdempotencyKey.cs`; mapper case for `ux_stock_entries_tenant_key`. T067 and T068 green
+- [x] T070 [US2] `codegen` commit
 
 ## Phase 23 — PR 23 `23-adjust-stock` (command) [US2]
 
