@@ -20,6 +20,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
                 "DELETE /users/{id:guid}/roles/{role} (Tenant)",
                 "GET /roles (Tenant)",
                 "GET /stock (Tenant)",
+                "GET /stock/{productId:guid}/{warehouseId:guid}/entries (Tenant)",
                 "GET /warehouses (Tenant)",
                 "GET /warehouses/{id:guid} (Tenant)",
                 "POST /stock/adjustments (Tenant)",
