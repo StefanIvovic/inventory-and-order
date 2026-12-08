@@ -13,6 +13,17 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string WarehouseNameIndex = "ix_warehouses_tenant_name";
     public const string WarehouseStatusForeignKey = "fk_warehouses_status";
     public const string ProductCopySkuIndex = "ux_product_copies_tenant_sku";
+    public const string ProductStockOnHandCheck = "ck_product_stock_on_hand";
+    public const string StockLevelOnHandCheck = "ck_stock_levels_on_hand";
+    public const string StockLevelWarehouseForeignKey = "fk_stock_levels_warehouse";
+    public const string StockLevelSkuIndex = "ix_stock_levels_tenant_sku_warehouse";
+    public const string StockLevelWarehouseIndex = "ix_stock_levels_tenant_warehouse_sku";
+    public const string StockEntryOnHandAfterCheck = "ck_stock_entries_on_hand_after";
+    public const string StockEntryKeyIndex = "ux_stock_entries_tenant_key";
+    public const string StockEntryLevelForeignKey = "fk_stock_entries_level";
+    public const string StockEntryKindForeignKey = "fk_stock_entries_kind";
+    public const string StockEntryReasonForeignKey = "fk_stock_entries_reason";
+    public const string StockEntryHistoryIndex = "ix_stock_entries_history";
 
     private const string ByteOrderCollation = "C";
 
@@ -23,6 +34,12 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
     public DbSet<ProductCopy> ProductCopies => Set<ProductCopy>();
+
+    public DbSet<ProductStock> ProductStock => Set<ProductStock>();
+
+    public DbSet<StockLevel> StockLevels => Set<StockLevel>();
+
+    public DbSet<StockEntry> StockEntries => Set<StockEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +92,40 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.Property(p => p.Name).IsRequired().HasMaxLength(ProductCopy.NameMaxLength);
             entity.Property(p => p.NormalizedName).IsRequired().HasMaxLength(ProductCopy.NameMaxLength).UseCollation(ByteOrderCollation);
             entity.HasIndex(p => new { p.TenantId, p.NormalizedSku }).IsUnique().HasDatabaseName(ProductCopySkuIndex);
+        });
+
+        modelBuilder.Entity<ProductStock>(entity =>
+        {
+            entity.ToTable("product_stock", table => table.HasCheckConstraint(ProductStockOnHandCheck, "\"OnHand\" >= 0"));
+            entity.HasKey(s => new { s.TenantId, s.ProductId });
+        });
+
+        modelBuilder.Entity<StockLevel>(entity =>
+        {
+            entity.ToTable("stock_levels", table => table.HasCheckConstraint(StockLevelOnHandCheck, "\"OnHand\" >= 0"));
+            entity.HasKey(l => new { l.TenantId, l.ProductId, l.WarehouseId });
+            entity.Property(l => l.NormalizedSku).IsRequired().HasMaxLength(ProductCopy.SkuMaxLength).UseCollation(ByteOrderCollation);
+            entity.Property(l => l.NormalizedWarehouseCode).IsRequired().HasMaxLength(Warehouse.CodeMaxLength).UseCollation(ByteOrderCollation);
+            entity.HasOne<Warehouse>().WithMany().HasForeignKey(l => l.WarehouseId)
+                .HasConstraintName(StockLevelWarehouseForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(l => new { l.TenantId, l.NormalizedSku, l.NormalizedWarehouseCode }).HasDatabaseName(StockLevelSkuIndex);
+            entity.HasIndex(l => new { l.TenantId, l.WarehouseId, l.NormalizedSku }).HasDatabaseName(StockLevelWarehouseIndex);
+        });
+
+        modelBuilder.Entity<StockEntry>(entity =>
+        {
+            entity.ToTable("stock_entries", table => table.HasCheckConstraint(StockEntryOnHandAfterCheck, "\"OnHandAfter\" >= 0"));
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Sequence).UseIdentityAlwaysColumn();
+            entity.HasOne<StockLevel>().WithMany().HasForeignKey(e => new { e.TenantId, e.ProductId, e.WarehouseId })
+                .HasConstraintName(StockEntryLevelForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LookupValue>().WithMany().HasForeignKey(e => e.KindId)
+                .HasConstraintName(StockEntryKindForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<LookupValue>().WithMany().HasForeignKey(e => e.ReasonId)
+                .HasConstraintName(StockEntryReasonForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.TenantId, e.IdempotencyKey }).IsUnique().HasDatabaseName(StockEntryKeyIndex);
+            entity.HasIndex(e => new { e.TenantId, e.ProductId, e.WarehouseId, e.Sequence })
+                .IsDescending(false, false, false, true).HasDatabaseName(StockEntryHistoryIndex);
         });
 
         base.OnModelCreating(modelBuilder);

@@ -163,14 +163,14 @@
 
 **Goal**: data-model.md `product_stock`, `stock_levels`, `stock_entries`.
 
-- [ ] T064 [US2] Tests first: `Inventory.Tests/LedgerTableTests.cs` (checks on data-model.md `product_stock.OnHand`, `stock_levels.OnHand`, `stock_entries.OnHandAfter`; unique `stock_entries.IdempotencyKey` per tenant; foreign keys restricted; `stock_entries.Sequence` increases). See them fail
-- [ ] T065 [US2] Entities, mappings and indexes:
+- [x] T064 [US2] Tests first: `Inventory.Tests/LedgerTableTests.cs` (checks on data-model.md `product_stock.OnHand`, `stock_levels.OnHand`, `stock_entries.OnHandAfter`; unique `stock_entries.IdempotencyKey` per tenant; foreign keys restricted; `stock_entries.Sequence` increases). See them fail
+- [x] T065 [US2] Entities, mappings and indexes:
   - `Inventory.Api/Persistence/ProductStock.cs`: data-model.md `product_stock.TenantId`, `product_stock.ProductId`, `product_stock.OnHand`, `product_stock.Version`;
   - `StockLevel.cs`: `stock_levels.TenantId`, `stock_levels.ProductId`, `stock_levels.WarehouseId`, `stock_levels.NormalizedSku`, `stock_levels.NormalizedWarehouseCode`, `stock_levels.OnHand`, `stock_levels.UpdatedAt`;
   - `StockEntry.cs`: `stock_entries.Id`, `stock_entries.Sequence`, `stock_entries.TenantId`, `stock_entries.ProductId`, `stock_entries.WarehouseId`, `stock_entries.KindId`, `stock_entries.Quantity`, `stock_entries.ReasonId`, `stock_entries.OnHandAfter`, `stock_entries.UserId`, `stock_entries.IdempotencyKey`, `stock_entries.CreatedAt`.
 
   T064 green
-- [ ] T066 [US2] `migration` commit: `<ts>_Ledger`
+- [x] T066 [US2] `migration` commit: `<ts>_Ledger`
 
 ## Phase 22 — PR 22 `22-receive-stock` (command) [US2]
 
