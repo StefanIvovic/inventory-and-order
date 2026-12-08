@@ -205,9 +205,9 @@
 
 ## Phase 26 — PR 26 `26-stock-history` (query) [US3]
 
-- [ ] T080 [US3] Tests first: `Inventory.Tests/StockHistoryTests.cs` (newest first; fields per contracts/http.md; the sum of quantities equals on-hand; paging; another tenant 404). See them fail
-- [ ] T081 [US3] `Inventory.Api/Features/Stock/ListStockEntries/`. T080 green
-- [ ] T082 [US3] `codegen` commit
+- [x] T080 [US3] Tests first: `Inventory.Tests/StockHistoryTests.cs` (newest first; fields per contracts/http.md; the sum of quantities equals on-hand; paging; another tenant 404). See them fail
+- [x] T081 [US3] `Inventory.Api/Features/Stock/ListStockEntries/`. T080 green
+- [x] T082 [US3] `codegen` commit
 
 ---
 
