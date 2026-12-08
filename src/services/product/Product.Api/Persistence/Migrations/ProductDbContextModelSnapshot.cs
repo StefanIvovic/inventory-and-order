@@ -118,6 +118,11 @@ namespace Product.Api.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .UseCollation("C");
 
+                    b.Property<long>("OnHand")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<decimal>("Price")
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)");
@@ -129,6 +134,11 @@ namespace Product.Api.Persistence.Migrations
 
                     b.Property<Guid>("StatusId")
                         .HasColumnType("uuid");
+
+                    b.Property<long>("StockVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
 
                     b.Property<string>("TenantId")
                         .IsRequired()
@@ -160,6 +170,9 @@ namespace Product.Api.Persistence.Migrations
 
                     b.HasIndex("TenantId", "StatusId", "NormalizedSku")
                         .HasDatabaseName("ix_products_tenant_status_sku");
+
+                    b.HasIndex(new[] { "TenantId", "StatusId", "NormalizedSku" }, "ix_products_tenant_status_sku_in_stock")
+                        .HasFilter("\"OnHand\" > 0");
 
                     b.ToTable("products", null, t =>
                         {
