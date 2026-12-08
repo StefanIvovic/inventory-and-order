@@ -141,13 +141,13 @@
 - [x] T052 [US2] Tests first: `Product.Tests/ProductEventTests.cs` (each event carries the product's version) and `ContractsPackageTests.cs` (the field exists, identities unchanged). See them fail
 - [x] T053 [US2] Add `long Version` to `Product.Contracts/ProductCreated.cs`, `ProductUpdated.cs`, `ProductArchived.cs`, `ProductRestored.cs` (contracts/events.md); set it in `Product.Api/Catalog/ProductEvents.cs`. T052 green
 - [x] T054 [US2] `codegen` commit in Product if it changed
-- [ ] T055 [US2] After merge, with the owner's approval: tag `product-contracts/v0.2.0` on the merge commit and push it
+- [x] T055 [US2] After merge, with the owner's approval: tag `product-contracts/v0.2.0` on the merge commit and push it
 
 ## Phase 19 — PR 19 `19-product-copy-table` (database) [US2]
 
-- [ ] T056 [US2] Tests first: `Inventory.Tests/ProductCopyTableTests.cs` (key per data-model.md `product_copies.TenantId`, `product_copies.ProductId`; unique `product_copies.NormalizedSku` per tenant). See them fail
-- [ ] T057 [US2] `Inventory.Api/Persistence/ProductCopy.cs` with data-model.md `product_copies.TenantId`, `product_copies.ProductId`, `product_copies.Sku`, `product_copies.NormalizedSku`, `product_copies.Name`, `product_copies.NormalizedName`, `product_copies.IsActive`, `product_copies.Version`, and `Apply(version, …)` that ignores versions not greater than `product_copies.Version`; mapping. T056 green
-- [ ] T058 [US2] `migration` commit: `<ts>_ProductCopies`
+- [x] T056 [US2] Tests first: `Inventory.Tests/ProductCopyTableTests.cs` (key per data-model.md `product_copies.TenantId`, `product_copies.ProductId`; unique `product_copies.NormalizedSku` per tenant). See them fail
+- [x] T057 [US2] `Inventory.Api/Persistence/ProductCopy.cs` with data-model.md `product_copies.TenantId`, `product_copies.ProductId`, `product_copies.Sku`, `product_copies.NormalizedSku`, `product_copies.Name`, `product_copies.NormalizedName`, `product_copies.IsActive`, `product_copies.Version`, and `Apply(version, …)` that ignores versions not greater than `product_copies.Version`; mapping. T056 green
+- [x] T058 [US2] `migration` commit: `<ts>_ProductCopies`
 
 ## Phase 20 — PR 20 `20-product-events` (messaging) [US2]
 

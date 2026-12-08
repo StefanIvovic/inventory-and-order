@@ -12,6 +12,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string WarehouseCodeIndex = "ux_warehouses_tenant_code";
     public const string WarehouseNameIndex = "ix_warehouses_tenant_name";
     public const string WarehouseStatusForeignKey = "fk_warehouses_status";
+    public const string ProductCopySkuIndex = "ux_product_copies_tenant_sku";
 
     private const string ByteOrderCollation = "C";
 
@@ -20,6 +21,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
 
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+
+    public DbSet<ProductCopy> ProductCopies => Set<ProductCopy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -61,6 +64,17 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.HasIndex(w => new { w.TenantId, w.NormalizedName }).HasDatabaseName(WarehouseNameIndex);
             entity.HasOne<LookupValue>().WithMany().HasForeignKey(w => w.StatusId)
                 .HasConstraintName(WarehouseStatusForeignKey).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ProductCopy>(entity =>
+        {
+            entity.ToTable("product_copies");
+            entity.HasKey(p => new { p.TenantId, p.ProductId });
+            entity.Property(p => p.Sku).IsRequired().HasMaxLength(ProductCopy.SkuMaxLength);
+            entity.Property(p => p.NormalizedSku).IsRequired().HasMaxLength(ProductCopy.SkuMaxLength).UseCollation(ByteOrderCollation);
+            entity.Property(p => p.Name).IsRequired().HasMaxLength(ProductCopy.NameMaxLength);
+            entity.Property(p => p.NormalizedName).IsRequired().HasMaxLength(ProductCopy.NameMaxLength).UseCollation(ByteOrderCollation);
+            entity.HasIndex(p => new { p.TenantId, p.NormalizedSku }).IsUnique().HasDatabaseName(ProductCopySkuIndex);
         });
 
         base.OnModelCreating(modelBuilder);
