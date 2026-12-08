@@ -30,6 +30,15 @@ public sealed partial class ContractsPackageTests
         Assert.All(identities, identity => Assert.Matches(IdentityFormat(), identity!));
     }
 
+    [Fact]
+    public void EachEventCarriesTheProductVersion()
+    {
+        var events = Contracts.GetExportedTypes().Where(t => t.GetCustomAttribute<MessageIdentityAttribute>() is not null).ToList();
+
+        Assert.Equal(4, events.Count);
+        Assert.All(events, type => Assert.Equal(typeof(long), type.GetProperty("Version")?.PropertyType));
+    }
+
     [GeneratedRegex(@"^[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\.v[1-9][0-9]*$", RegexOptions.CultureInvariant)]
     private static partial Regex IdentityFormat();
 }

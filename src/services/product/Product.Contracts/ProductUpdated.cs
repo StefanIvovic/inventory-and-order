@@ -11,4 +11,5 @@ public sealed record ProductUpdated(
     string? Description,
     decimal Price,
     string Currency,
-    string Status);
+    string Status,
+    long Version);
