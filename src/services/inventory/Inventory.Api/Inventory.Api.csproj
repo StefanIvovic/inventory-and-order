@@ -15,6 +15,9 @@
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Inventory.Contracts/Inventory.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Inventory.Tests" />
   </ItemGroup>
 </Project>

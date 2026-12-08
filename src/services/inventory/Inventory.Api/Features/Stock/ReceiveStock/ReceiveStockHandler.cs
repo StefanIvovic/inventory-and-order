@@ -4,13 +4,14 @@ using Inventory.Api.Authorization;
 using Inventory.Api.Persistence;
 using Inventory.Api.Stock;
 using Microsoft.EntityFrameworkCore;
+using Wolverine;
 
 namespace Inventory.Api.Features.Stock.ReceiveStock;
 
 public sealed class ReceiveStockHandler(IRequestContext context, InventoryDbContext db, ICommandValidation<ReceiveStock> validation)
     : CommandHandler<InventoryDbContext>(context, db)
 {
-    public async Task<StockChangeOutcome> Handle(ReceiveStock command, CancellationToken cancellationToken)
+    public async Task<(StockChangeOutcome, OutgoingMessages)> Handle(ReceiveStock command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         await Permissions.EnsureAsync(InventoryPermissions.StockManage, cancellationToken);
@@ -20,7 +21,7 @@ public sealed class ReceiveStockHandler(IRequestContext context, InventoryDbCont
         var repeat = await RepeatAsync(key, command, cancellationToken);
         if (repeat is not null)
         {
-            return repeat;
+            return (repeat, []);
         }
 
         var product = await Db.ProductCopies.SingleOrDefaultAsync(p => p.ProductId == command.ProductId, cancellationToken)
@@ -42,7 +43,7 @@ public sealed class ReceiveStockHandler(IRequestContext context, InventoryDbCont
         repeat = await RepeatAsync(key, command, cancellationToken);
         if (repeat is not null)
         {
-            return repeat;
+            return (repeat, []);
         }
 
         var now = Clock.GetUtcNow();
@@ -51,7 +52,7 @@ public sealed class ReceiveStockHandler(IRequestContext context, InventoryDbCont
         productStock.Apply(command.WholeQuantity);
         var entry = StockEntry.Received(product.ProductId, warehouse.Id, command.WholeQuantity, onHand, User.UserId, key, now);
         Db.StockEntries.Add(entry);
-        return new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false);
+        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock)]);
     }
 
     private Task<StockChangeOutcome?> RepeatAsync(Guid key, ReceiveStock command, CancellationToken cancellationToken) =>

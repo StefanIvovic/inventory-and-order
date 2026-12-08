@@ -4,13 +4,14 @@ using Inventory.Api.Authorization;
 using Inventory.Api.Persistence;
 using Inventory.Api.Stock;
 using Microsoft.EntityFrameworkCore;
+using Wolverine;
 
 namespace Inventory.Api.Features.Stock.AdjustStock;
 
 public sealed class AdjustStockHandler(IRequestContext context, InventoryDbContext db, ICommandValidation<AdjustStock> validation)
     : CommandHandler<InventoryDbContext>(context, db)
 {
-    public async Task<StockChangeOutcome> Handle(AdjustStock command, CancellationToken cancellationToken)
+    public async Task<(StockChangeOutcome, OutgoingMessages)> Handle(AdjustStock command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         await Permissions.EnsureAsync(InventoryPermissions.StockManage, cancellationToken);
@@ -21,7 +22,7 @@ public sealed class AdjustStockHandler(IRequestContext context, InventoryDbConte
         var repeat = await RepeatAsync(key, command, reasonId, cancellationToken);
         if (repeat is not null)
         {
-            return repeat;
+            return (repeat, []);
         }
 
         var product = await Db.ProductCopies.SingleOrDefaultAsync(p => p.ProductId == command.ProductId, cancellationToken)
@@ -38,7 +39,7 @@ public sealed class AdjustStockHandler(IRequestContext context, InventoryDbConte
         repeat = await RepeatAsync(key, command, reasonId, cancellationToken);
         if (repeat is not null)
         {
-            return repeat;
+            return (repeat, []);
         }
 
         var now = Clock.GetUtcNow();
@@ -47,7 +48,7 @@ public sealed class AdjustStockHandler(IRequestContext context, InventoryDbConte
         productStock.Apply(command.WholeQuantity);
         var entry = StockEntry.Adjusted(product.ProductId, warehouse.Id, command.WholeQuantity, reasonId, onHand, User.UserId, key, now);
         Db.StockEntries.Add(entry);
-        return new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false);
+        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock)]);
     }
 
     private Task<StockChangeOutcome?> RepeatAsync(Guid key, AdjustStock command, Guid reasonId, CancellationToken cancellationToken) =>
