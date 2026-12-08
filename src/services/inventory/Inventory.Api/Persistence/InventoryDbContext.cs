@@ -13,6 +13,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string WarehouseNameIndex = "ix_warehouses_tenant_name";
     public const string WarehouseStatusForeignKey = "fk_warehouses_status";
     public const string ProductCopySkuIndex = "ux_product_copies_tenant_sku";
+    public const string ProductCopyNameIndex = "ix_product_copies_tenant_name";
     public const string ProductStockOnHandCheck = "ck_product_stock_on_hand";
     public const string StockLevelOnHandCheck = "ck_stock_levels_on_hand";
     public const string StockLevelWarehouseForeignKey = "fk_stock_levels_warehouse";
@@ -92,6 +93,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.Property(p => p.Name).IsRequired().HasMaxLength(ProductCopy.NameMaxLength);
             entity.Property(p => p.NormalizedName).IsRequired().HasMaxLength(ProductCopy.NameMaxLength).UseCollation(ByteOrderCollation);
             entity.HasIndex(p => new { p.TenantId, p.NormalizedSku }).IsUnique().HasDatabaseName(ProductCopySkuIndex);
+            entity.HasIndex(p => new { p.TenantId, p.NormalizedName }).HasDatabaseName(ProductCopyNameIndex);
         });
 
         modelBuilder.Entity<ProductStock>(entity =>

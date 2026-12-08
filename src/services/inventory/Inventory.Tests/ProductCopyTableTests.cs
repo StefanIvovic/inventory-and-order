@@ -63,6 +63,16 @@ public sealed class ProductCopyTableTests(ContainersFixture containers)
         return new InventoryDbContext(new DbContextOptionsBuilder<InventoryDbContext>().UseNpgsql(app.Database).Options, context);
     }
 
+    [Fact]
+    public async Task NamesAreIndexedWithTheTenantForTheStockSearch()
+    {
+        await using var app = await MigratedAsync();
+
+        Assert.Equal(
+            "CREATE INDEX ix_product_copies_tenant_name ON public.product_copies USING btree (\"TenantId\", \"NormalizedName\")",
+            await app.ScalarAsync<string>("SELECT indexdef FROM pg_indexes WHERE indexname = @name", ("name", "ix_product_copies_tenant_name")));
+    }
+
     private static Task InsertAsync(InventoryApp app, string tenant, Guid product, string sku) =>
         app.ExecuteAsync(
             "INSERT INTO product_copies (\"TenantId\", \"ProductId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"IsActive\", \"Version\") VALUES (@tenant, @product, @sku, upper(@sku), @sku, upper(@sku), true, 1)",
