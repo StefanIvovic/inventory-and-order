@@ -12,6 +12,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
     public const string ProductSkuIndex = "ux_products_tenant_sku";
     public const string ProductStatusSkuIndex = "ix_products_tenant_status_sku";
     public const string ProductNameIndex = "ix_products_tenant_name";
+    public const string ProductInStockIndex = "ix_products_tenant_status_sku_in_stock";
     public const string ProductCurrencyForeignKey = "fk_products_currency";
     public const string ProductStatusForeignKey = "fk_products_status";
     public const string TenantCurrencyKey = "pk_tenant_currencies";
@@ -104,11 +105,14 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
             entity.Property(p => p.Currency).IsRequired().HasMaxLength(TenantCurrency.CodeLength).IsFixedLength();
             entity.Property(p => p.Price).HasPrecision(19, 4);
             entity.Property(p => p.Version).HasDefaultValue(0L);
+            entity.Property(p => p.OnHand).HasDefaultValue(0L);
+            entity.Property(p => p.StockVersion).HasDefaultValue(0L);
             entity.Ignore(p => p.IsActive);
             entity.Ignore(p => p.Status);
             entity.HasIndex(p => new { p.TenantId, p.NormalizedSku }).IsUnique().HasDatabaseName(ProductSkuIndex);
             entity.HasIndex(p => new { p.TenantId, p.StatusId, p.NormalizedSku }).HasDatabaseName(ProductStatusSkuIndex);
             entity.HasIndex(p => new { p.TenantId, p.NormalizedName }).HasDatabaseName(ProductNameIndex);
+            entity.HasIndex(p => new { p.TenantId, p.StatusId, p.NormalizedSku }, ProductInStockIndex).HasFilter("\"OnHand\" > 0");
             entity.HasOne<TenantCurrency>().WithMany().HasForeignKey(p => new { p.TenantId, p.Currency })
                 .HasConstraintName(ProductCurrencyForeignKey).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<LookupValue>().WithMany().HasForeignKey(p => p.StatusId)
