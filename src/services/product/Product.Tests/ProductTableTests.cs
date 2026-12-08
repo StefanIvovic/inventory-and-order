@@ -58,6 +58,26 @@ public sealed class ProductTableTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task AProductWrittenWithoutStockStartsAtZero()
+    {
+        await using var app = await MigratedAsync();
+        await CatalogData.AddCurrencyAsync(app, "acme", "EUR");
+        await CatalogData.InsertProductAsync(app, "acme", "A", "EUR", 1m);
+
+        Assert.Equal("0|0", await app.ScalarAsync<string>("SELECT \"OnHand\" || '|' || \"StockVersion\" FROM products WHERE \"Sku\" = 'A'"));
+    }
+
+    [Fact]
+    public async Task TheCatalogIndexHoldsOnlyProductsInStock()
+    {
+        await using var app = await MigratedAsync();
+
+        Assert.Equal(
+            "CREATE INDEX ix_products_tenant_status_sku_in_stock ON public.products USING btree (\"TenantId\", \"StatusId\", \"NormalizedSku\") WHERE (\"OnHand\" > 0)",
+            await app.ScalarAsync<string>("SELECT indexdef FROM pg_indexes WHERE indexname = @name", ("name", "ix_products_tenant_status_sku_in_stock")));
+    }
+
+    [Fact]
     public async Task AProductsCurrencyMustBeInItsTenantsList()
     {
         await using var app = await MigratedAsync();

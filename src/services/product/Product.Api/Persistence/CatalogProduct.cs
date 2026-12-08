@@ -40,6 +40,10 @@ public sealed class CatalogProduct : ITenantOwned
 
     public long Version { get; private set; }
 
+    public long OnHand { get; private set; }
+
+    public long StockVersion { get; private set; }
+
     public bool IsActive => StatusId == ProductStatuses.ActiveValue.Id;
 
     public string Status => ProductStatuses.CodeOf(StatusId);
@@ -82,6 +86,18 @@ public sealed class CatalogProduct : ITenantOwned
 
         Apply(name, description, currency, price, now);
         Version++;
+        return true;
+    }
+
+    public bool ApplyStock(long onHand, long version)
+    {
+        if (version <= StockVersion)
+        {
+            return false;
+        }
+
+        OnHand = onHand;
+        StockVersion = version;
         return true;
     }
 
