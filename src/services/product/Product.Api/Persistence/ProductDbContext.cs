@@ -103,6 +103,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
             entity.Property(p => p.Description).HasMaxLength(CatalogProduct.DescriptionMaxLength);
             entity.Property(p => p.Currency).IsRequired().HasMaxLength(TenantCurrency.CodeLength).IsFixedLength();
             entity.Property(p => p.Price).HasPrecision(19, 4);
+            entity.Property(p => p.Version).HasDefaultValue(0L);
             entity.Ignore(p => p.IsActive);
             entity.Ignore(p => p.Status);
             entity.HasIndex(p => new { p.TenantId, p.NormalizedSku }).IsUnique().HasDatabaseName(ProductSkuIndex);
