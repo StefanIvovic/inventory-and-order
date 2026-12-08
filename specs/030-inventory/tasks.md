@@ -221,9 +221,9 @@
 
 ## Phase 28 — PR 28 `28-product-stock-columns` (database, Product) [US4]
 
-- [ ] T088 [US4] Tests first: `Product.Tests/ProductTableTests.cs` (data-model.md Product `products.OnHand`, `products.StockVersion` default 0; the catalog partial index exists). See them fail
-- [ ] T089 [US4] data-model.md Product `products.OnHand` and `products.StockVersion` on `CatalogProduct.cs`, with `ApplyStock(onHand, version)` ignoring older versions; mapping and index in `ProductDbContext.cs`. T088 green
-- [ ] T090 [US4] `migration` commit in Product: `<ts>_ProductStock`
+- [x] T088 [US4] Tests first: `Product.Tests/ProductTableTests.cs` (data-model.md Product `products.OnHand`, `products.StockVersion` default 0; the catalog partial index exists). See them fail
+- [x] T089 [US4] data-model.md Product `products.OnHand` and `products.StockVersion` on `CatalogProduct.cs`, with `ApplyStock(onHand, version)` ignoring older versions; mapping and index in `ProductDbContext.cs`. T088 green
+- [x] T090 [US4] `migration` commit in Product: `<ts>_ProductStock`
 
 ## Phase 29 — PR 29 `29-product-stock-events` (messaging, Product) [US4]
 
