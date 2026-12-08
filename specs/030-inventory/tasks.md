@@ -138,9 +138,9 @@
 
 ## Phase 18 — PR 18 `18-product-event-version` (package, Product) [US2]
 
-- [ ] T052 [US2] Tests first: `Product.Tests/ProductEventTests.cs` (each event carries the product's version) and `ContractsPackageTests.cs` (the field exists, identities unchanged). See them fail
-- [ ] T053 [US2] Add `long Version` to `Product.Contracts/ProductCreated.cs`, `ProductUpdated.cs`, `ProductArchived.cs`, `ProductRestored.cs` (contracts/events.md); set it in `Product.Api/Catalog/ProductEvents.cs`. T052 green
-- [ ] T054 [US2] `codegen` commit in Product if it changed
+- [x] T052 [US2] Tests first: `Product.Tests/ProductEventTests.cs` (each event carries the product's version) and `ContractsPackageTests.cs` (the field exists, identities unchanged). See them fail
+- [x] T053 [US2] Add `long Version` to `Product.Contracts/ProductCreated.cs`, `ProductUpdated.cs`, `ProductArchived.cs`, `ProductRestored.cs` (contracts/events.md); set it in `Product.Api/Catalog/ProductEvents.cs`. T052 green
+- [x] T054 [US2] `codegen` commit in Product if it changed
 - [ ] T055 [US2] After merge, with the owner's approval: tag `product-contracts/v0.2.0` on the merge commit and push it
 
 ## Phase 19 — PR 19 `19-product-copy-table` (database) [US2]
