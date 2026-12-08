@@ -132,9 +132,9 @@
 
 **Goal**: research.md R4. data-model.md Product `products.Version`.
 
-- [ ] T049 [US2] Tests first: `Product.Tests/ProductTableTests.cs` and `ProductEditTests.cs` (create sets version 1; each edit, archive and restore that changes something adds 1; no-ops don't). See them fail
-- [ ] T050 [US2] data-model.md Product `products.Version` on `src/services/product/Product.Api/Persistence/CatalogProduct.cs`, incremented by its change methods; mapping in `ProductDbContext.cs`. T049 green
-- [ ] T051 [US2] `migration` commit in Product: `<ts>_ProductVersion`
+- [x] T049 [US2] Tests first: `Product.Tests/ProductTableTests.cs` and `ProductEditTests.cs` (create sets version 1; each edit, archive and restore that changes something adds 1; no-ops don't). See them fail
+- [x] T050 [US2] data-model.md Product `products.Version` on `src/services/product/Product.Api/Persistence/CatalogProduct.cs`, incremented by its change methods; mapping in `ProductDbContext.cs`. T049 green
+- [x] T051 [US2] `migration` commit in Product: `<ts>_ProductVersion`
 
 ## Phase 18 — PR 18 `18-product-event-version` (package, Product) [US2]
 
