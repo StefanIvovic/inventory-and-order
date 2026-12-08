@@ -9,14 +9,15 @@ public static class StockApi
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    public static async Task<Guid> ProductAsync(InventoryApp app, string sku = "SKU-1", bool active = true, string tenant = Tenant)
+    public static async Task<Guid> ProductAsync(InventoryApp app, string sku = "SKU-1", bool active = true, string tenant = Tenant, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         var product = Guid.NewGuid();
-        await app.InvokeAsync(tenant, ProductCopyEventTests.Event("created", product, 1, sku, $"Name {sku}", tenant));
+        name ??= $"Name {sku}";
+        await app.InvokeAsync(tenant, ProductCopyEventTests.Event("created", product, 1, sku, name, tenant));
         if (!active)
         {
-            await app.InvokeAsync(tenant, ProductCopyEventTests.Event("archived", product, 2, sku, $"Name {sku}", tenant));
+            await app.InvokeAsync(tenant, ProductCopyEventTests.Event("archived", product, 2, sku, name, tenant));
         }
 
         return product;

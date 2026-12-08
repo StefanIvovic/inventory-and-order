@@ -32,7 +32,7 @@ Errors: 409 `warehouse-code-taken`, 409 `warehouse-inactive` (edit of an inactiv
 
 | Route | Permission | Body / query | Answer |
 |---|---|---|---|
-| `GET /stock` | `stock.view` | `q`, `warehouseId`, `size`, `after`, `includeTotal` | `{ items: [{ productId, sku, productName, warehouseId, warehouseCode, onHand, actions: { canAdjust } }], next, total?, canReceive }` |
+| `GET /stock` | `stock.view` | `q`, `warehouseId`, `size`, `after`, `includeTotal` | `{ items: [{ productId, sku, productName, warehouseId, warehouseCode, onHand, actions: { canAdjust } }], nextCursor, total?, actions: { canReceive } }`, as Product's list. Ordered by SKU, then warehouse code; `q` is a prefix of the SKU or the product name; `canAdjust` is false in an inactive warehouse. A bad cursor is 422 `invalid-cursor`; a bad size or q is 400 |
 | `GET /stock/{productId:guid}/{warehouseId:guid}/entries` | `stock.view` | `size`, `after` | `{ items: [{ id, at, kind, quantity, reason?, onHandAfter, userEmail }], next }` |
 | `POST /stock/receipts` | `stock.manage` | header `Idempotency-Key`; `{ productId, warehouseId, quantity }` | 201 `{ entryId, onHand }`; a repeat with the same key and body is 200 with the same answer |
 | `POST /stock/adjustments` | `stock.manage` | header `Idempotency-Key`; `{ productId, warehouseId, quantity, reason }` | as receipts |

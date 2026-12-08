@@ -199,9 +199,9 @@
 
 ## Phase 25 — PR 25 `25-stock-list` (query) [US3]
 
-- [ ] T077 [US3] Tests first: `Inventory.Tests/StockListTests.cs` (research.md R8 stock: order, `q` on SKU or name, `warehouseId`, zero rows listed, total, `canReceive` and `canAdjust` per role) and `StockListPlanTests.cs` at 100,000 rows. See them fail
-- [ ] T078 [US3] `Inventory.Api/Features/Stock/ListStock/` with its `StockCursor.cs`. T077 green
-- [ ] T079 [US3] `codegen` commit
+- [x] T077 [US3] Tests first: `Inventory.Tests/StockListTests.cs` (research.md R8 stock: order, `q` on SKU or name, `warehouseId`, zero rows listed, total, `canReceive` and `canAdjust` per role) and `StockListPlanTests.cs` at 100,000 rows. See them fail
+- [x] T078 [US3] `Inventory.Api/Features/Stock/ListStock/` with its `StockCursor.cs`. T077 green
+- [x] T079 [US3] `codegen` commit
 
 ## Phase 26 — PR 26 `26-stock-history` (query) [US3]
 
