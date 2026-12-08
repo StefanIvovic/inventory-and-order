@@ -24,7 +24,7 @@ public sealed partial class ContractsPackageTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal([], identities);
+        Assert.Equal(["inventory.stock-changed.v1"], identities);
         Assert.All(identities, identity => Assert.Matches(IdentityFormat(), identity!));
     }
 

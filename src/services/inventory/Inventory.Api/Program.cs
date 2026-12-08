@@ -8,6 +8,7 @@ using Inventory.Api.Authorization;
 using Inventory.Api.Health;
 using Inventory.Api.Persistence;
 using Inventory.Api.Stock;
+using Inventory.Contracts;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -47,6 +48,7 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<ProductUpdated>();
     options.SubscribeToEvent<ProductArchived>();
     options.SubscribeToEvent<ProductRestored>();
+    options.PublishEvent<StockChanged>();
     options.ListenToServiceQueue();
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;

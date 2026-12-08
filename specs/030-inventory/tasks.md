@@ -213,10 +213,10 @@
 
 ## Phase 27 — PR 27 `27-stock-changed-event` (messaging) [US4]
 
-- [ ] T083 [US4] Tests first: `Inventory.Tests/StockEventTests.cs` (one `StockChanged` per receipt and adjustment, none for repeats, fields per contracts/events.md, `Version` increasing per product) and `ContractsIdentityTests.cs`. See them fail
-- [ ] T084 [US4] `Inventory.Contracts/StockChanged.cs`; `Inventory.Api/Stock/StockEvents.cs`; receive and adjust return it as `OutgoingMessages`; `PublishEvent<StockChanged>()` in `Program.cs`. T083 green
-- [ ] T085 [US4] `deploy/infra/rabbitmq/topology.json`: `inventory.events` topic exchange
-- [ ] T086 [US4] `codegen` commit
+- [x] T083 [US4] Tests first: `Inventory.Tests/StockEventTests.cs` (one `StockChanged` per receipt and adjustment, none for repeats, fields per contracts/events.md, `Version` increasing per product) and `ContractsIdentityTests.cs`. See them fail
+- [x] T084 [US4] `Inventory.Contracts/StockChanged.cs`; `Inventory.Api/Stock/StockEvents.cs`; receive and adjust return it as `OutgoingMessages`; `PublishEvent<StockChanged>()` in `Program.cs`. T083 green
+- [x] T085 [US4] `deploy/infra/rabbitmq/topology.json`: `inventory.events` topic exchange
+- [x] T086 [US4] `codegen` commit
 - [ ] T087 [US4] After merge, with the owner's approval: tag `inventory-contracts/v0.1.0` and push it
 
 ## Phase 28 — PR 28 `28-product-stock-columns` (database, Product) [US4]

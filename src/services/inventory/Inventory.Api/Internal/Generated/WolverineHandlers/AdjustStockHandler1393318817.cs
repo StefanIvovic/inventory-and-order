@@ -55,11 +55,15 @@ namespace Internal.Generated.WolverineHandlers
                 var adjustStockHandler = new Inventory.Api.Features.Stock.AdjustStock.AdjustStockHandler(requestContext, inventoryDbContext, commandValidationOfAdjustStock);
                 
                 // The actual message execution
-                var outgoing1 = await adjustStockHandler.Handle(adjustStock, cancellation).ConfigureAwait(false);
+                (var outgoing1, var outgoing2) = await adjustStockHandler.Handle(adjustStock, cancellation).ConfigureAwait(false);
 
                 
                 // Outgoing, cascaded message
                 await context.EnqueueCascadingAsync(outgoing1).ConfigureAwait(false);
+
+                
+                // Outgoing, cascaded message
+                await context.EnqueueCascadingAsync(outgoing2).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
