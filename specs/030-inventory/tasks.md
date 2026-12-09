@@ -253,8 +253,8 @@
 
 ## Phase 33 — PR 33 `33-stock-page` (UI) [US3]
 
-- [ ] T103 [US3] Tests first: `stock/stock-api.spec.ts`, `stock/stock-page.spec.ts` (states, explicit search, warehouse filter from the warehouses API, paging) and the Stock entry in `shell/shell.spec.ts`. See them fail
-- [ ] T104 [US3] `stock/stock-api.ts`, `stock/stock-page.ts`, route, menu entry. T103 green
+- [x] T103 [US3] Tests first: `stock/stock-api.spec.ts`, `stock/stock-page.spec.ts` (states, explicit search, warehouse filter from the warehouses API, paging) and the Stock entry in `shell/shell.spec.ts`. See them fail
+- [x] T104 [US3] `stock/stock-api.ts`, `stock/stock-page.ts`, route, menu entry. T103 green
 
 ## Phase 34 — PR 34 `34-stock-history` (UI) [US3]
 

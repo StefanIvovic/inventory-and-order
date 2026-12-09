@@ -1,9 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 
 export const inventoryService = '/api/inventory';
+const allPageSize = 100;
 
 export interface WarehouseActions {
   canEdit: boolean;
@@ -64,6 +65,16 @@ export class WarehousesApi {
     }
 
     return this.http.get<WarehouseList>(WarehousesApi.url, { params, context: contextFor(options) });
+  }
+
+  all(): Observable<WarehouseItem[]> {
+    const page = (after: string | null) =>
+      this.list({ q: '', status: 'all', size: allPageSize, after, includeTotal: false }, { background: true });
+    return page(null).pipe(
+      expand((list) => (list.nextCursor ? page(list.nextCursor) : EMPTY)),
+      map((list) => list.items),
+      reduce((all: WarehouseItem[], items) => [...all, ...items], []),
+    );
   }
 
   get(id: string): Observable<WarehouseItem> {
