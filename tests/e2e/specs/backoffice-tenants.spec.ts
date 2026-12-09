@@ -51,6 +51,6 @@ test('the platform admin creates a tenant whose first admin can then sign in', a
   await signIn(page, adminEmail, adminPassword);
 
   await expect(page.locator('mat-toolbar')).toContainText('Staff');
-  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Roles', 'Products', 'Currencies']);
+  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Roles', 'Products', 'Warehouses', 'Currencies']);
   await expect(page.getByRole('link', { name: 'Tenants', exact: true })).toHaveCount(0);
 });
