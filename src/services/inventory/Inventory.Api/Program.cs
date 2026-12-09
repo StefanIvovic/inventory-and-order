@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Product.Contracts;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Http;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +50,8 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<ProductArchived>();
     options.SubscribeToEvent<ProductRestored>();
     options.PublishEvent<StockChanged>();
+    options.Policies.OnException<DbUpdateException>()
+        .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
     options.ListenToServiceQueue();
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;

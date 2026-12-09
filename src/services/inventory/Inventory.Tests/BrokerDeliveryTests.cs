@@ -4,7 +4,9 @@ using BuildingBlocks.AspNetCore;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Testing;
 using Identity.Contracts;
+using Inventory.Api.Persistence;
 using JasperFx.CodeGeneration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -39,6 +41,24 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
         await PublishAsync(identity, new TenantCreated(Tenant, admin));
 
         await Eventually.TrueAsync(async () => (await GetRolesAsync(app, admin)).StatusCode == HttpStatusCode.OK, "the admin is granted through the broker", 30);
+    }
+
+    [Fact]
+    public async Task ATenantCreatedThatLosesTheRaceToAddItsUserStillGrantsTheAdmin()
+    {
+        var database = await containers.Postgres.CreateDatabaseAsync(Cancellation);
+        await using var app = await InventoryApp.StartAsync(
+            containers,
+            database,
+            broker.ConnectionString,
+            services => services.ConfigureDbContext<InventoryDbContext>(options => options.AddInterceptors(new ConcurrentLocalUserInsert(database, Tenant))));
+        await app.WaitUntilMigratedAsync();
+        using var identity = await StartPublisherAsync("identity", options => options.PublishEvent<TenantCreated>());
+        var admin = Guid.NewGuid();
+
+        await PublishAsync(identity, new TenantCreated(Tenant, admin));
+
+        await Eventually.TrueAsync(async () => (await GetRolesAsync(app, admin)).StatusCode == HttpStatusCode.OK, "the admin is granted after the lost race", 30);
     }
 
     [Fact]
