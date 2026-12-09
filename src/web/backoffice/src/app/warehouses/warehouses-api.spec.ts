@@ -117,4 +117,20 @@ describe('WarehousesApi', () => {
     expect(request.request.method).toBe('POST');
     request.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('reads every warehouse, active or not, page by page in the background', async () => {
+    const answer = firstValueFrom(api.all());
+
+    const first = http.expectOne((candidate) => candidate.url === WarehousesApi.url && !candidate.params.has('after'));
+    expect(first.request.params.keys()).toEqual(['status', 'size']);
+    expect(first.request.params.get('status')).toBe('all');
+    expect(first.request.params.get('size')).toBe('100');
+    expect(first.request.context.get(BACKGROUND)).toBe(true);
+    first.flush({ ...list, nextCursor: 'c2' });
+    const second = http.expectOne((candidate) => candidate.url === WarehousesApi.url && candidate.params.get('after') === 'c2');
+    expect(second.request.context.get(BACKGROUND)).toBe(true);
+    second.flush({ ...list, items: [{ ...list.items[0]!, id: 'w-2', code: 'EAST' }], nextCursor: null });
+
+    expect((await answer).map((warehouse) => warehouse.code)).toEqual(['MAIN', 'EAST']);
+  });
 });

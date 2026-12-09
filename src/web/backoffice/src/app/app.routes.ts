@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'roles', loadComponent: () => import('./roles/roles-page').then((page) => page.RolesPage) },
   { path: 'products', loadComponent: () => import('./products/products-page').then((page) => page.ProductsPage) },
   { path: 'warehouses', loadComponent: () => import('./warehouses/warehouses-page').then((page) => page.WarehousesPage) },
+  { path: 'stock', loadComponent: () => import('./stock/stock-page').then((page) => page.StockPage) },
   { path: 'currencies', loadComponent: () => import('./currencies/currencies-page').then((page) => page.CurrenciesPage) },
   { path: '**', component: Home },
 ];
