@@ -1,10 +1,13 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { of } from 'rxjs';
 import { BACKGROUND } from '../loading/loading.interceptor';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { StockApi, StockItem, StockList } from './stock-api';
+import { ReceiveDialog } from './receive-dialog';
 import { StockHistory } from './stock-history';
 import { StockPage } from './stock-page';
 
@@ -327,6 +330,44 @@ describe('StockPage', () => {
         data: { productId: 'p-LAMP', warehouseId: 'w-east', sku: 'LAMP', productName: 'Desk lamp', warehouseCode: 'EAST' },
         width: '56rem',
       });
+      harness.http.expectNone((request) => request.url === StockApi.url);
+    });
+  });
+
+  describe('receive', () => {
+    it.each([
+      [true, true],
+      [false, false],
+    ])('shows Receive stock only when allowed (canReceive %s)', async (canReceive, shown) => {
+      const view = await loaded(list([row('MUG')], { actions: { canReceive } }));
+
+      expect(view.button('Receive stock') !== undefined).toBe(shown);
+    });
+
+    it('opens the receive dialog, then announces the receipt and reloads with the filters kept', async () => {
+      const open = vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of({ sku: 'MUG', warehouseCode: 'EAST', quantity: 1200, onHand: 1250 }) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
+      view.type('mu');
+      view.enter();
+      listRequest().flush(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
+      await view.settle();
+
+      view.button('Receive stock')?.click();
+
+      expect(open.mock.calls[0]?.[0]).toBe(ReceiveDialog);
+      expect(snack).toHaveBeenCalledWith('Received 1,200 of MUG in EAST. On hand there: 1,250.', undefined, expect.objectContaining({ duration: 5000 }));
+      expect(params(listRequest())).toEqual({ size: '25', q: 'mu', includeTotal: 'true' });
+    });
+
+    it('reloads nothing when the receive dialog is closed without receiving', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
+      const view = await loaded(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
+
+      view.button('Receive stock')?.click();
+
       harness.http.expectNone((request) => request.url === StockApi.url);
     });
   });

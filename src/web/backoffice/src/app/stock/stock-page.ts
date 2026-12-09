@@ -5,16 +5,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
+import { ReceiveDialog, ReceiveResult } from './receive-dialog';
 import { StockApi, StockItem, StockList } from './stock-api';
 import { StockHistory, StockHistoryData } from './stock-history';
 
 const searchMaxLength = 200;
 const pageSizes = [10, 25, 50];
 const defaultSize = 25;
+const snackDuration = 5000;
 const allWarehouses = 'all';
 
 type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-access' } | { kind: 'error' } | { kind: 'loaded' };
@@ -40,6 +43,9 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
       @case ('loaded') {
         <header>
           <h1>Stock</h1>
+          @if (page()?.actions?.canReceive) {
+            <button mat-flat-button type="button" (click)="receive()">Receive stock</button>
+          }
         </header>
         <div class="filters">
           <mat-form-field class="search">
@@ -167,6 +173,7 @@ export class StockPage {
   private readonly api = inject(StockApi);
   private readonly warehousesApi = inject(WarehousesApi);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly session = inject(SessionService);
 
   protected readonly columns = ['sku', 'product', 'warehouse', 'onHand', 'actions'];
@@ -221,6 +228,22 @@ export class StockPage {
 
   protected count(value: number): string {
     return value.toLocaleString('en-US');
+  }
+
+  protected receive(): void {
+    this.dialog
+      .open<ReceiveDialog, undefined, ReceiveResult>(ReceiveDialog)
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) {
+          this.snackBar.open(
+            `Received ${this.count(result.quantity)} of ${result.sku} in ${result.warehouseCode}. On hand there: ${this.count(result.onHand)}.`,
+            undefined,
+            { duration: snackDuration },
+          );
+          this.restart();
+        }
+      });
   }
 
   protected history(line: StockItem): void {
