@@ -1,0 +1,60 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { RequestOptions, contextFor } from '../loading/loading.interceptor';
+
+export const inventoryService = '/api/inventory';
+
+export interface WarehouseActions {
+  canEdit: boolean;
+  canDeactivate: boolean;
+}
+
+export interface WarehouseItem {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  status: string;
+  actions: WarehouseActions;
+}
+
+export interface WarehouseList {
+  items: WarehouseItem[];
+  nextCursor: string | null;
+  total?: number;
+  actions: { canCreate: boolean };
+}
+
+export interface WarehouseListRequest {
+  q: string;
+  status: string;
+  size: number;
+  after: string | null;
+  includeTotal: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class WarehousesApi {
+  static readonly url = `${inventoryService}/warehouses`;
+
+  private readonly http = inject(HttpClient);
+
+  list(request: WarehouseListRequest, options: RequestOptions = {}): Observable<WarehouseList> {
+    let params = new HttpParams().set('status', request.status).set('size', request.size);
+    const q = request.q.trim();
+    if (q !== '') {
+      params = params.set('q', q);
+    }
+
+    if (request.after) {
+      params = params.set('after', request.after);
+    }
+
+    if (request.includeTotal) {
+      params = params.set('includeTotal', true);
+    }
+
+    return this.http.get<WarehouseList>(WarehousesApi.url, { params, context: contextFor(options) });
+  }
+}
