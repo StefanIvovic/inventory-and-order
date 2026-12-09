@@ -243,8 +243,8 @@
 
 ## Phase 31 — PR 31 `31-warehouses-page` (UI) [US1]
 
-- [ ] T099 [US1] Tests first: `warehouses/warehouses-api.spec.ts`, `warehouses/warehouses-page.spec.ts` (states: loading, list, empty, no access, error; explicit search; status filter from the lookup; paging 10/25/50) and `shell/shell.spec.ts` (Warehouses entry). See them fail
-- [ ] T100 [US1] `warehouses/warehouses-api.ts`, `warehouses/warehouses-page.ts`, route in `app.routes.ts`, entry in `shell/shell.ts`; lookups API for `/api/inventory/lookups`. T099 green
+- [x] T099 [US1] Tests first: `warehouses/warehouses-api.spec.ts`, `warehouses/warehouses-page.spec.ts` (states: loading, list, empty, no access, error; explicit search; status filter from the lookup; paging 10/25/50) and `shell/shell.spec.ts` (Warehouses entry). See them fail
+- [x] T100 [US1] `warehouses/warehouses-api.ts`, `warehouses/warehouses-page.ts`, route in `app.routes.ts`, entry in `shell/shell.ts`; lookups API for `/api/inventory/lookups`. T099 green
 
 ## Phase 32 — PR 32 `32-warehouse-dialogs` (UI) [US1]
 
