@@ -263,8 +263,8 @@
 
 ## Phase 35 — PR 35 `35-receive-dialog` (UI) [US2]
 
-- [ ] T107 [US2] Tests first: `stock/receive-dialog.spec.ts` (shown only when `canReceive`; product and active warehouse pickers; one `Idempotency-Key` per submission, reused on retry; errors shown). See them fail
-- [ ] T108 [US2] `stock/receive-dialog.ts`, `Idempotency-Key` support in `stock/stock-api.ts`. T107 green
+- [x] T107 [US2] Tests first: `stock/receive-dialog.spec.ts` (shown only when `canReceive`; product and active warehouse pickers; one `Idempotency-Key` per submission, reused on retry; errors shown). See them fail
+- [x] T108 [US2] `stock/receive-dialog.ts`, `Idempotency-Key` support in `stock/stock-api.ts`. T107 green
 
 ## Phase 36 — PR 36 `36-adjust-dialog` (UI) [US2]
 
