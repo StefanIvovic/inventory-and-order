@@ -10,6 +10,15 @@ redeployed.
 
 - A service MUST own its data in its own PostgreSQL container. No service reads or writes
   another service's database.
+- Only the owning service writes its data. Another service MAY keep a read-only copy of data it
+  needs. The copy changes only from the owner's integration events, applied in version order, and
+  no route or screen of the copying service edits it.
+- A screen MUST get its data from the service it belongs to, served from that service's own data
+  or copy, and MUST NOT call another service's API for it, so only that service's roles apply.
+- To change data it does not own, a service or screen asks the owner, through the owner's API or a
+  command message, and the owner decides.
+- The README's data ownership table lists each kind of data, its owner and the services that keep a
+  copy. A feature that adds or removes a copy updates the table.
 - A service's Docker build context MUST be only its own folder. Shared packages come in through a
   BuildKit named context for the local package feed.
 - No project reference may point outside the service's own folder.
@@ -239,4 +248,4 @@ MUST verify compliance with it.
 - Any deviation from a principle MUST be justified in the feature plan's complexity tracking and
   approved by the project owner before implementation.
 
-**Version**: 1.9.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-05
+**Version**: 1.10.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-09
