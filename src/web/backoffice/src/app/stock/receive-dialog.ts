@@ -10,6 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import { ProductItem, ProductsApi } from '../products/products-api';
 import { problemOf } from '../problems';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
+import { IdempotencyKeys } from './idempotency-key';
 import { StockApi } from './stock-api';
 
 const productResults = 10;
@@ -27,11 +28,6 @@ export interface ReceiveResult {
 
 type LoadState = 'loading' | 'failed' | 'ready';
 type SearchState = 'idle' | 'searching' | 'done' | 'failed';
-
-interface Attempt {
-  body: string;
-  key: string;
-}
 
 @Component({
   selector: 'app-receive-dialog',
@@ -160,7 +156,7 @@ export class ReceiveDialog {
     });
   });
 
-  private attempt: Attempt | null = null;
+  private readonly keys = new IdempotencyKeys();
 
   constructor() {
     this.start();
@@ -226,7 +222,7 @@ export class ReceiveDialog {
     this.topError.set(null);
     await submit(this.f, async () => {
       const receipt = { productId: product.id, warehouseId: warehouse.id, quantity: Number(this.model().quantity.trim()) };
-      const key = this.keyFor(JSON.stringify(receipt));
+      const key = this.keys.keyFor(receipt);
       try {
         const answer = await firstValueFrom(this.stock.receive(receipt, key));
         this.dialog.close({ sku: product.sku, warehouseCode: warehouse.code, quantity: receipt.quantity, onHand: answer.onHand });
@@ -235,14 +231,6 @@ export class ReceiveDialog {
         return this.serviceErrors(error);
       }
     });
-  }
-
-  private keyFor(body: string): string {
-    if (this.attempt?.body !== body) {
-      this.attempt = { body, key: crypto.randomUUID() };
-    }
-
-    return this.attempt.key;
   }
 
   private serviceErrors(error: unknown): ValidationError.WithOptionalFieldTree[] {

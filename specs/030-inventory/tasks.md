@@ -268,8 +268,8 @@
 
 ## Phase 36 — PR 36 `36-adjust-dialog` (UI) [US2]
 
-- [ ] T109 [US2] Tests first: `stock/adjust-dialog.spec.ts` (shown from `canAdjust`; signed quantity; reason from the lookup; `stock-below-zero` shown). See them fail
-- [ ] T110 [US2] `stock/adjust-dialog.ts`. T109 green
+- [x] T109 [US2] Tests first: `stock/adjust-dialog.spec.ts` (shown from `canAdjust`; signed quantity; reason from the lookup; `stock-below-zero` shown). See them fail
+- [x] T110 [US2] `stock/adjust-dialog.ts`. T109 green
 
 ## Phase 37 — PR 37 `37-product-first-stock` (UI) [US5]
 

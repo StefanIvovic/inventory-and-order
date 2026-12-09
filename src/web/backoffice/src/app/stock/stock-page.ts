@@ -10,6 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
+import { AdjustDialog, AdjustDialogData, AdjustResult } from './adjust-dialog';
 import { ReceiveDialog, ReceiveResult } from './receive-dialog';
 import { StockApi, StockItem, StockList } from './stock-api';
 import { StockHistory, StockHistoryData } from './stock-history';
@@ -103,6 +104,9 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let line">
+                @if (line.actions.canAdjust) {
+                  <button mat-button type="button" (click)="adjust(line)">Adjust</button>
+                }
                 <button mat-button type="button" (click)="history(line)">History</button>
               </td>
             </ng-container>
@@ -238,6 +242,30 @@ export class StockPage {
         if (result) {
           this.snackBar.open(
             `Received ${this.count(result.quantity)} of ${result.sku} in ${result.warehouseCode}. On hand there: ${this.count(result.onHand)}.`,
+            undefined,
+            { duration: snackDuration },
+          );
+          this.restart();
+        }
+      });
+  }
+
+  protected adjust(line: StockItem): void {
+    const data: AdjustDialogData = {
+      productId: line.productId,
+      warehouseId: line.warehouseId,
+      sku: line.sku,
+      productName: line.productName,
+      warehouseCode: line.warehouseCode,
+      onHand: line.onHand,
+    };
+    this.dialog
+      .open<AdjustDialog, AdjustDialogData, AdjustResult>(AdjustDialog, { data })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) {
+          this.snackBar.open(
+            `Adjusted ${result.sku} in ${result.warehouseCode} by ${this.count(result.quantity)}. On hand there: ${this.count(result.onHand)}.`,
             undefined,
             { duration: snackDuration },
           );

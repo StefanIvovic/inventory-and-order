@@ -7,6 +7,7 @@ import { BACKGROUND } from '../loading/loading.interceptor';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { StockApi, StockItem, StockList } from './stock-api';
+import { AdjustDialog } from './adjust-dialog';
 import { ReceiveDialog } from './receive-dialog';
 import { StockHistory } from './stock-history';
 import { StockPage } from './stock-page';
@@ -367,6 +368,42 @@ describe('StockPage', () => {
       const view = await loaded(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
 
       view.button('Receive stock')?.click();
+
+      harness.http.expectNone((request) => request.url === StockApi.url);
+    });
+  });
+
+  describe('adjust', () => {
+    it('offers Adjust only on rows that allow it', async () => {
+      const view = await loaded(list([row('LAMP', { actions: { canAdjust: true } }), row('MUG')]));
+
+      expect(view.rows().map((line) => line[4])).toEqual(['AdjustHistory', 'History']);
+    });
+
+    it('opens the adjust dialog for the row, then announces the change and reloads', async () => {
+      const open = vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of({ sku: 'LAMP', warehouseCode: 'EAST', quantity: -3, onHand: 1997 }) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(
+        list([row('LAMP', { productName: 'Desk lamp', warehouseId: 'w-east', warehouseCode: 'EAST', onHand: 2000, actions: { canAdjust: true } })], { total: 1 }),
+      );
+
+      view.button('Adjust')?.click();
+
+      expect(open.mock.calls[0]?.[0]).toBe(AdjustDialog);
+      expect(open.mock.calls[0]?.[1]).toEqual({
+        data: { productId: 'p-LAMP', warehouseId: 'w-east', sku: 'LAMP', productName: 'Desk lamp', warehouseCode: 'EAST', onHand: 2000 },
+      });
+      expect(snack).toHaveBeenCalledWith('Adjusted LAMP in EAST by -3. On hand there: 1,997.', undefined, expect.objectContaining({ duration: 5000 }));
+      expect(params(listRequest())).toEqual({ size: '25', includeTotal: 'true' });
+    });
+
+    it('reloads nothing when the adjust dialog is closed without a change', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
+      const view = await loaded(list([row('LAMP', { actions: { canAdjust: true } })], { total: 1 }));
+
+      view.button('Adjust')?.click();
 
       harness.http.expectNone((request) => request.url === StockApi.url);
     });
