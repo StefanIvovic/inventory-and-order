@@ -26,6 +26,14 @@ export interface WarehouseList {
   actions: { canCreate: boolean };
 }
 
+export interface WarehouseInput {
+  code: string;
+  name: string;
+  address: string;
+}
+
+export type WarehouseChange = Omit<WarehouseInput, 'code'>;
+
 export interface WarehouseListRequest {
   q: string;
   status: string;
@@ -56,5 +64,25 @@ export class WarehousesApi {
     }
 
     return this.http.get<WarehouseList>(WarehousesApi.url, { params, context: contextFor(options) });
+  }
+
+  get(id: string): Observable<WarehouseItem> {
+    return this.http.get<WarehouseItem>(WarehousesApi.warehouseUrl(id));
+  }
+
+  create(warehouse: WarehouseInput): Observable<WarehouseItem> {
+    return this.http.post<WarehouseItem>(WarehousesApi.url, warehouse);
+  }
+
+  update(id: string, change: WarehouseChange): Observable<WarehouseItem> {
+    return this.http.put<WarehouseItem>(WarehousesApi.warehouseUrl(id), change);
+  }
+
+  deactivate(id: string): Observable<void> {
+    return this.http.post<void>(`${WarehousesApi.warehouseUrl(id)}/deactivate`, null);
+  }
+
+  private static warehouseUrl(id: string): string {
+    return `${WarehousesApi.url}/${encodeURIComponent(id)}`;
   }
 }

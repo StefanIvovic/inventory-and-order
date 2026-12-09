@@ -1,7 +1,10 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
+import { of } from 'rxjs';
 import { BACKGROUND } from '../loading/loading.interceptor';
 import { LookupsApi } from '../lookups/lookups-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
@@ -52,6 +55,8 @@ describe('WarehousesPage', () => {
       detect();
     };
     const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const rowButtons = (index: number) =>
+      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => candidate.textContent?.trim());
     const rows = () =>
       Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
     const headers = () => Array.from(element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
@@ -108,7 +113,7 @@ describe('WarehousesPage', () => {
       element.querySelector<HTMLButtonElement>('button[aria-label="Search warehouses"]')?.click();
       detect();
     };
-    return { fixture, element, detect, settle, button, rows, headers, range, sizes, resize, status, statusText, search, type, enter, press };
+    return { fixture, element, detect, settle, button, rowButtons, rows, headers, range, sizes, resize, status, statusText, search, type, enter, press };
   }
 
   type View = ReturnType<typeof render>;
@@ -172,8 +177,8 @@ describe('WarehousesPage', () => {
       expect(params(page)).toEqual({ status: 'active', size: '25', includeTotal: 'true' });
       expect(page.request.context.get(BACKGROUND)).toBe(false);
       expect(view.element.querySelector('h1')?.textContent?.trim()).toBe('Warehouses');
-      expect(view.headers()).toEqual(['Code', 'Name', 'Address', 'Status']);
-      expect(view.rows()).toEqual([
+      expect(view.headers()).toEqual(['Code', 'Name', 'Address', 'Status', 'Actions']);
+      expect(view.rows().map((row) => row.slice(0, 4))).toEqual([
         ['EAST', 'East hub', '2 Quay', 'In use'],
         ['WEST', 'WEST name', 'WEST street', 'Closed'],
       ]);
@@ -366,6 +371,119 @@ describe('WarehousesPage', () => {
 
       await view.status('Closed', false);
       expect(params(listRequest())).toEqual({ status: 'inactive', size: '25', includeTotal: 'true' });
+    });
+  });
+
+  describe('create and edit', () => {
+    it.each([
+      [true, true],
+      [false, false],
+    ])('shows Create warehouse only when allowed (canCreate %s)', async (canCreate, shown) => {
+      const view = await loaded(list([warehouse('MAIN')], { actions: { canCreate } }));
+
+      expect(view.button('Create warehouse') !== undefined).toBe(shown);
+    });
+
+    it('shows Edit only on rows that allow it', async () => {
+      const view = await loaded(list([warehouse('A', { actions: { canEdit: true, canDeactivate: false } }), warehouse('B')]));
+
+      expect(view.rowButtons(0)).toEqual(['Edit']);
+      expect(view.rowButtons(1)).toEqual([]);
+    });
+
+    it('opens the dialog for a new warehouse, then confirms and reloads with the filters kept', async () => {
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of('EAST') } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([warehouse('MAIN')], { total: 1, actions: { canCreate: true } }));
+      view.type('ma');
+      view.enter();
+      listRequest().flush(list([warehouse('MAIN')], { total: 1, actions: { canCreate: true } }));
+      view.detect();
+
+      view.button('Create warehouse')?.click();
+
+      expect(open.mock.calls[0]?.[1]).toEqual({ data: { id: null } });
+      expect(snack).toHaveBeenCalledWith('Warehouse EAST saved.', undefined, expect.objectContaining({ duration: 5000 }));
+      expect(params(listRequest())).toEqual({ status: 'active', size: '25', q: 'ma', includeTotal: 'true' });
+    });
+
+    it('opens the dialog for the row on Edit and reloads only after a save', async () => {
+      const open = vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValueOnce({ afterClosed: () => of(undefined) } as never)
+        .mockReturnValueOnce({ afterClosed: () => of('A') } as never);
+      const view = await loaded(list([warehouse('A', { actions: { canEdit: true, canDeactivate: false } })]));
+
+      view.button('Edit')?.click();
+      expect(open.mock.calls[0]?.[1]).toEqual({ data: { id: 'id-A' } });
+      harness.http.expectNone((request) => request.url === WarehousesApi.url);
+
+      view.button('Edit')?.click();
+      listRequest();
+    });
+  });
+
+  describe('deactivate', () => {
+    const deactivatable = { canEdit: false, canDeactivate: true };
+
+    it('offers Deactivate only from its flag', async () => {
+      const view = await loaded(list([warehouse('A', { actions: deactivatable }), warehouse('B', { status: 'inactive' })]));
+
+      expect([0, 1].map((index) => view.rowButtons(index))).toEqual([['Deactivate'], []]);
+    });
+
+    it('asks before deactivating and sends nothing when cancelled', async () => {
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as never);
+      const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
+
+      view.button('Deactivate')?.click();
+
+      expect(open.mock.calls[0]?.[1]).toEqual({
+        data: {
+          title: 'Deactivate warehouse',
+          text: 'Deactivate A? Stock can no longer be received into it or adjusted there. A warehouse that holds stock cannot be deactivated.',
+          confirm: 'Deactivate',
+        },
+      });
+      harness.http.expectNone(() => true);
+    });
+
+    it('deactivates after confirmation, then announces and reloads', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
+
+      view.button('Deactivate')?.click();
+      harness.http.expectOne(`${WarehousesApi.url}/id-A/deactivate`).flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(snack).toHaveBeenCalledWith('Warehouse A deactivated.', undefined, expect.objectContaining({ duration: 5000 }));
+      expect(params(listRequest())).toEqual({ status: 'active', size: '25', includeTotal: 'true' });
+    });
+
+    it('shows the service message when the warehouse still holds stock, then reloads', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
+
+      view.button('Deactivate')?.click();
+      harness.http
+        .expectOne(`${WarehousesApi.url}/id-A/deactivate`)
+        .flush({ status: 422, code: 'warehouse-has-stock', detail: 'The warehouse still holds stock.' }, { status: 422, statusText: 'Unprocessable' });
+
+      expect(snack).toHaveBeenCalledWith('The warehouse still holds stock.', undefined, expect.objectContaining({ duration: 5000 }));
+      listRequest();
+    });
+
+    it('falls back to a generic message when the service gives none', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(true) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
+
+      view.button('Deactivate')?.click();
+      harness.http.expectOne(`${WarehousesApi.url}/id-A/deactivate`).flush({}, { status: 500, statusText: 'Error' });
+
+      expect(snack).toHaveBeenCalledWith('The warehouse could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
+      listRequest();
     });
   });
 });
