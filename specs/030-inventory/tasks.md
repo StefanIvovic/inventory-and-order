@@ -280,8 +280,8 @@
 
 ## Phase 38 — PR 38 `38-inventory-e2e` (test)
 
-- [ ] T113 `tests/e2e/specs/inventory.spec.ts` covering quickstart.md "By hand" steps 1–6, with the 5-second storefront assertions of SC-002; run `./scripts/e2e.ps1` and the cleanup check
-- [ ] T114 Record findings in research.md R13 and mark this feature's tasks complete, in a docs commit
+- [x] T113 `tests/e2e/specs/inventory.spec.ts` covering quickstart.md "By hand" steps 1–6, with the 5-second storefront assertions of SC-002; run `./scripts/e2e.ps1` and the cleanup check
+- [x] T114 Record findings in research.md R13 and mark this feature's tasks complete, in a docs commit
 
 ---
 
