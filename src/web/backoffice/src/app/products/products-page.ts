@@ -13,7 +13,7 @@ import { LookupSelect, LookupSelectValue } from '../lookups/lookup-select';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
 import { messageOf, problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
-import { ProductDialog, ProductDialogData } from './product-dialog';
+import { ProductDialog, ProductDialogData, ProductSaved } from './product-dialog';
 import { ProductItem, ProductList, ProductsApi, productService } from './products-api';
 
 const searchMaxLength = 200;
@@ -309,11 +309,12 @@ export class ProductsPage {
 
   private openDialog(data: ProductDialogData): void {
     this.dialog
-      .open<ProductDialog, ProductDialogData, string>(ProductDialog, { data })
+      .open<ProductDialog, ProductDialogData, ProductSaved>(ProductDialog, { data })
       .afterClosed()
-      .subscribe((sku) => {
-        if (sku) {
-          this.snackBar.open(`Product ${sku} saved.`, undefined, { duration: snackDuration });
+      .subscribe((saved) => {
+        if (saved) {
+          const stock = saved.firstStock ? ` with ${saved.firstStock.quantity.toLocaleString('en-US')} in ${saved.firstStock.warehouseCode}` : '';
+          this.snackBar.open(`Product ${saved.sku} saved${stock}.`, undefined, { duration: snackDuration });
           this.restart();
         }
       });

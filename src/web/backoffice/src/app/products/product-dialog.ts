@@ -9,6 +9,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { CurrenciesApi, CurrencyItem } from '../currencies/currencies-api';
 import { problemOf } from '../problems';
+import { IdempotencyKeys } from '../stock/idempotency-key';
+import { StockApi, StockReceipt } from '../stock/stock-api';
+import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { ProductsApi } from './products-api';
 
 const skuPattern = /^[A-Za-z0-9._-]{1,64}$/;
@@ -16,6 +19,38 @@ const pricePattern = /^\d+(\.\d+)?$/;
 const nameMaxLength = 200;
 const descriptionMaxLength = 2000;
 const genericFailure = 'The product could not be saved. Please try again.';
+const quantityPattern = /^\d+$/;
+const quantityMessage = 'Enter a whole number above zero, or leave it empty.';
+const stockFailure = 'The stock could not be received.';
+const notYetKnown = 'product';
+const retryDelay = 500;
+const retryWindow = 5000;
+const receiveAttempts = retryWindow / retryDelay + 1;
+
+export interface ProductSaved {
+  sku: string;
+  firstStock: { quantity: number; warehouseCode: string } | null;
+}
+
+interface CreatedWithoutStock {
+  sku: string;
+  receipt: StockReceipt;
+  warehouseCode: string;
+}
+
+function firstQuantityOf(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '') {
+    return null;
+  }
+
+  const value = Number(trimmed);
+  return quantityPattern.test(trimmed) && value > 0 && Number.isSafeInteger(value) ? value : undefined;
+}
+
+function pause(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
 
 export interface ProductDialogData {
   id: string | null;
@@ -27,6 +62,7 @@ interface ProductModel {
   description: string;
   price: string;
   currency: string;
+  firstQuantity: string;
 }
 
 type FieldName = 'sku' | 'name' | 'description' | 'price';
@@ -52,53 +88,80 @@ type LoadState = 'loading' | 'failed' | 'ready';
             @if (topError(); as message) {
               <p class="error" role="alert">{{ message }}</p>
             }
-            <mat-form-field>
-              <mat-label>SKU</mat-label>
-              <input matInput autocomplete="off" data-field="sku" [formField]="f.sku" />
-              @if (!editing) {
-                <mat-hint>Up to 64 letters, digits, dots, hyphens or underscores; fixed once created</mat-hint>
-              }
-              @for (error of f.sku().errors(); track error.kind + error.message) {
-                <mat-error>{{ error.message }}</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Name</mat-label>
-              <input matInput autocomplete="off" data-field="name" [formField]="f.name" />
-              @for (error of f.name().errors(); track error.kind + error.message) {
-                <mat-error>{{ error.message }}</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Description</mat-label>
-              <textarea matInput rows="4" data-field="description" [formField]="f.description"></textarea>
-              @for (error of f.description().errors(); track error.kind + error.message) {
-                <mat-error>{{ error.message }}</mat-error>
-              }
-            </mat-form-field>
-            <div class="price">
+            @if (!withoutStock()) {
               <mat-form-field>
-                <mat-label>Price</mat-label>
-                <input matInput inputmode="decimal" autocomplete="off" data-field="price" [formField]="f.price" />
-                @for (error of f.price().errors(); track error.kind + error.message) {
+                <mat-label>SKU</mat-label>
+                <input matInput autocomplete="off" data-field="sku" [formField]="f.sku" />
+                @if (!editing) {
+                  <mat-hint>Up to 64 letters, digits, dots, hyphens or underscores; fixed once created</mat-hint>
+                }
+                @for (error of f.sku().errors(); track error.kind + error.message) {
                   <mat-error>{{ error.message }}</mat-error>
                 }
               </mat-form-field>
               <mat-form-field>
-                <mat-label>Currency</mat-label>
-                <mat-select data-field="currency" [value]="model().currency" (selectionChange)="chooseCurrency($event.value)">
-                  @for (currency of currencies(); track currency.code) {
-                    <mat-option [value]="currency.code">{{ currency.code }} · {{ currency.name }}</mat-option>
-                  }
-                </mat-select>
+                <mat-label>Name</mat-label>
+                <input matInput autocomplete="off" data-field="name" [formField]="f.name" />
+                @for (error of f.name().errors(); track error.kind + error.message) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
               </mat-form-field>
-            </div>
+              <mat-form-field>
+                <mat-label>Description</mat-label>
+                <textarea matInput rows="4" data-field="description" [formField]="f.description"></textarea>
+                @for (error of f.description().errors(); track error.kind + error.message) {
+                  <mat-error>{{ error.message }}</mat-error>
+                }
+              </mat-form-field>
+              <div class="price">
+                <mat-form-field>
+                  <mat-label>Price</mat-label>
+                  <input matInput inputmode="decimal" autocomplete="off" data-field="price" [formField]="f.price" />
+                  @for (error of f.price().errors(); track error.kind + error.message) {
+                    <mat-error>{{ error.message }}</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Currency</mat-label>
+                  <mat-select data-field="currency" [value]="model().currency" (selectionChange)="chooseCurrency($event.value)">
+                    @for (currency of currencies(); track currency.code) {
+                      <mat-option [value]="currency.code">{{ currency.code }} · {{ currency.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              @if (stockWarehouses().length > 0) {
+                <h3>First stock (optional)</h3>
+                <div class="price">
+                  <mat-form-field>
+                    <mat-label>Quantity</mat-label>
+                    <input matInput inputmode="numeric" autocomplete="off" data-field="firstQuantity" [formField]="f.firstQuantity" />
+                    @for (error of f.firstQuantity().errors(); track error.kind + error.message) {
+                      <mat-error>{{ error.message }}</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field>
+                    <mat-label>Warehouse</mat-label>
+                    <mat-select data-field="firstWarehouse" [value]="stockWarehouseId()" (selectionChange)="chooseStockWarehouse($event.value)">
+                      @for (option of stockWarehouses(); track option.id) {
+                        <mat-option [value]="option.id">{{ option.code }} · {{ option.name }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              }
+            }
           }
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="f().submitting()">Cancel</button>
-        <button mat-flat-button type="submit" [disabled]="!ready() || f().invalid() || f().submitting()">{{ editing ? 'Save' : 'Create' }}</button>
+        @if (withoutStock(); as created) {
+          <button mat-button type="button" [disabled]="receiving()" (click)="closeWithoutStock(created)">Close</button>
+          <button mat-flat-button type="button" [disabled]="receiving()" (click)="retryReceiving(created)">Retry receiving</button>
+        } @else {
+          <button mat-button type="button" mat-dialog-close [disabled]="f().submitting()">Cancel</button>
+          <button mat-flat-button type="submit" [disabled]="!ready() || f().invalid() || f().submitting()">{{ editing ? 'Save' : 'Create' }}</button>
+        }
       </mat-dialog-actions>
     </form>
   `,
@@ -116,6 +179,10 @@ type LoadState = 'loading' | 'failed' | 'ready';
     .price mat-form-field {
       flex: 1;
     }
+    h3 {
+      margin: 0.5rem 0 0;
+      font: var(--mat-sys-title-small);
+    }
     .error {
       color: var(--mat-sys-error);
     }
@@ -124,15 +191,26 @@ type LoadState = 'loading' | 'failed' | 'ready';
 export class ProductDialog {
   private readonly products = inject(ProductsApi);
   private readonly currenciesApi = inject(CurrenciesApi);
-  private readonly dialog = inject<MatDialogRef<ProductDialog, string>>(MatDialogRef);
+  private readonly stockApi = inject(StockApi);
+  private readonly warehousesApi = inject(WarehousesApi);
+  private readonly dialog = inject<MatDialogRef<ProductDialog, ProductSaved>>(MatDialogRef);
   private readonly data = inject<ProductDialogData>(MAT_DIALOG_DATA);
 
   protected readonly editing = this.data.id !== null;
   protected readonly load = signal<LoadState>('loading');
   protected readonly currencies = signal<CurrencyItem[]>([]);
-  protected readonly model = signal<ProductModel>({ sku: '', name: '', description: '', price: '', currency: '' });
+  protected readonly model = signal<ProductModel>({ sku: '', name: '', description: '', price: '', currency: '', firstQuantity: '' });
   protected readonly topError = signal<string | null>(null);
-  protected readonly ready = computed(() => this.load() === 'ready' && this.model().currency !== '');
+  protected readonly stockWarehouses = signal<WarehouseItem[]>([]);
+  protected readonly stockWarehouseId = signal<string | null>(null);
+  protected readonly withoutStock = signal<CreatedWithoutStock | null>(null);
+  protected readonly receiving = signal(false);
+  protected readonly ready = computed(
+    () =>
+      this.load() === 'ready' &&
+      this.model().currency !== '' &&
+      (firstQuantityOf(this.model().firstQuantity) === null || this.stockWarehouseId() !== null),
+  );
 
   protected readonly f = form(this.model, (path) => {
     readonly(path.sku, { when: () => this.editing });
@@ -149,10 +227,50 @@ export class ProductDialog {
       const price = value().trim();
       return price === '' || pricePattern.test(price) ? undefined : { kind: 'price', message: 'Enter a number of at least 0.' };
     });
+    validate(path.firstQuantity, ({ value }) => (firstQuantityOf(value()) === undefined ? { kind: 'quantity', message: quantityMessage } : undefined));
   });
+
+  private readonly keys = new IdempotencyKeys();
 
   constructor() {
     this.start();
+    if (!this.editing) {
+      this.offerFirstStock();
+    }
+  }
+
+  private offerFirstStock(): void {
+    this.stockApi.list({ q: '', warehouseId: null, size: 1, after: null, includeTotal: false }, { background: true }).subscribe({
+      next: (list) => {
+        if (!list.actions?.canReceive) {
+          return;
+        }
+
+        this.warehousesApi.all().subscribe({
+          next: (all) => {
+            const active = all.filter((warehouse) => warehouse.status === 'active');
+            this.stockWarehouses.set(active);
+            if (active.length === 1) {
+              this.stockWarehouseId.set(active[0]!.id);
+            }
+          },
+          error: () => this.stockWarehouses.set([]),
+        });
+      },
+      error: () => this.stockWarehouses.set([]),
+    });
+  }
+
+  protected chooseStockWarehouse(id: string): void {
+    this.stockWarehouseId.set(id);
+  }
+
+  protected closeWithoutStock(created: CreatedWithoutStock): void {
+    this.dialog.close({ sku: created.sku, firstStock: null });
+  }
+
+  protected retryReceiving(created: CreatedWithoutStock): void {
+    void this.receiveFirstStock(created);
   }
 
   protected start(): void {
@@ -168,6 +286,7 @@ export class ProductDialog {
             description: product.description ?? '',
             price: String(product.price),
             currency: product.currency,
+            firstQuantity: '',
           });
         } else {
           const preferred = currencies.items.find((currency) => currency.isDefault) ?? currencies.items[0];
@@ -204,18 +323,51 @@ export class ProductDialog {
         currency: value.currency,
       };
       try {
+        const sku = value.sku.trim();
         if (this.data.id) {
           await firstValueFrom(this.products.update(this.data.id, change));
-        } else {
-          await firstValueFrom(this.products.create({ sku: value.sku.trim(), ...change }));
+          this.dialog.close({ sku, firstStock: null });
+          return undefined;
         }
 
-        this.dialog.close(value.sku.trim());
+        const created = await firstValueFrom(this.products.create({ sku, ...change }));
+        const quantity = firstQuantityOf(value.firstQuantity);
+        const warehouse = this.stockWarehouses().find((candidate) => candidate.id === this.stockWarehouseId());
+        if (!quantity || !warehouse) {
+          this.dialog.close({ sku, firstStock: null });
+          return undefined;
+        }
+
+        await this.receiveFirstStock({ sku, receipt: { productId: created.id, warehouseId: warehouse.id, quantity }, warehouseCode: warehouse.code });
         return undefined;
       } catch (error) {
         return this.serviceErrors(error);
       }
     });
+  }
+
+  private async receiveFirstStock(created: CreatedWithoutStock): Promise<void> {
+    this.receiving.set(true);
+    this.topError.set(null);
+    const key = this.keys.keyFor(created.receipt);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await firstValueFrom(this.stockApi.receive(created.receipt, key));
+        this.dialog.close({ sku: created.sku, firstStock: { quantity: created.receipt.quantity, warehouseCode: created.warehouseCode } });
+        return;
+      } catch (error) {
+        const problem = problemOf(error);
+        if (problem?.code === notYetKnown && attempt < receiveAttempts) {
+          await pause(retryDelay);
+          continue;
+        }
+
+        this.withoutStock.set(created);
+        this.topError.set(`The product ${created.sku} was created without stock. ${problem?.detail ?? stockFailure}`);
+        this.receiving.set(false);
+        return;
+      }
+    }
   }
 
   private serviceErrors(error: unknown): ValidationError.WithOptionalFieldTree[] {
