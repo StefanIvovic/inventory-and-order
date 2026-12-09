@@ -47,6 +47,13 @@ export interface StockReceipt {
   quantity: number;
 }
 
+export interface StockAdjustment {
+  productId: string;
+  warehouseId: string;
+  quantity: number;
+  reason: string;
+}
+
 export interface StockChangeAnswer {
   entryId: string;
   onHand: number;
@@ -90,6 +97,10 @@ export class StockApi {
 
   receive(receipt: StockReceipt, idempotencyKey: string): Observable<StockChangeAnswer> {
     return this.http.post<StockChangeAnswer>(`${StockApi.url}/receipts`, receipt, { headers: StockApi.keyed(idempotencyKey) });
+  }
+
+  adjust(adjustment: StockAdjustment, idempotencyKey: string): Observable<StockChangeAnswer> {
+    return this.http.post<StockChangeAnswer>(`${StockApi.url}/adjustments`, adjustment, { headers: StockApi.keyed(idempotencyKey) });
   }
 
   entries(productId: string, warehouseId: string, request: StockEntryRequest): Observable<StockEntryPage> {

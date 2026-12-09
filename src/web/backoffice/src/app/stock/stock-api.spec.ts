@@ -108,4 +108,17 @@ describe('StockApi', () => {
 
     expect(await answer).toEqual({ entryId: 'e-1', onHand: 10 });
   });
+
+  it('adjusts stock with the idempotency key in the header', async () => {
+    const body = { productId: 'p-1', warehouseId: 'w-1', quantity: -3, reason: 'damaged' };
+    const answer = firstValueFrom(api.adjust(body, 'key-2'));
+
+    const request = http.expectOne('/api/inventory/stock/adjustments');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    expect(request.request.headers.get('Idempotency-Key')).toBe('key-2');
+    request.flush({ entryId: 'e-2', onHand: 7 }, { status: 201, statusText: 'Created' });
+
+    expect(await answer).toEqual({ entryId: 'e-2', onHand: 7 });
+  });
 });
