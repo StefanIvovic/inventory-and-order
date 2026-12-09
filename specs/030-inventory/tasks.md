@@ -258,8 +258,8 @@
 
 ## Phase 34 — PR 34 `34-stock-history` (UI) [US3]
 
-- [ ] T105 [US3] Tests first: `stock/stock-history.spec.ts` (entries newest first, kind and reason names from lookups, more pages). See them fail
-- [ ] T106 [US3] `stock/stock-history.ts`, opened from a row in `stock-page.ts`. T105 green
+- [x] T105 [US3] Tests first: `stock/stock-history.spec.ts` (entries newest first, kind and reason names from lookups, more pages). See them fail
+- [x] T106 [US3] `stock/stock-history.ts`, opened from a row in `stock-page.ts`. T105 green
 
 ## Phase 35 — PR 35 `35-receive-dialog` (UI) [US2]
 
