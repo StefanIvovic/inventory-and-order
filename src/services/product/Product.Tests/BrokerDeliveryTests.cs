@@ -4,6 +4,7 @@ using BuildingBlocks.AspNetCore;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Testing;
 using Identity.Contracts;
+using Inventory.Contracts;
 using JasperFx.CodeGeneration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,7 +29,11 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
     public async Task ATenantCreatedPublishedByIdentityGrantsTheAdminThroughTheBroker()
     {
         await using var app = await MigratedAsync();
-        using var identity = await StartIdentityPublisherAsync();
+        using var identity = await StartPublisherAsync("identity", options =>
+        {
+            options.PublishEvent<TenantCreated>();
+            options.PublishEvent<UserRegistered>();
+        });
         var admin = Guid.NewGuid();
 
         await PublishAsync(identity, new TenantCreated(Tenant, admin));
@@ -37,10 +42,26 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
     }
 
     [Fact]
+    public async Task AStockChangePublishedByInventorySetsTheOnHandThroughTheBroker()
+    {
+        await using var app = await MigratedAsync();
+        using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<StockChanged>());
+        var product = await StockEventTests.ProductAsync(app);
+
+        await PublishAsync(inventory, StockEventTests.Changed(product, 6, 1));
+
+        await Eventually.TrueAsync(async () => await StockEventTests.StockAsync(app, product) == "6|1|0", "the on-hand is set through the broker", 30);
+    }
+
+    [Fact]
     public async Task AMessageNamingAnotherTenantIsDeadLetteredAndChangesNothing()
     {
         await using var app = await MigratedAsync();
-        using var identity = await StartIdentityPublisherAsync();
+        using var identity = await StartPublisherAsync("identity", options =>
+        {
+            options.PublishEvent<TenantCreated>();
+            options.PublishEvent<UserRegistered>();
+        });
         var user = Guid.NewGuid();
 
         await PublishAsync(identity, new UserRegistered(user, "globex", "staff", "x@globex.test"));
@@ -52,7 +73,7 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
         Assert.Null(await app.FindLocalUserAsync("globex", user));
     }
 
-    private async Task<IHost> StartIdentityPublisherAsync()
+    private async Task<IHost> StartPublisherAsync(string service, Action<WolverineOptions> publish)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
@@ -61,11 +82,10 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
         builder.UseWolverine(options =>
         {
             options.ApplicationAssembly = typeof(BrokerDeliveryTests).Assembly;
-            options.UseBuildingBlocksMessaging(new MessagingSettings("identity", database, new Uri(broker.ConnectionString)));
+            options.UseBuildingBlocksMessaging(new MessagingSettings(service, database, new Uri(broker.ConnectionString)));
             options.Durability.Mode = DurabilityMode.Solo;
             options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
-            options.PublishEvent<TenantCreated>();
-            options.PublishEvent<UserRegistered>();
+            publish(options);
         });
 
         var host = builder.Build();
@@ -73,9 +93,9 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
         return host;
     }
 
-    private static async Task PublishAsync(IHost identity, object message)
+    private static async Task PublishAsync(IHost publisher, object message)
     {
-        await using var scope = identity.Services.CreateAsyncScope();
+        await using var scope = publisher.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IMessageBus>().PublishAsync(message, new DeliveryOptions { TenantId = Tenant });
     }
 

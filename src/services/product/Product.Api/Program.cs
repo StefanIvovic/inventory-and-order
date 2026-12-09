@@ -4,6 +4,7 @@ using BuildingBlocks.Lookups;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Validation;
 using Identity.Contracts;
+using Inventory.Contracts;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -42,6 +43,7 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
+    options.SubscribeToEvent<StockChanged>();
     options.ListenToServiceQueue();
     options.PublishEvent<ProductCreated>();
     options.PublishEvent<ProductUpdated>();
