@@ -387,7 +387,7 @@ describe('ProductsPage', () => {
     });
 
     it('opens the dialog for a new product, then confirms and reloads with the filters kept', async () => {
-      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of('MUG-2') } as never);
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of({ sku: 'MUG-2', firstStock: null }) } as never);
       const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
       const view = await loaded(list([product('MUG')], { total: 1, actions: { canCreate: true } }));
       view.type('mu');
@@ -402,11 +402,22 @@ describe('ProductsPage', () => {
       expect(params(listRequest())).toEqual({ status: 'active', size: '25', q: 'mu', includeTotal: 'true' });
     });
 
+    it('names the first stock when the dialog received it', async () => {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of({ sku: 'MUG-2', firstStock: { quantity: 1200, warehouseCode: 'MAIN' } }) } as never);
+      const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const view = await loaded(list([product('MUG')], { total: 1, actions: { canCreate: true } }));
+
+      view.button('Create product')?.click();
+
+      expect(snack).toHaveBeenCalledWith('Product MUG-2 saved with 1,200 in MAIN.', undefined, expect.objectContaining({ duration: 5000 }));
+      listRequest();
+    });
+
     it('opens the dialog for the row on Edit and reloads only after a save', async () => {
       const open = vi
         .spyOn(TestBed.inject(MatDialog), 'open')
         .mockReturnValueOnce({ afterClosed: () => of(undefined) } as never)
-        .mockReturnValueOnce({ afterClosed: () => of('A') } as never);
+        .mockReturnValueOnce({ afterClosed: () => of({ sku: 'A', firstStock: null }) } as never);
       const view = await loaded(list([product('A', { actions: { canEdit: true, canArchive: false, canRestore: false } })]));
 
       view.button('Edit')?.click();

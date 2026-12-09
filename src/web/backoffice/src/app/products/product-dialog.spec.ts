@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CurrenciesApi, CurrencyList } from '../currencies/currencies-api';
+import { BACKGROUND } from '../loading/loading.interceptor';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { ProductDialog, ProductDialogData } from './product-dialog';
+import { StockApi } from '../stock/stock-api';
+import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { ProductDetail, ProductsApi } from './products-api';
 
 const currencies: CurrencyList = {
@@ -26,7 +29,7 @@ const detail: ProductDetail = {
   actions: { canEdit: true, canArchive: true, canRestore: false },
 };
 
-type Field = 'sku' | 'name' | 'description' | 'price';
+type Field = 'sku' | 'name' | 'description' | 'price' | 'firstQuantity';
 
 describe('ProductDialog', () => {
   let harness: SessionHarness;
@@ -65,7 +68,7 @@ describe('ProductDialog', () => {
     const fill = async (values: Partial<Record<Field, string>>) => {
       const all = { sku: 'MUG', name: 'Mug', description: '', price: '7.5', ...values };
       for (const [name, value] of Object.entries(all)) {
-        if (!input(name as Field).readOnly) {
+        if (input(name as Field) && !input(name as Field).readOnly) {
           type(name as Field, value);
         }
       }
@@ -84,6 +87,21 @@ describe('ProductDialog', () => {
       Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === text)?.click();
       await settle();
     };
+    const warehouseOptions = async () => {
+      element.querySelector<HTMLElement>('mat-select[data-field="firstWarehouse"] .mat-mdc-select-trigger')?.click();
+      await settle();
+      const texts = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+      await settle();
+      return texts;
+    };
+    const pickWarehouse = async (text: string) => {
+      element.querySelector<HTMLElement>('mat-select[data-field="firstWarehouse"] .mat-mdc-select-trigger')?.click();
+      await settle();
+      Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === text)?.click();
+      await settle();
+    };
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
     const saveButton = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const save = async () => {
       saveButton().click();
@@ -93,8 +111,10 @@ describe('ProductDialog', () => {
       Array.from(input(name).closest('mat-form-field')?.querySelectorAll('mat-error') ?? []).map((error) => error.textContent?.trim());
     const topError = () => element.querySelector('[role="alert"]')?.textContent?.trim();
     const title = () => element.querySelector('h2')?.textContent?.trim();
-    return { element, settle, input, type, fill, currency, currencyOptions, pickCurrency, saveButton, save, errorsUnder, topError, title };
+    return { element, settle, input, type, fill, currency, currencyOptions, pickCurrency, warehouseOptions, pickWarehouse, button, saveButton, save, errorsUnder, topError, title };
   }
+
+  type View = ReturnType<typeof render>;
 
   async function opened(data: ProductDialogData = { id: null }) {
     await setUp(data);
@@ -102,6 +122,8 @@ describe('ProductDialog', () => {
     harness.http.expectOne(CurrenciesApi.url).flush(currencies);
     if (data.id) {
       harness.http.expectOne(`${ProductsApi.url}/${data.id}`).flush(detail);
+    } else {
+      harness.http.expectOne((request) => request.url === StockApi.url).flush({ items: [], nextCursor: null, actions: { canReceive: false } });
     }
 
     await view.settle();
@@ -121,6 +143,7 @@ describe('ProductDialog', () => {
       await setUp({ id: null });
       const view = render();
       harness.http.expectOne(CurrenciesApi.url).flush({}, { status: 500, statusText: 'Error' });
+      harness.http.expectOne((request) => request.url === StockApi.url).flush({ items: [], nextCursor: null, actions: { canReceive: false } });
       await view.settle();
 
       expect(view.element.textContent).toContain('The product form could not be loaded.');
@@ -159,7 +182,7 @@ describe('ProductDialog', () => {
       request.flush({ id: 'p-9' }, { status: 201, statusText: 'Created' });
       await view.settle();
 
-      expect(closed).toEqual(['MUG-1']);
+      expect(closed).toEqual([{ sku: 'MUG-1', firstStock: null }]);
     });
 
     it('shows the service field errors under their fields and the others at the top', async () => {
@@ -232,7 +255,183 @@ describe('ProductDialog', () => {
       request.flush(null, { status: 204, statusText: 'No Content' });
       await view.settle();
 
-      expect(closed).toEqual(['MUG']);
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: null }]);
+    });
+  });
+
+  describe('first stock', () => {
+    const main: WarehouseItem = { id: 'w-main', code: 'MAIN', name: 'Main warehouse', address: 'Dock', status: 'active', actions: { canEdit: false, canDeactivate: false } };
+    const east: WarehouseItem = { ...main, id: 'w-east', code: 'EAST', name: 'East hub' };
+    const old: WarehouseItem = { ...main, id: 'w-old', code: 'OLD', name: 'Old depot', status: 'inactive' };
+    const receiptsUrl = `${StockApi.url}/receipts`;
+    let keys: number;
+
+    beforeEach(() => {
+      keys = 0;
+      vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `00000000-0000-4000-8000-00000000000${++keys}` as `${string}-${string}-${string}-${string}-${string}`);
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    async function withStock(warehouses: WarehouseItem[] = [main, old, east]) {
+      await setUp({ id: null });
+      const view = render();
+      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      const flag = harness.http.expectOne((request) => request.url === StockApi.url);
+      expect(flag.request.params.get('size')).toBe('1');
+      expect(flag.request.context.get(BACKGROUND)).toBe(true);
+      flag.flush({ items: [], nextCursor: null, actions: { canReceive: true } });
+      harness.http.expectOne((request) => request.url === WarehousesApi.url).flush({ items: warehouses, nextCursor: null, actions: { canCreate: false } });
+      await view.settle();
+      return view;
+    }
+
+    async function createProduct(view: View, quantity: string, warehouse?: string) {
+      await view.fill({ firstQuantity: quantity });
+      if (warehouse) {
+        await view.pickWarehouse(warehouse);
+      }
+
+      await view.save();
+      const created = harness.http.expectOne(ProductsApi.url);
+      created.flush({ id: 'p-9' }, { status: 201, statusText: 'Created' });
+      await view.settle();
+    }
+
+    it.each([
+      ['403', () => [{ status: 403, code: 'permission-denied' }, { status: 403, statusText: 'Forbidden' }] as const],
+      ['canReceive false', () => [{ items: [], nextCursor: null, actions: { canReceive: false } }, { status: 200, statusText: 'OK' }] as const],
+    ])('offers no first stock when Inventory refuses receiving (%s)', async (_, answer) => {
+      await setUp({ id: null });
+      const view = render();
+      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      const [body, init] = answer();
+      harness.http.expectOne((request) => request.url === StockApi.url).flush(body, init);
+      await view.settle();
+
+      expect(view.element.querySelector('[data-field="firstQuantity"]')).toBeNull();
+      harness.http.expectNone((request) => request.url === WarehousesApi.url);
+    });
+
+    it('offers no first stock when editing', async () => {
+      const view = await opened({ id: 'p-1' });
+
+      expect(view.element.querySelector('[data-field="firstQuantity"]')).toBeNull();
+      harness.http.expectNone((request) => request.url === StockApi.url);
+    });
+
+    it('offers no first stock when there is no active warehouse', async () => {
+      const view = await withStock([old]);
+
+      expect(view.element.querySelector('[data-field="firstQuantity"]')).toBeNull();
+    });
+
+    it('offers the active warehouses and leaves the quantity optional', async () => {
+      const view = await withStock();
+
+      expect(view.element.textContent).toContain('First stock (optional)');
+      expect(await view.warehouseOptions()).toEqual(['MAIN · Main warehouse', 'EAST · East hub']);
+      await view.fill({});
+      await view.save();
+      harness.http.expectOne(ProductsApi.url).flush({ id: 'p-9' }, { status: 201, statusText: 'Created' });
+      await view.settle();
+
+      harness.http.expectNone(receiptsUrl);
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: null }]);
+    });
+
+    it.each(['0', '-1', '2.5', 'abc'])('checks the first quantity %j before sending', async (quantity) => {
+      const view = await withStock();
+      await view.fill({ firstQuantity: quantity });
+
+      expect(view.errorsUnder('firstQuantity')).toContain('Enter a whole number above zero, or leave it empty.');
+      expect(view.saveButton().disabled).toBe(true);
+    });
+
+    it('needs a warehouse when a first quantity is given', async () => {
+      const view = await withStock();
+      await view.fill({ firstQuantity: '5' });
+
+      expect(view.saveButton().disabled).toBe(true);
+      await view.pickWarehouse('EAST · East hub');
+      expect(view.saveButton().disabled).toBe(false);
+    });
+
+    it('creates the product, then receives its first stock with a key, and closes with both', async () => {
+      const view = await withStock();
+      await createProduct(view, ' 5 ', 'EAST · East hub');
+
+      const receipt = harness.http.expectOne(receiptsUrl);
+      expect(receipt.request.body).toEqual({ productId: 'p-9', warehouseId: 'w-east', quantity: 5 });
+      expect(receipt.request.headers.get('Idempotency-Key')).toBe('00000000-0000-4000-8000-000000000001');
+      receipt.flush({ entryId: 'e-1', onHand: 5 }, { status: 201, statusText: 'Created' });
+      await view.settle();
+
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: { quantity: 5, warehouseCode: 'EAST' } }]);
+    });
+
+    it('retries a 404 product every 500 ms with the same key until Inventory knows the product', async () => {
+      const view = await withStock();
+      await createProduct(view, '5', 'EAST · East hub');
+      const notYet = { status: 404, code: 'product', detail: 'The product was not found.' };
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
+
+      harness.http.expectOne(receiptsUrl).flush(notYet, { status: 404, statusText: 'Not Found' });
+      await vi.advanceTimersByTimeAsync(499);
+      harness.http.expectNone(receiptsUrl);
+      await vi.advanceTimersByTimeAsync(1);
+      const second = harness.http.expectOne(receiptsUrl);
+      expect(second.request.headers.get('Idempotency-Key')).toBe('00000000-0000-4000-8000-000000000001');
+      second.flush({ entryId: 'e-1', onHand: 5 }, { status: 201, statusText: 'Created' });
+      vi.useRealTimers();
+      await view.settle();
+
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: { quantity: 5, warehouseCode: 'EAST' } }]);
+    });
+
+    it('gives up after 5 s, says the product exists without stock, and retries receiving only with the same key', async () => {
+      const view = await withStock();
+      await createProduct(view, '5', 'EAST · East hub');
+      const notYet = { status: 404, code: 'product', detail: 'The product was not found.' };
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
+
+      for (let attempt = 0; attempt < 11; attempt++) {
+        harness.http.expectOne(receiptsUrl).flush(notYet, { status: 404, statusText: 'Not Found' });
+        await vi.advanceTimersByTimeAsync(500);
+      }
+
+      harness.http.expectNone(receiptsUrl);
+      vi.useRealTimers();
+      await view.settle();
+      expect(view.topError()).toBe('The product MUG was created without stock. The product was not found.');
+      expect(closed).toEqual([]);
+
+      view.button('Retry receiving')?.click();
+      await view.settle();
+      const retry = harness.http.expectOne(receiptsUrl);
+      expect(retry.request.headers.get('Idempotency-Key')).toBe('00000000-0000-4000-8000-000000000001');
+      retry.flush({ entryId: 'e-1', onHand: 5 }, { status: 201, statusText: 'Created' });
+      await view.settle();
+
+      harness.http.expectNone(ProductsApi.url);
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: { quantity: 5, warehouseCode: 'EAST' } }]);
+    });
+
+    it('does not retry other refusals, and Close keeps the product without stock', async () => {
+      const view = await withStock();
+      await createProduct(view, '5', 'EAST · East hub');
+
+      harness.http
+        .expectOne(receiptsUrl)
+        .flush({ status: 409, code: 'warehouse-inactive', detail: 'The warehouse is inactive.' }, { status: 409, statusText: 'Conflict' });
+      await view.settle();
+
+      expect(view.topError()).toBe('The product MUG was created without stock. The warehouse is inactive.');
+      expect(view.saveButton()).toBeNull();
+      view.button('Close')?.click();
+      await view.settle();
+
+      expect(closed).toEqual([{ sku: 'MUG', firstStock: null }]);
     });
   });
 });

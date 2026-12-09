@@ -273,8 +273,8 @@
 
 ## Phase 37 — PR 37 `37-product-first-stock` (UI) [US5]
 
-- [ ] T111 [US5] Tests first: product dialog spec in `products/` (first-stock section only when `canCreate` and `canReceive`; create then receive; 404 `product` retried every 500 ms for up to 5 s; failure message with Retry that reuses the key and never re-creates the product). See them fail
-- [ ] T112 [US5] Product dialog in `products/` per research.md R11. T111 green
+- [x] T111 [US5] Tests first: product dialog spec in `products/` (first-stock section only when `canCreate` and `canReceive`; create then receive; 404 `product` retried every 500 ms for up to 5 s; failure message with Retry that reuses the key and never re-creates the product). See them fail
+- [x] T112 [US5] Product dialog in `products/` per research.md R11. T111 green
 
 ---
 
