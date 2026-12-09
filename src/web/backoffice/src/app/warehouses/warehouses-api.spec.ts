@@ -76,4 +76,45 @@ describe('WarehousesApi', () => {
     plain.flush(list);
     quiet.flush(list);
   });
+
+  it('reads one warehouse', async () => {
+    const item = list.items[0]!;
+    const answer = firstValueFrom(api.get('w 1'));
+
+    const request = http.expectOne('/api/inventory/warehouses/w%201');
+    expect(request.request.method).toBe('GET');
+    request.flush(item);
+
+    expect(await answer).toEqual(item);
+  });
+
+  it('creates a warehouse', async () => {
+    const body = { code: 'EAST', name: 'East hub', address: '2 Quay' };
+    const answer = firstValueFrom(api.create(body));
+
+    const request = http.expectOne('/api/inventory/warehouses');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    request.flush({ ...list.items[0], ...body, id: 'w-2' }, { status: 201, statusText: 'Created' });
+
+    expect((await answer).id).toBe('w-2');
+  });
+
+  it('changes a warehouse', () => {
+    const body = { name: 'East hub', address: '3 Quay' };
+    api.update('w-2', body).subscribe();
+
+    const request = http.expectOne('/api/inventory/warehouses/w-2');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(body);
+    request.flush({ ...list.items[0], ...body });
+  });
+
+  it('deactivates a warehouse', () => {
+    api.deactivate('w-2').subscribe();
+
+    const request = http.expectOne('/api/inventory/warehouses/w-2/deactivate');
+    expect(request.request.method).toBe('POST');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

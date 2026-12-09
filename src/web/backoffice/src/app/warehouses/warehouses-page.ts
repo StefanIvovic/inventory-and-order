@@ -1,14 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { Observable } from 'rxjs';
+import { ConfirmData, ConfirmDialog } from '../confirm-dialog';
 import { LookupSelect, LookupSelectValue } from '../lookups/lookup-select';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
-import { problemOf } from '../problems';
+import { messageOf, problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
+import { WarehouseDialog, WarehouseDialogData } from './warehouse-dialog';
 import { WarehouseItem, WarehouseList, WarehousesApi, inventoryService } from './warehouses-api';
 
 const searchMaxLength = 200;
@@ -17,6 +22,8 @@ const defaultSize = 25;
 const statusList = 'warehouse-status';
 const defaultStatus = 'active';
 const allStatuses = 'all';
+const changeFailed = 'The warehouse could not be changed. Please try again.';
+const snackDuration = 5000;
 
 type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-access' } | { kind: 'error' } | { kind: 'loaded' };
 
@@ -41,6 +48,9 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
       @case ('loaded') {
         <header>
           <h1>Warehouses</h1>
+          @if (page()?.actions?.canCreate) {
+            <button mat-flat-button type="button" (click)="create()">Create warehouse</button>
+          }
         </header>
         <div class="filters">
           <mat-form-field class="search">
@@ -94,6 +104,17 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
               <td mat-cell *matCellDef="let warehouse">{{ statusName(warehouse) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let warehouse">
+                @if (warehouse.actions.canEdit) {
+                  <button mat-button type="button" (click)="edit(warehouse)">Edit</button>
+                }
+                @if (warehouse.actions.canDeactivate) {
+                  <button mat-button type="button" (click)="deactivate(warehouse)">Deactivate</button>
+                }
+              </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
@@ -154,10 +175,12 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
 export class WarehousesPage {
   private readonly api = inject(WarehousesApi);
   private readonly lookups = inject(LookupsApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   private readonly session = inject(SessionService);
 
   protected readonly service = inventoryService;
-  protected readonly columns = ['code', 'name', 'address', 'status'];
+  protected readonly columns = ['code', 'name', 'address', 'status', 'actions'];
   protected readonly sizes = pageSizes;
   protected readonly searchMaxLength = searchMaxLength;
   protected readonly state = signal<PageState>({ kind: 'loading' });
@@ -254,6 +277,56 @@ export class WarehousesPage {
 
     this.index.update((index) => index - 1);
     this.open(this.cursors[this.index()] ?? null, false);
+  }
+
+  protected create(): void {
+    this.openDialog({ id: null });
+  }
+
+  protected edit(warehouse: WarehouseItem): void {
+    this.openDialog({ id: warehouse.id });
+  }
+
+  protected deactivate(warehouse: WarehouseItem): void {
+    this.dialog
+      .open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, {
+        data: {
+          title: 'Deactivate warehouse',
+          text: `Deactivate ${warehouse.code}? Stock can no longer be received into it or adjusted there. A warehouse that holds stock cannot be deactivated.`,
+          confirm: 'Deactivate',
+        },
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.change(this.api.deactivate(warehouse.id), `Warehouse ${warehouse.code} deactivated.`);
+        }
+      });
+  }
+
+  private openDialog(data: WarehouseDialogData): void {
+    this.dialog
+      .open<WarehouseDialog, WarehouseDialogData, string>(WarehouseDialog, { data })
+      .afterClosed()
+      .subscribe((code) => {
+        if (code) {
+          this.snackBar.open(`Warehouse ${code} saved.`, undefined, { duration: snackDuration });
+          this.restart();
+        }
+      });
+  }
+
+  private change(action: Observable<void>, done: string): void {
+    action.subscribe({
+      next: () => {
+        this.snackBar.open(done, undefined, { duration: snackDuration });
+        this.restart();
+      },
+      error: (error: unknown) => {
+        this.snackBar.open(messageOf(error, changeFailed), undefined, { duration: snackDuration });
+        this.restart();
+      },
+    });
   }
 
   private loadStatuses(): void {
