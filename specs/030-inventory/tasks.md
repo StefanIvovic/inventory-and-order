@@ -248,8 +248,8 @@
 
 ## Phase 32 — PR 32 `32-warehouse-dialogs` (UI) [US1]
 
-- [ ] T101 [US1] Tests first: `warehouses/warehouse-dialog.spec.ts` (create and edit, code read-only on edit, server errors shown) and deactivate confirmation in `warehouses-page.spec.ts`, shown only from action flags. See them fail
-- [ ] T102 [US1] `warehouses/warehouse-dialog.ts`, deactivate action in `warehouses-page.ts`. T101 green
+- [x] T101 [US1] Tests first: `warehouses/warehouse-dialog.spec.ts` (create and edit, code read-only on edit, server errors shown) and deactivate confirmation in `warehouses-page.spec.ts`, shown only from action flags. See them fail
+- [x] T102 [US1] `warehouses/warehouse-dialog.ts`, deactivate action in `warehouses-page.ts`. T101 green
 
 ## Phase 33 — PR 33 `33-stock-page` (UI) [US3]
 
