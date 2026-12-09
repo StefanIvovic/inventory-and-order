@@ -13,7 +13,7 @@ public sealed class GetCatalogProductHandler(IRequestContext context, ProductDbC
         ArgumentNullException.ThrowIfNull(query);
         await Permissions.EnsureAsync(ProductPermissions.CatalogView, cancellationToken);
         var activeId = ProductStatuses.ActiveValue.Id;
-        var product = await Db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == query.Id && p.StatusId == activeId, cancellationToken)
+        var product = await Db.Products.AsNoTracking().SingleOrDefaultAsync(p => p.Id == query.Id && p.StatusId == activeId && p.OnHand > 0, cancellationToken)
             ?? throw ProductErrors.NotFound();
         return new CatalogDetail(product.Id, product.Sku, product.Name, TenantCurrency.Trim(product.Price), product.Currency, product.Description);
     }

@@ -15,6 +15,9 @@ public static class CatalogData
             "UPDATE products SET \"StatusId\" = (SELECT v.\"Id\" FROM lookup_values v WHERE v.\"Code\" = 'archived') WHERE \"Id\" = @id",
             ("id", product));
 
+    public static async Task StockAllAsync(ProductApp app) =>
+        await app.ExecuteAsync("UPDATE products SET \"OnHand\" = 1, \"StockVersion\" = 1");
+
     public static async Task InsertProductAsync(ProductApp app, string tenant, string sku, string currency, decimal price) =>
         await app.ExecuteAsync(
             $"INSERT INTO products (\"Id\", \"TenantId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"Description\", \"Currency\", \"Price\", \"StatusId\", \"CreatedAt\", \"UpdatedAt\") VALUES (gen_random_uuid(), @tenant, @sku, upper(@sku), @sku, upper(@sku), NULL, @currency, @price, {ActiveStatus}, now(), now())",

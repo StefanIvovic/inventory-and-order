@@ -17,6 +17,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         var archived = await CreateAsync(app, admin, "c-3");
         await CatalogData.ArchiveAsync(app, archived);
         await CreateAsync(app, otherAdmin, "a-0", tenant: "globex");
+        await CatalogData.StockAllAsync(app);
 
         var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products?includeTotal=true"));
 
@@ -36,6 +37,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         {
             await CatalogData.InsertProductAsync(app, Tenant, sku, "EUR", 1m);
         }
+        await CatalogData.StockAllAsync(app);
 
         var customer = Guid.NewGuid();
         var first = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, customer, "/catalog/products?size=10&includeTotal=true"));
@@ -56,6 +58,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         {
             await CatalogData.InsertProductAsync(app, Tenant, sku, "EUR", 1m);
         }
+        await CatalogData.StockAllAsync(app);
 
         var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products"));
 
@@ -76,6 +79,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         await CreateAsync(app, admin, "cap-1", name: "Blue cap");
         var old = await CreateAsync(app, admin, "old-1", name: "Old cap");
         await CatalogData.ArchiveAsync(app, old);
+        await CatalogData.StockAllAsync(app);
 
         var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), $"/catalog/products?q={Uri.EscapeDataString(q)}"));
 
@@ -112,6 +116,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         var admin = await AdminAsync(app);
         var created = await SendAsync(app, HttpMethod.Post, admin, "/products", new { sku = "MUG", name = "Mug", description = "Big\nmug", price = 7.50m, currency = "USD" });
         var id = (await JsonAsync(created)).GetProperty("id").GetGuid();
+        await CatalogData.StockAllAsync(app);
 
         var detail = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), $"/catalog/products/{id}"));
 
@@ -126,6 +131,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         await using var app = await MigratedAsync();
         var admin = await AdminAsync(app);
         var id = await CreateAsync(app, admin, "CAP");
+        await CatalogData.StockAllAsync(app);
 
         var detail = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), $"/catalog/products/{id}"));
 
@@ -142,6 +148,7 @@ public sealed class CatalogTests(ContainersFixture containers)
         await CatalogData.ArchiveAsync(app, archived);
         var foreign = await CreateAsync(app, otherAdmin, "THEIRS", tenant: "globex");
         var customer = Guid.NewGuid();
+        await CatalogData.StockAllAsync(app);
 
         foreach (var id in new[] { archived, foreign, Guid.NewGuid() })
         {
@@ -173,12 +180,58 @@ public sealed class CatalogTests(ContainersFixture containers)
         await CreateAsync(app, admin, "A");
         var archived = await CreateAsync(app, admin, "B");
         await CatalogData.ArchiveAsync(app, archived);
+        await CatalogData.StockAllAsync(app);
 
         var asViewer = await JsonAsync(await SendAsync(app, HttpMethod.Get, viewer, "/catalog/products"));
         var asCustomer = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products"));
 
         Assert.Equal(Rows(asCustomer), Rows(asViewer));
         Assert.Equal(["A"], Skus(asViewer));
+    }
+
+    [Fact]
+    public async Task ProductsWithoutStockAreNeitherListedNorCounted()
+    {
+        await using var app = await MigratedAsync();
+        await AdminAsync(app);
+        foreach (var sku in new[] { "cap-1", "cap-2", "cap-3" })
+        {
+            await CatalogData.InsertProductAsync(app, Tenant, sku, "EUR", 1m);
+        }
+
+        await app.ExecuteAsync("UPDATE products SET \"OnHand\" = 4, \"StockVersion\" = 2 WHERE \"Sku\" = 'cap-2'");
+
+        var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products?includeTotal=true"));
+        var search = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products?q=cap&includeTotal=true"));
+
+        Assert.Equal(["cap-2"], Skus(page));
+        Assert.Equal(1, page.GetProperty("total").GetInt32());
+        Assert.Equal(["cap-2"], Skus(search));
+        Assert.Equal(1, search.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task TheDetailOfAProductWithoutStockIsNotFound()
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        var id = await CreateAsync(app, admin, "CAP");
+
+        await AssertProblemAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), $"/catalog/products/{id}"), HttpStatusCode.NotFound, "not-found");
+    }
+
+    [Fact]
+    public async Task TheStaffListStillHasProductsWithoutStock()
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        var id = await CreateAsync(app, admin, "CAP");
+
+        var list = await JsonAsync(await SendAsync(app, HttpMethod.Get, admin, "/products"));
+        var detail = await SendAsync(app, HttpMethod.Get, admin, $"/products/{id}");
+
+        Assert.Equal(["CAP"], Skus(list));
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
     }
 
     private static IEnumerable<string> Skus(JsonElement page) =>
