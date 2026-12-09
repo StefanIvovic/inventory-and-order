@@ -90,6 +90,18 @@ flowchart LR
 - **Each service**: validates the token itself, checks permissions from its own database, and keeps a local copy of the users it needs from Identity's events.
 - **Messaging**: every change and its events are saved in one transaction, and events are sent only after commit (transactional outbox).
 
+### Data ownership
+
+Only the owner writes its data. A service that needs another service's data keeps a read-only copy, changed only by the owner's events, and its screens read that copy instead of calling the owner. To change data it does not own, a service asks the owner.
+
+| Data | Owner | Copied by |
+|---|---|---|
+| Tenants, users, their status | Identity | Product, Inventory (local users) |
+| Product SKU, name, active status | Product | Inventory (product copy) |
+| Stock quantity | Inventory | Product (on hand per product) |
+| Stock movements | Inventory | none |
+| Warehouses | Inventory | none |
+
 Built so far: Identity. The gateway, the two SPAs, and the Product, Inventory, Order and Payment services come next.
 
 ## Run it locally
