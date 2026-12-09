@@ -17,4 +17,4 @@ Validation once all pull requests of the feature are merged. Commands and demo c
 3. Stock: the row shows 5; its history has one "received" entry.
 4. Storefront, as a registered customer: the product is listed. Receiving stock is meant to take under 30 seconds from opening Stock (SC-004); check it here by hand.
 5. Stock: adjust −5 as "damaged". Within 5 seconds the storefront no longer lists it.
-6. Warehouses: deactivating `MAIN` is refused while it holds stock; deactivating `NORTH` works.
+6. Stock: receive 1 unit into `MAIN` with **Receive stock**. Warehouses: deactivating `MAIN` is refused while it holds stock (on hand above 0); deactivating `NORTH` works.
