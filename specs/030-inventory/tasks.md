@@ -234,10 +234,10 @@
 
 ## Phase 30 — PR 30 `30-catalog-in-stock` (query, Product) [US4]
 
-- [ ] T095 [US4] Tests first: `Product.Tests/CatalogTests.cs` (products with `OnHand` 0 neither listed nor counted; detail 404; staff list unchanged) and a catalog case in `ProductListPlanTests.cs`. See them fail
-- [ ] T096 [US4] `OnHand > 0` in `Product.Api/Features/Catalog/ListCatalog/ListCatalogHandler.cs` and `GetCatalogProduct/GetCatalogProductHandler.cs`. T095 green
-- [ ] T097 [US4] `tests/e2e/specs/storefront-catalog.spec.ts`: create a warehouse and receive stock through the API before the customer looks; assert the product appears within 5 s of the receipt and disappears within 5 s of adjusting it to zero (SC-002); run `./scripts/e2e.ps1`
-- [ ] T098 [US4] `codegen` commit in Product if it changed
+- [x] T095 [US4] Tests first: `Product.Tests/CatalogTests.cs` (products with `OnHand` 0 neither listed nor counted; detail 404; staff list unchanged) and a catalog case in `ProductListPlanTests.cs`. See them fail
+- [x] T096 [US4] `OnHand > 0` in `Product.Api/Features/Catalog/ListCatalog/ListCatalogHandler.cs` and `GetCatalogProduct/GetCatalogProductHandler.cs`. T095 green
+- [x] T097 [US4] `tests/e2e/specs/storefront-catalog.spec.ts`: create a warehouse and receive stock through the API before the customer looks; assert the product appears within 5 s of the receipt and disappears within 5 s of adjusting it to zero (SC-002); run `./scripts/e2e.ps1`
+- [x] T098 [US4] `codegen` commit in Product if it changed
 
 ---
 

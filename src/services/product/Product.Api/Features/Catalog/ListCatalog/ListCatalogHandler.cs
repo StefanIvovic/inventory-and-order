@@ -22,7 +22,7 @@ public sealed class ListCatalogHandler(IRequestContext context, ProductDbContext
         var after = ProductCursor.Decode(query.After);
 
         var activeId = ProductStatuses.ActiveValue.Id;
-        var products = Db.Products.AsNoTracking().Where(p => p.StatusId == activeId);
+        var products = Db.Products.AsNoTracking().Where(p => p.StatusId == activeId && p.OnHand > 0);
         if (!string.IsNullOrWhiteSpace(query.Q))
         {
             var prefix = CatalogProduct.Normalize(query.Q);

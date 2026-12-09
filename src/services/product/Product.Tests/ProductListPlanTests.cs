@@ -47,6 +47,28 @@ public sealed class ProductListPlanTests(ContainersFixture containers)
         Assert.True(costs[1] <= (costs[0] * 2) + 20, $"first page {costs[0]} blocks, deep page {costs[1]} blocks");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("?q=P-01")]
+    public async Task DeepCatalogPagesReadOnlyProductsInStock(string filters)
+    {
+        await using var big = await BigCatalogAsync();
+        var deep = await big.CursorAtAsync("/catalog/products", filters);
+
+        foreach (var query in new[] { filters, Append(filters, $"after={deep}") })
+        {
+            big.Recorder.Clear();
+            var response = await SendAsCustomerAsync(big.App, HttpMethod.Get, Guid.NewGuid(), "/catalog/products" + query);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var command = Assert.Single(big.Recorder.Commands, c => c.Text.Contains("FROM products", StringComparison.Ordinal));
+            var (plan, blocks) = await ExplainAsync(big.App.Database, command);
+            var detail = $"{blocks} blocks{Environment.NewLine}{command.Text}{Environment.NewLine}{plan}";
+            Assert.True(plan.Contains(ProductDbContext.ProductInStockIndex, StringComparison.Ordinal), detail);
+            Assert.True(blocks <= MaxBlocksPerPage, detail);
+        }
+    }
+
     private static string Append(string query, string part) => query.Length == 0 ? "?" + part : query + "&" + part;
 
     private async Task<BigCatalog> BigCatalogAsync()
@@ -70,8 +92,8 @@ public sealed class ProductListPlanTests(ContainersFixture containers)
     private static async Task SeedAsync(ProductApp app, string tenant, int count) =>
         await app.ExecuteAsync(
             TimeSpan.FromMinutes(5),
-            $"INSERT INTO products (\"Id\", \"TenantId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"Description\", \"Currency\", \"Price\", \"StatusId\", \"CreatedAt\", \"UpdatedAt\") " +
-            $"SELECT gen_random_uuid(), @tenant, 'p-' || lpad(i::text, 6, '0'), 'P-' || lpad(i::text, 6, '0'), 'Name ' || i, 'NAME ' || i, NULL, 'EUR', 1, {CatalogData.ActiveStatus}, now(), now() " +
+            $"INSERT INTO products (\"Id\", \"TenantId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"Description\", \"Currency\", \"Price\", \"StatusId\", \"OnHand\", \"StockVersion\", \"CreatedAt\", \"UpdatedAt\") " +
+            $"SELECT gen_random_uuid(), @tenant, 'p-' || lpad(i::text, 6, '0'), 'P-' || lpad(i::text, 6, '0'), 'Name ' || i, 'NAME ' || i, NULL, 'EUR', 1, {CatalogData.ActiveStatus}, CASE WHEN i % 10 = 0 THEN 3 ELSE 0 END, 1, now(), now() " +
             "FROM generate_series(1, @count) i",
             ("tenant", tenant), ("count", count));
 
@@ -105,12 +127,20 @@ public sealed class ProductListPlanTests(ContainersFixture containers)
 
     private sealed record BigCatalog(ProductApp App, Guid Admin, CommandRecorder Recorder) : IAsyncDisposable
     {
-        public async Task<string> CursorAtAsync(string query)
+        public Task<string> CursorAtAsync(string query) => CursorAtAsync("/products", query);
+
+        public async Task<string> CursorAtAsync(string path, string query)
         {
-            var page = await JsonAsync(await SendAsync(App, HttpMethod.Get, Admin, "/products" + Append(query, "size=100")));
-            for (var i = 0; i < 40; i++)
+            var page = await JsonAsync(await SendAsync(App, HttpMethod.Get, Admin, path + Append(query, "size=100")));
+            for (var i = 0; i < 40 && page.GetProperty("nextCursor").GetString() is { } cursor; i++)
             {
-                page = await JsonAsync(await SendAsync(App, HttpMethod.Get, Admin, "/products" + Append(query, $"size=100&after={page.GetProperty("nextCursor").GetString()}")));
+                var next = await JsonAsync(await SendAsync(App, HttpMethod.Get, Admin, path + Append(query, $"size=100&after={cursor}")));
+                if (next.GetProperty("nextCursor").ValueKind == JsonValueKind.Null)
+                {
+                    break;
+                }
+
+                page = next;
             }
 
             return page.GetProperty("nextCursor").GetString()!;
