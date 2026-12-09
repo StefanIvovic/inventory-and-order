@@ -1,9 +1,11 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { BACKGROUND } from '../loading/loading.interceptor';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { StockApi, StockItem, StockList } from './stock-api';
+import { StockHistory } from './stock-history';
 import { StockPage } from './stock-page';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
@@ -144,8 +146,8 @@ describe('StockPage', () => {
       await view.settle();
 
       expect(view.element.querySelector('h1')?.textContent?.trim()).toBe('Stock');
-      expect(view.headers()).toEqual(['SKU', 'Product', 'Warehouse', 'On hand']);
-      expect(view.rows()).toEqual([
+      expect(view.headers()).toEqual(['SKU', 'Product', 'Warehouse', 'On hand', 'Actions']);
+      expect(view.rows().map((line) => line.slice(0, 4))).toEqual([
         ['LAMP', 'Desk lamp', 'MAIN', '0'],
         ['MUG', 'MUG name', 'EAST', '1,250'],
       ]);
@@ -309,6 +311,23 @@ describe('StockPage', () => {
 
       expect(await view.options('warehouse')).toEqual(['All warehouses']);
       expect(view.rows().length).toBe(1);
+    });
+  });
+
+  describe('history', () => {
+    it('offers History on every row and opens it for that product and warehouse', async () => {
+      const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => ({ subscribe: () => undefined }) } as never);
+      const view = await loaded(list([row('LAMP', { productName: 'Desk lamp', warehouseId: 'w-east', warehouseCode: 'EAST' }), row('MUG')]));
+
+      expect(view.rows().map((line) => line[4])).toEqual(['History', 'History']);
+      view.button('History')?.click();
+
+      expect(open.mock.calls[0]?.[0]).toBe(StockHistory);
+      expect(open.mock.calls[0]?.[1]).toEqual({
+        data: { productId: 'p-LAMP', warehouseId: 'w-east', sku: 'LAMP', productName: 'Desk lamp', warehouseCode: 'EAST' },
+        width: '56rem',
+      });
+      harness.http.expectNone((request) => request.url === StockApi.url);
     });
   });
 });

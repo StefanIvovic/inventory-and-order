@@ -71,4 +71,28 @@ describe('StockApi', () => {
     plain.flush(list);
     quiet.flush(list);
   });
+
+  it('reads a page of history for one product in one warehouse', async () => {
+    const page = {
+      items: [{ id: 'e-1', at: '2026-12-01T10:00:00Z', kind: 'received', quantity: 5, onHandAfter: 5, userEmail: 'a@acme.test' }],
+      nextCursor: null,
+    };
+    const answer = firstValueFrom(api.entries('p 1', 'w-1', { size: 25, after: null }));
+
+    const request = http.expectOne((candidate) => candidate.url === '/api/inventory/stock/p%201/w-1/entries');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.keys()).toEqual(['size']);
+    expect(request.request.params.get('size')).toBe('25');
+    request.flush(page);
+
+    expect(await answer).toEqual(page);
+  });
+
+  it('sends the history cursor when there is one', () => {
+    api.entries('p-1', 'w-1', { size: 25, after: 'c2' }).subscribe();
+
+    const request = http.expectOne((candidate) => candidate.url === '/api/inventory/stock/p-1/w-1/entries');
+    expect(request.request.params.get('after')).toBe('c2');
+    request.flush({ items: [], nextCursor: null });
+  });
 });

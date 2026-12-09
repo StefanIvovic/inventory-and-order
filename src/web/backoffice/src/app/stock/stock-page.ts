@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -8,7 +9,8 @@ import { MatTableModule } from '@angular/material/table';
 import { problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
-import { StockApi, StockList } from './stock-api';
+import { StockApi, StockItem, StockList } from './stock-api';
+import { StockHistory, StockHistoryData } from './stock-history';
 
 const searchMaxLength = 200;
 const pageSizes = [10, 25, 50];
@@ -92,6 +94,12 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
               <th mat-header-cell *matHeaderCellDef>On hand</th>
               <td mat-cell *matCellDef="let line" class="number">{{ count(line.onHand) }}</td>
             </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let line">
+                <button mat-button type="button" (click)="history(line)">History</button>
+              </td>
+            </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
@@ -158,9 +166,10 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
 export class StockPage {
   private readonly api = inject(StockApi);
   private readonly warehousesApi = inject(WarehousesApi);
+  private readonly dialog = inject(MatDialog);
   private readonly session = inject(SessionService);
 
-  protected readonly columns = ['sku', 'product', 'warehouse', 'onHand'];
+  protected readonly columns = ['sku', 'product', 'warehouse', 'onHand', 'actions'];
   protected readonly allWarehouses = allWarehouses;
   protected readonly sizes = pageSizes;
   protected readonly searchMaxLength = searchMaxLength;
@@ -212,6 +221,17 @@ export class StockPage {
 
   protected count(value: number): string {
     return value.toLocaleString('en-US');
+  }
+
+  protected history(line: StockItem): void {
+    const data: StockHistoryData = {
+      productId: line.productId,
+      warehouseId: line.warehouseId,
+      sku: line.sku,
+      productName: line.productName,
+      warehouseCode: line.warehouseCode,
+    };
+    this.dialog.open<StockHistory, StockHistoryData>(StockHistory, { data, width: '56rem' });
   }
 
   protected typeSearch(event: Event): void {

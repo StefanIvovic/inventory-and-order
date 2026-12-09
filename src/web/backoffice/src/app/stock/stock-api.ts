@@ -21,6 +21,26 @@ export interface StockList {
   actions: { canReceive: boolean };
 }
 
+export interface StockEntry {
+  id: string;
+  at: string;
+  kind: string;
+  quantity: number;
+  reason?: string;
+  onHandAfter: number;
+  userEmail: string | null;
+}
+
+export interface StockEntryPage {
+  items: StockEntry[];
+  nextCursor: string | null;
+}
+
+export interface StockEntryRequest {
+  size: number;
+  after: string | null;
+}
+
 export interface StockListRequest {
   q: string;
   warehouseId: string | null;
@@ -55,5 +75,15 @@ export class StockApi {
     }
 
     return this.http.get<StockList>(StockApi.url, { params, context: contextFor(options) });
+  }
+
+  entries(productId: string, warehouseId: string, request: StockEntryRequest): Observable<StockEntryPage> {
+    let params = new HttpParams().set('size', request.size);
+    if (request.after) {
+      params = params.set('after', request.after);
+    }
+
+    const url = `${StockApi.url}/${encodeURIComponent(productId)}/${encodeURIComponent(warehouseId)}/entries`;
+    return this.http.get<StockEntryPage>(url, { params });
   }
 }
