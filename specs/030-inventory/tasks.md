@@ -155,7 +155,7 @@
 - [x] T060 [US2] Pin `Product.Contracts` 0.2.0 in `Directory.Packages.props` (`scripts/restore-feed.ps1 -Service inventory`); `Inventory.Api/Features/ProductCopies/On<Event>/`, one folder per Product event; subscriptions in `Program.cs`. T059 green
 - [x] T061 [US2] `deploy/infra/rabbitmq/topology.json`: bindings from `product.events` to `inventory` for the four keys
 - [x] T062 [US2] `codegen` commit
-- [ ] T063 [US2] After merge: ask the owner to approve the one-off dev reset (research.md R12); run it only with approval
+- [x] T063 [US2] After merge: ask the owner to approve the one-off dev reset (research.md R12); run it only with approval
 
 ---
 
@@ -217,7 +217,7 @@
 - [x] T084 [US4] `Inventory.Contracts/StockChanged.cs`; `Inventory.Api/Stock/StockEvents.cs`; receive and adjust return it as `OutgoingMessages`; `PublishEvent<StockChanged>()` in `Program.cs`. T083 green
 - [x] T085 [US4] `deploy/infra/rabbitmq/topology.json`: `inventory.events` topic exchange
 - [x] T086 [US4] `codegen` commit
-- [ ] T087 [US4] After merge, with the owner's approval: tag `inventory-contracts/v0.1.0` and push it
+- [x] T087 [US4] After merge, with the owner's approval: tag `inventory-contracts/v0.1.0` and push it
 
 ## Phase 28 — PR 28 `28-product-stock-columns` (database, Product) [US4]
 
@@ -227,10 +227,10 @@
 
 ## Phase 29 — PR 29 `29-product-stock-events` (messaging, Product) [US4]
 
-- [ ] T091 [US4] Tests first: `Product.Tests/StockEventTests.cs` (applies `ProductOnHand`; older version ignored; redelivery no-op; unknown product acknowledged; through the broker). See them fail
-- [ ] T092 [US4] Pin `Inventory.Contracts` 0.1.0 in Product's `Directory.Packages.props`; `Product.Api/Features/Stock/OnStockChanged/StockChangedHandler.cs`; subscription in `Program.cs`. T091 green
-- [ ] T093 [US4] `deploy/infra/rabbitmq/topology.json`: binding `inventory.stock-changed.v1` from `inventory.events` to `product`
-- [ ] T094 [US4] `codegen` commit in Product
+- [x] T091 [US4] Tests first: `Product.Tests/StockEventTests.cs` (applies `ProductOnHand`; older version ignored; redelivery no-op; unknown product acknowledged; through the broker). See them fail
+- [x] T092 [US4] Pin `Inventory.Contracts` 0.1.0 in Product's `Directory.Packages.props`; `Product.Api/Features/Stock/OnStockChanged/StockChangedHandler.cs`; subscription in `Program.cs`. T091 green
+- [x] T093 [US4] `deploy/infra/rabbitmq/topology.json`: binding `inventory.stock-changed.v1` from `inventory.events` to `product`
+- [x] T094 [US4] `codegen` commit in Product
 
 ## Phase 30 — PR 30 `30-catalog-in-stock` (query, Product) [US4]
 
