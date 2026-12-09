@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
@@ -41,6 +41,17 @@ export interface StockEntryRequest {
   after: string | null;
 }
 
+export interface StockReceipt {
+  productId: string;
+  warehouseId: string;
+  quantity: number;
+}
+
+export interface StockChangeAnswer {
+  entryId: string;
+  onHand: number;
+}
+
 export interface StockListRequest {
   q: string;
   warehouseId: string | null;
@@ -77,6 +88,10 @@ export class StockApi {
     return this.http.get<StockList>(StockApi.url, { params, context: contextFor(options) });
   }
 
+  receive(receipt: StockReceipt, idempotencyKey: string): Observable<StockChangeAnswer> {
+    return this.http.post<StockChangeAnswer>(`${StockApi.url}/receipts`, receipt, { headers: StockApi.keyed(idempotencyKey) });
+  }
+
   entries(productId: string, warehouseId: string, request: StockEntryRequest): Observable<StockEntryPage> {
     let params = new HttpParams().set('size', request.size);
     if (request.after) {
@@ -85,5 +100,9 @@ export class StockApi {
 
     const url = `${StockApi.url}/${encodeURIComponent(productId)}/${encodeURIComponent(warehouseId)}/entries`;
     return this.http.get<StockEntryPage>(url, { params });
+  }
+
+  private static keyed(idempotencyKey: string): HttpHeaders {
+    return new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
   }
 }

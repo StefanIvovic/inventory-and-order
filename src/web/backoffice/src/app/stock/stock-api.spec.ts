@@ -95,4 +95,17 @@ describe('StockApi', () => {
     expect(request.request.params.get('after')).toBe('c2');
     request.flush({ items: [], nextCursor: null });
   });
+
+  it('receives stock with the idempotency key in the header', async () => {
+    const body = { productId: 'p-1', warehouseId: 'w-1', quantity: 10 };
+    const answer = firstValueFrom(api.receive(body, 'key-1'));
+
+    const request = http.expectOne('/api/inventory/stock/receipts');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    expect(request.request.headers.get('Idempotency-Key')).toBe('key-1');
+    request.flush({ entryId: 'e-1', onHand: 10 }, { status: 201, statusText: 'Created' });
+
+    expect(await answer).toEqual({ entryId: 'e-1', onHand: 10 });
+  });
 });
