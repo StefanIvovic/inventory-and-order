@@ -17,7 +17,7 @@
 
 ## Phase 1 — PR 01 `01-spec` (docs)
 
-- [ ] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/031-inventory-product-search/`, docs only, and open the pull request
+- [x] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/031-inventory-product-search/`, docs only, and open the pull request
 
 ---
 
@@ -27,7 +27,7 @@
 
 **Independent test**: with `MUG-RED` "Red mug", `MUG-BLUE` "Blue mug" and archived `MUG-OLD`, `GET /products?q=mug` returns the two active ones by SKU.
 
-- [ ] T002 [US2] Tests first: `Inventory.Tests/ProductSearchTests.cs`:
+- [x] T002 [US2] Tests first: `Inventory.Tests/ProductSearchTests.cs`:
   - a prefix of the SKU or of the name, ignoring case; empty `q` lists all active products;
   - archived products are never returned, and a restored one is again;
   - order by SKU, `size` default 10, `nextCursor` paging with no repeats or gaps, null on the last page;
@@ -37,10 +37,10 @@
   - [US3] a `ProductUpdated` applied to the copy changes what matches and what is returned; an older version applied after it changes nothing.
 
   See them fail
-- [ ] T003 [P] [US2] Tests first: `Inventory.Tests/ProductSearchPlanTests.cs` at 100,000 products, 1 in 10 archived, as `StockListPlanTests`: the SKU and name branches use index ranges with no sequential scan, and a deep page costs at most twice the first page's blocks. See them fail
-- [ ] T004 [US2] `Inventory.Api/Features/ProductCopies/ProductCopyViews.cs` (`ProductMatch`, `ProductMatchList`) and `ProductCopyCursor.cs` per data-model.md (`ProductCopyCursor.Sku`, as `StockCursor`)
-- [ ] T005 [US2] `Inventory.Api/Features/ProductCopies/SearchProducts/`: `SearchProducts.cs` with its validator (`Size` 1–100, default 10; `Q` at most `ProductCopy.NameMaxLength`), `SearchProductsHandler.cs` (`EnsureAsync(InventoryPermissions.StockView)` first; data-model.md `ProductCopy.IsActive`, `ProductCopy.NormalizedSku`, `ProductCopy.NormalizedName`; the `UNION` of two keyset branches per research.md R2), `SearchProductsEndpoint.cs` (`[WolverineGet("/products")]`). T002 and T003 green; `NoRolesRouteTests` passes with the new route
-- [ ] T006 [US2] `codegen` commit
+- [x] T003 [P] [US2] Tests first: `Inventory.Tests/ProductSearchPlanTests.cs` at 100,000 products, 1 in 10 archived, as `StockListPlanTests`: the SKU and name branches use index ranges with no sequential scan, and a deep page costs at most twice the first page's blocks. See them fail
+- [x] T004 [US2] `Inventory.Api/Features/ProductCopies/ProductCopyViews.cs` (`ProductMatch`, `ProductMatchList`) and `ProductCopyCursor.cs` per data-model.md (`ProductCopyCursor.Sku`, as `StockCursor`)
+- [x] T005 [US2] `Inventory.Api/Features/ProductCopies/SearchProducts/`: `SearchProducts.cs` with its validator (`Size` 1–100, default 10; `Q` at most `ProductCopy.NameMaxLength`), `SearchProductsHandler.cs` (`EnsureAsync(InventoryPermissions.StockView)` first; data-model.md `ProductCopy.IsActive`, `ProductCopy.NormalizedSku`, `ProductCopy.NormalizedName`; the `UNION` of two keyset branches per research.md R2), `SearchProductsEndpoint.cs` (`[WolverineGet("/products")]`). T002 and T003 green; `NoRolesRouteTests` passes with the new route
+- [x] T006 [US2] `codegen` commit
 
 ---
 
@@ -50,16 +50,16 @@
 
 **Independent test**: the dialog spec sees `GET /api/inventory/products` and never `/api/product/products`.
 
-- [ ] T007 [P] [US1] Tests first: `stock/product-search-api.spec.ts`: `ProductSearchApi.search({ q, size, after })` calls `GET /api/inventory/products` with `q` (trimmed, left out when empty), `size` and `after` (left out when null). See them fail
-- [ ] T008 [US1] Tests first: `stock/receive-dialog.spec.ts` changes:
+- [x] T007 [P] [US1] Tests first: `stock/product-search-api.spec.ts`: `ProductSearchApi.search({ q, size, after })` calls `GET /api/inventory/products` with `q` (trimmed, left out when empty), `size` and `after` (left out when null). See them fail
+- [x] T008 [US1] Tests first: `stock/receive-dialog.spec.ts` changes:
   - Enter or the button calls `ProductSearchApi` with `size` 10, and nothing calls `ProductsApi`;
   - **More products** shows only with a `nextCursor`, adds the next page to the product select and keeps the choice;
   - no match says "No active product matches. A product created moments ago can take a few seconds to appear.";
   - a failed search says "Products could not be searched.".
 
   See them fail
-- [ ] T009 [US1] `stock/product-search-api.ts` (`ProductSearchApi`, `url = ${inventoryService}/products`, types `ProductMatch` and `ProductMatchList`). T007 green
-- [ ] T010 [US1] `stock/receive-dialog.ts`: replace `ProductsApi` with `ProductSearchApi`, add More products and the new message. T008 green; all backoffice tests and lint green
+- [x] T009 [US1] `stock/product-search-api.ts` (`ProductSearchApi`, `url = ${inventoryService}/products`, types `ProductMatch` and `ProductMatchList`). T007 green
+- [x] T010 [US1] `stock/receive-dialog.ts`: replace `ProductsApi` with `ProductSearchApi`, add More products and the new message. T008 green; all backoffice tests and lint green
 
 ---
 
@@ -67,13 +67,13 @@
 
 **Goal**: prove SC-001 and SC-005 end to end.
 
-- [ ] T011 [US1] `tests/e2e/specs/inventory-operator.spec.ts`:
+- [x] T011 [US1] `tests/e2e/specs/inventory-operator.spec.ts`:
   - as the demo admin: create a product, a warehouse and a staff user, and give the user only Inventory's Operator role;
-  - as that user: Products is not in the menu; Stock → **Receive stock** finds the product, receives 3, and the Stock row shows 3;
+  - as that user: Product refuses the product list with 403; Stock → **Receive stock** finds the product, receives 3, and the Stock row shows 3;
   - no request from the receive dialog goes to `/api/product/`.
 
   Run `./scripts/e2e.ps1` and the cleanup check
-- [ ] T012 Record findings in research.md and mark this feature's tasks complete, in a docs commit
+- [x] T012 Record findings in research.md and mark this feature's tasks complete, in a docs commit
 
 ---
 
