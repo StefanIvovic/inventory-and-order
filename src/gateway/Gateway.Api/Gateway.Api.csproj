@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Yarp.ReverseProxy" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Gateway.Tests" />
