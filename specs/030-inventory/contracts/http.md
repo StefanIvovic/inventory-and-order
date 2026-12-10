@@ -26,7 +26,7 @@ Same refusals as Product: unknown role 400, unknown or other-tenant or customer 
 | `PUT /warehouses/{id:guid}` | `warehouses.manage` | `{ name, address, code? }` | 200; a different `code` is 422 `code-immutable` |
 | `POST /warehouses/{id:guid}/deactivate` | `warehouses.manage` | | 204; repeat is a no-op |
 
-Errors: 409 `warehouse-code-taken`, 409 `warehouse-inactive` (edit of an inactive warehouse), 422 `warehouse-has-stock`, 404 `warehouse`.
+Errors: 409 `warehouse-code-taken`, 409 `warehouse-inactive` (edit of an inactive warehouse), 422 `warehouse-has-stock`, 404 `not-found`.
 
 ## Stock
 
@@ -41,8 +41,8 @@ Errors:
 
 | Code | Status | When |
 |---|---|---|
-| `product` | 404 | product unknown to Inventory (yet) or of another tenant |
-| `warehouse` | 404 | warehouse unknown or of another tenant |
+| `not-found` (product) | 404 | product unknown to Inventory (yet) or of another tenant |
+| `not-found` (warehouse) | 404 | warehouse unknown or of another tenant |
 | `product-archived` | 409 | receiving for an archived product |
 | `warehouse-inactive` | 409 | receiving into or adjusting in an inactive warehouse |
 | `stock-below-zero` | 422 | an adjustment that would leave on-hand below zero |
