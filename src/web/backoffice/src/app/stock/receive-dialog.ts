@@ -6,11 +6,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { firstValueFrom } from 'rxjs';
-import { ProductItem, ProductsApi } from '../products/products-api';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { problemOf } from '../problems';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
 import { IdempotencyKeys } from './idempotency-key';
+import { ProductMatch, ProductSearchApi } from './product-search-api';
 import { StockApi } from './stock-api';
 
 const productResults = 10;
@@ -75,7 +75,7 @@ type SearchState = 'idle' | 'searching' | 'done' | 'failed';
               }
               @case ('done') {
                 @if (products().length === 0) {
-                  <p>No active product matches.</p>
+                  <p>No active product matches. A product created moments ago can take a few seconds to appear.</p>
                 }
               }
             }
@@ -88,6 +88,12 @@ type SearchState = 'idle' | 'searching' | 'done' | 'failed';
                   }
                 </mat-select>
               </mat-form-field>
+              @if (moreFailed()) {
+                <p>More products could not be loaded.</p>
+                <button mat-button type="button" (click)="moreProducts()">Try again</button>
+              } @else if (nextCursor()) {
+                <button mat-button type="button" [disabled]="fetching()" (click)="moreProducts()">More products</button>
+              }
             }
             @if (warehouses().length === 0) {
               <p>There is no active warehouse to receive into.</p>
@@ -131,7 +137,7 @@ type SearchState = 'idle' | 'searching' | 'done' | 'failed';
 })
 export class ReceiveDialog {
   private readonly stock = inject(StockApi);
-  private readonly productsApi = inject(ProductsApi);
+  private readonly productSearch = inject(ProductSearchApi);
   private readonly warehousesApi = inject(WarehousesApi);
   private readonly dialog = inject<MatDialogRef<ReceiveDialog, ReceiveResult>>(MatDialogRef);
 
@@ -141,7 +147,10 @@ export class ReceiveDialog {
   protected readonly warehouseId = signal<string | null>(null);
   protected readonly productText = signal('');
   protected readonly search = signal<SearchState>('idle');
-  protected readonly products = signal<ProductItem[]>([]);
+  protected readonly products = signal<ProductMatch[]>([]);
+  protected readonly nextCursor = signal<string | null>(null);
+  protected readonly fetching = signal(false);
+  protected readonly moreFailed = signal(false);
   protected readonly productId = signal<string | null>(null);
   protected readonly model = signal({ quantity: '' });
   protected readonly topError = signal<string | null>(null);
@@ -157,6 +166,8 @@ export class ReceiveDialog {
   });
 
   private readonly keys = new IdempotencyKeys();
+  private searchedText = '';
+  private request = Subscription.EMPTY;
 
   constructor() {
     this.start();
@@ -184,17 +195,44 @@ export class ReceiveDialog {
 
   protected searchProducts(event?: Event): void {
     event?.preventDefault();
+    this.request.unsubscribe();
+    this.searchedText = this.productText();
     this.search.set('searching');
-    this.productsApi.list({ q: this.productText(), status: 'active', size: productResults, after: null, includeTotal: false }).subscribe({
+    this.fetching.set(false);
+    this.moreFailed.set(false);
+    this.request = this.productSearch.search({ q: this.searchedText, size: productResults, after: null }).subscribe({
       next: (list) => {
         this.products.set(list.items);
+        this.nextCursor.set(list.nextCursor);
         this.productId.set(list.items.length === 1 ? list.items[0]!.id : null);
         this.search.set('done');
       },
       error: () => {
         this.products.set([]);
+        this.nextCursor.set(null);
         this.productId.set(null);
         this.search.set('failed');
+      },
+    });
+  }
+
+  protected moreProducts(): void {
+    const after = this.nextCursor();
+    if (!after || this.fetching() || this.search() === 'searching') {
+      return;
+    }
+
+    this.fetching.set(true);
+    this.moreFailed.set(false);
+    this.request = this.productSearch.search({ q: this.searchedText, size: productResults, after }).subscribe({
+      next: (list) => {
+        this.fetching.set(false);
+        this.products.update((shown) => [...shown, ...list.items]);
+        this.nextCursor.set(list.nextCursor);
+      },
+      error: () => {
+        this.fetching.set(false);
+        this.moreFailed.set(true);
       },
     });
   }

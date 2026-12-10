@@ -1,9 +1,9 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
-import { ProductItem, ProductsApi } from '../products/products-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
+import { ProductMatch, ProductSearchApi } from './product-search-api';
 import { ReceiveDialog } from './receive-dialog';
 import { StockApi } from './stock-api';
 
@@ -13,8 +13,8 @@ function warehouse(code: string, name: string, status = 'active'): WarehouseItem
   return { id: `w-${code.toLowerCase()}`, code, name, address: 'Somewhere', status, actions: { canEdit: false, canDeactivate: false } };
 }
 
-function product(sku: string, name: string): ProductItem {
-  return { id: `p-${sku.toLowerCase()}`, sku, name, price: 1, currency: 'EUR', status: 'active', actions: { canEdit: false, canArchive: false, canRestore: false } };
+function product(sku: string, name: string): ProductMatch {
+  return { id: `p-${sku.toLowerCase()}`, sku, name };
 }
 
 describe('ReceiveDialog', () => {
@@ -92,7 +92,7 @@ describe('ReceiveDialog', () => {
   }
 
   function productsRequest(): TestRequest {
-    return harness.http.expectOne((request) => request.url === ProductsApi.url);
+    return harness.http.expectOne((request) => request.url === ProductSearchApi.url);
   }
 
   async function opened(list = [warehouse('MAIN', 'Main warehouse'), warehouse('OLD', 'Old depot', 'inactive'), warehouse('EAST', 'East hub')]): Promise<View> {
@@ -104,7 +104,7 @@ describe('ReceiveDialog', () => {
 
   async function filled(view: View, quantity = '10'): Promise<void> {
     await view.searchProducts('mug');
-    productsRequest().flush({ items: [product('MUG', 'Mug'), product('MUG-2', 'Big mug')], nextCursor: null, actions: { canCreate: false } });
+    productsRequest().flush({ items: [product('MUG', 'Mug'), product('MUG-2', 'Big mug')], nextCursor: null });
     await view.settle();
     await view.pick('product', 'MUG · Mug');
     await view.pick('warehouse', 'EAST · East hub');
@@ -148,16 +148,16 @@ describe('ReceiveDialog', () => {
     expect(view.chosen('warehouse')).toBe('MAIN · Main warehouse');
   });
 
-  it('searches active products only on Enter or the search button, never while typing', async () => {
+  it("searches Inventory's products only on Enter or the search button, never while typing", async () => {
     const view = await opened();
 
     await view.type('product-search', 'mu');
-    harness.http.expectNone((request) => request.url === ProductsApi.url);
+    harness.http.expectNone((request) => request.url === ProductSearchApi.url);
 
     await view.searchProducts(' mug ', 'enter');
     const search = productsRequest();
-    expect(Object.fromEntries(search.request.params.keys().map((key) => [key, search.request.params.get(key)]))).toEqual({ status: 'active', size: '10', q: 'mug' });
-    search.flush({ items: [product('MUG', 'Mug')], nextCursor: null, actions: { canCreate: false } });
+    expect(Object.fromEntries(search.request.params.keys().map((key) => [key, search.request.params.get(key)]))).toEqual({ size: '10', q: 'mug' });
+    search.flush({ items: [product('MUG', 'Mug')], nextCursor: null });
     await view.settle();
 
     expect(await view.options('product')).toEqual(['MUG · Mug']);
@@ -166,10 +166,10 @@ describe('ReceiveDialog', () => {
   it('says when no active product matches', async () => {
     const view = await opened();
     await view.searchProducts('zzz');
-    productsRequest().flush({ items: [], nextCursor: null, actions: { canCreate: false } });
+    productsRequest().flush({ items: [], nextCursor: null });
     await view.settle();
 
-    expect(view.element.textContent).toContain('No active product matches.');
+    expect(view.element.textContent).toContain('No active product matches. A product created moments ago can take a few seconds to appear.');
   });
 
   it('says when products cannot be searched', async () => {
@@ -179,6 +179,73 @@ describe('ReceiveDialog', () => {
     await view.settle();
 
     expect(view.element.textContent).toContain('Products could not be searched.');
+  });
+
+  async function firstPage(): Promise<View> {
+    const view = await opened();
+    await view.searchProducts('mug');
+    productsRequest().flush({ items: [product('MUG', 'Mug'), product('MUG-2', 'Big mug')], nextCursor: 'c2' });
+    await view.settle();
+    return view;
+  }
+
+  it('adds the next page of the same search to the products and keeps the choice', async () => {
+    const view = await firstPage();
+    await view.pick('product', 'MUG-2 · Big mug');
+    await view.type('product-search', 'cup');
+
+    view.button('More products')?.click();
+    await view.settle();
+    expect(view.button('More products')?.disabled).toBe(true);
+    const next = productsRequest();
+    expect(next.request.params.get('q')).toBe('mug');
+    expect(next.request.params.get('after')).toBe('c2');
+    next.flush({ items: [product('MUG-3', 'Tall mug')], nextCursor: null });
+    await view.settle();
+
+    expect(view.chosen('product')).toBe('MUG-2 · Big mug');
+    expect(await view.options('product')).toEqual(['MUG · Mug', 'MUG-2 · Big mug', 'MUG-3 · Tall mug']);
+    expect(view.button('More products')).toBeUndefined();
+  });
+
+  it('offers no more products when everything fits on one page', async () => {
+    const view = await opened();
+    await filled(view);
+
+    expect(view.button('More products')).toBeUndefined();
+  });
+
+  it('keeps the products when more cannot be loaded, and tries again', async () => {
+    const view = await firstPage();
+    view.button('More products')?.click();
+    productsRequest().flush({}, { status: 500, statusText: 'Error' });
+    await view.settle();
+
+    expect(view.element.textContent).toContain('More products could not be loaded.');
+    expect(await view.options('product')).toEqual(['MUG · Mug', 'MUG-2 · Big mug']);
+
+    view.button('Try again')?.click();
+    const again = productsRequest();
+    expect(again.request.params.get('after')).toBe('c2');
+    again.flush({ items: [product('MUG-3', 'Tall mug')], nextCursor: null });
+    await view.settle();
+
+    expect(view.element.textContent).not.toContain('More products could not be loaded.');
+    expect(await view.options('product')).toEqual(['MUG · Mug', 'MUG-2 · Big mug', 'MUG-3 · Tall mug']);
+  });
+
+  it('drops a page still loading when a new search starts', async () => {
+    const view = await firstPage();
+    view.button('More products')?.click();
+    const stale = productsRequest();
+
+    await view.searchProducts('cup');
+    expect(stale.cancelled).toBe(true);
+    productsRequest().flush({ items: [product('CUP', 'Cup'), product('CUP-2', 'Big cup')], nextCursor: 'c9' });
+    await view.settle();
+
+    expect(await view.options('product')).toEqual(['CUP · Cup', 'CUP-2 · Big cup']);
+    expect(view.button('More products')?.disabled).toBe(false);
   });
 
   it.each([
