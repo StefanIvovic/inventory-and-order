@@ -32,6 +32,7 @@ test('an administrator creates, finds, edits and archives a product, and sees th
   const create = page.locator('mat-dialog-container');
   await expect(create).toContainText('Create product');
   await expect(create.getByRole('combobox', { name: 'Currency' })).toContainText('EUR');
+  await expect(create.getByLabel('SKU')).toBeFocused();
   await create.getByLabel('SKU').fill(sku);
   await create.getByLabel('Name').fill('End-to-end mug');
   await create.getByLabel('Price').fill('9.5');
@@ -54,6 +55,7 @@ test('an administrator creates, finds, edits and archives a product, and sees th
   const edit = page.locator('mat-dialog-container');
   await expect(edit.getByLabel('SKU')).toHaveValue(sku);
   await expect(edit.getByLabel('SKU')).toHaveAttribute('readonly', /.*/);
+  await expect(edit.locator(':focus')).toHaveCount(1);
   await edit.getByLabel('Price').fill('12');
   await edit.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(edit).toHaveCount(0);

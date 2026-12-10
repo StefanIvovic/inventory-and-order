@@ -44,6 +44,7 @@ async function registerCustomer(page: Page, email: string): Promise<void> {
 async function createWarehouse(page: Page, code: string, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Create warehouse' }).click();
   const dialog = page.locator('mat-dialog-container');
+  await expect(dialog.getByLabel('Code')).toBeFocused();
   await dialog.getByLabel('Code').fill(code);
   await dialog.getByLabel('Name').fill(name);
   await dialog.getByLabel('Address').fill('1 Dock Road');
@@ -85,6 +86,7 @@ test('a manager adds warehouses and a product with stock, adjusts it away, and c
   await page.getByRole('button', { name: 'Create product' }).click();
   const create = page.locator('mat-dialog-container');
   await expect(create).toContainText('First stock (optional)');
+  await expect(create.getByLabel('SKU')).toBeFocused();
   await create.getByLabel('SKU').fill(sku);
   await create.getByLabel('Name').fill(name);
   await create.getByLabel('Price').fill('8');
@@ -123,6 +125,7 @@ test('a manager adds warehouses and a product with stock, adjusts it away, and c
 
   await stockRow.getByRole('button', { name: 'Adjust' }).click();
   const adjust = page.locator('mat-dialog-container');
+  await expect(adjust.locator(':focus')).toHaveCount(1);
   await adjust.getByLabel('Change').fill('-5');
   await expect(adjust).toContainText('On hand after: 0');
   await adjust.getByRole('combobox', { name: 'Reason' }).click();
@@ -138,6 +141,7 @@ test('a manager adds warehouses and a product with stock, adjusts it away, and c
 
   await page.getByRole('button', { name: 'Receive stock' }).click();
   const receive = page.locator('mat-dialog-container');
+  await expect(receive.locator(':focus')).toHaveCount(1);
   await searchFor(page, 'Find a product by SKU or name', sku);
   await expect(receive.getByRole('combobox', { name: 'Product' })).toContainText(sku);
   await receive.getByRole('combobox', { name: 'Warehouse' }).click();
