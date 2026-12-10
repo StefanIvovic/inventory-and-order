@@ -373,7 +373,7 @@ describe('ProductDialog', () => {
     it('retries a 404 product every 500 ms with the same key until Inventory knows the product', async () => {
       const view = await withStock();
       await createProduct(view, '5', 'EAST · East hub');
-      const notYet = { status: 404, code: 'product', detail: 'The product was not found.' };
+      const notYet = { status: 404, code: 'not-found', detail: 'The requested product was not found.' };
       vi.useFakeTimers({ toFake: ['setTimeout'] });
 
       harness.http.expectOne(receiptsUrl).flush(notYet, { status: 404, statusText: 'Not Found' });
@@ -392,7 +392,7 @@ describe('ProductDialog', () => {
     it('gives up after 5 s, says the product exists without stock, and retries receiving only with the same key', async () => {
       const view = await withStock();
       await createProduct(view, '5', 'EAST · East hub');
-      const notYet = { status: 404, code: 'product', detail: 'The product was not found.' };
+      const notYet = { status: 404, code: 'not-found', detail: 'The requested product was not found.' };
       vi.useFakeTimers({ toFake: ['setTimeout'] });
 
       for (let attempt = 0; attempt < 11; attempt++) {
@@ -403,7 +403,7 @@ describe('ProductDialog', () => {
       harness.http.expectNone(receiptsUrl);
       vi.useRealTimers();
       await view.settle();
-      expect(view.topError()).toBe('The product MUG was created without stock. The product was not found.');
+      expect(view.topError()).toBe('The product MUG was created without stock. The requested product was not found.');
       expect(closed).toEqual([]);
 
       view.button('Retry receiving')?.click();
