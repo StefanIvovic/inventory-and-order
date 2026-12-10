@@ -109,7 +109,7 @@ Built so far: Identity. The gateway, the two SPAs, and the Product, Inventory, O
 ### Prerequisites
 
 - Docker Desktop (Compose 2.20 or later)
-- .NET SDK 10.0.401 (pinned in `global.json`)
+- .NET SDK 10.0.405 (pinned in `global.json`)
 - PowerShell 7
 
 ### Start
