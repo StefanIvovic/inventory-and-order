@@ -309,7 +309,7 @@ describe('ReceiveDialog', () => {
   });
 
   it.each([
-    [404, 'product', 'The product was not found.'],
+    [404, 'not-found', 'The requested product was not found.'],
     [422, 'product-archived', 'The product is archived.'],
     [409, 'warehouse-inactive', 'The warehouse is inactive.'],
   ])('shows a %i %s answer with the service message at the top', async (status, code, detail) => {
