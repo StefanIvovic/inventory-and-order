@@ -176,12 +176,12 @@ internal sealed record StaffTenant(IdentityApp App, CreatedTenant Tenant, string
 {
     private readonly HttpClient client = App.CreateClient();
 
-    public Task<HttpResponseMessage> GetAsync(string query) =>
-        client.GetAsync("/users" + query, IdentityApp.StaffToken(Tenant.AdminUserId, Tenant.Id));
+    public Task<HttpResponseMessage> GetAsync(string query, string route = "/users") =>
+        client.GetAsync(route + query, IdentityApp.StaffToken(Tenant.AdminUserId, Tenant.Id));
 
-    public async Task<JsonElement> PageAsync(string query)
+    public async Task<JsonElement> PageAsync(string query, string route = "/users")
     {
-        var response = await GetAsync(query);
+        var response = await GetAsync(query, route);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
     }

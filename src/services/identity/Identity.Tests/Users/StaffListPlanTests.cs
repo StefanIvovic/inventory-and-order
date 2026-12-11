@@ -18,21 +18,25 @@ public sealed class StaffListPlanTests(ContainersFixture containers)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Theory]
-    [InlineData("")]
-    [InlineData("?q=u-4")]
-    [InlineData("?status=disabled")]
-    [InlineData("?role=identity.viewer")]
-    [InlineData("?q=u-3&status=active&role=identity.viewer")]
-    public async Task DeepPagesAreOneCommandAndCostAboutTheSameAsTheFirst(string filters)
+    [InlineData("/users", "")]
+    [InlineData("/users", "?q=u-4")]
+    [InlineData("/users", "?status=disabled")]
+    [InlineData("/users", "?role=identity.viewer")]
+    [InlineData("/users", "?q=u-3&status=active&role=identity.viewer")]
+    [InlineData("/staff", "")]
+    [InlineData("/staff", "?q=u-4")]
+    [InlineData("/staff", "?role=identity.viewer")]
+    [InlineData("/staff", "?q=u-3&role=identity.viewer")]
+    public async Task DeepPagesAreOneCommandAndCostAboutTheSameAsTheFirst(string route, string filters)
     {
         await using var big = await BigTenantAsync();
-        var deep = await big.CursorAtAsync(filters);
+        var deep = await big.CursorAtAsync(route, filters);
 
         var costs = new List<long>();
         foreach (var query in new[] { filters, Append(filters, $"after={deep}") })
         {
             big.Recorder.Clear();
-            var response = await big.Tenant.GetAsync(query);
+            var response = await big.Tenant.GetAsync(query, route);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
             var command = Assert.Single(big.Recorder.Commands);
@@ -105,12 +109,12 @@ public sealed class StaffListPlanTests(ContainersFixture containers)
 
     private sealed record BigTenant(StaffTenant Tenant, CommandRecorder Recorder) : IAsyncDisposable
     {
-        public async Task<string> CursorAtAsync(string query)
+        public async Task<string> CursorAtAsync(string route, string query)
         {
-            var page = await Tenant.PageAsync(Append(query, "size=100"));
+            var page = await Tenant.PageAsync(Append(query, "size=100"), route);
             for (var i = 0; i < 4; i++)
             {
-                page = await Tenant.PageAsync(Append(query, $"size=100&after={page.GetProperty("nextCursor").GetString()}"));
+                page = await Tenant.PageAsync(Append(query, $"size=100&after={page.GetProperty("nextCursor").GetString()}"), route);
             }
 
             return page.GetProperty("nextCursor").GetString()!;
