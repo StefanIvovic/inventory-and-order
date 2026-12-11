@@ -17,6 +17,8 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
     public const string ProductStatusForeignKey = "fk_products_status";
     public const string TenantCurrencyKey = "pk_tenant_currencies";
     public const string SettingsCurrencyForeignKey = "fk_tenant_settings_default_currency";
+    public const string StaffListIndex = "ix_local_users_staff_list";
+    public const string RoleUsersIndex = "ix_role_assignments_role_users";
 
     private const string ByteOrderCollation = "C";
     private const string CurrencyCodeCheck = "~ '^[A-Z]{3}$'";
@@ -46,6 +48,11 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
             entity.HasKey(u => new { u.TenantId, u.UserId });
             entity.Property(u => u.UserType).HasMaxLength(LocalUser.UserTypeMaxLength);
             entity.Property(u => u.Email).HasMaxLength(LocalUser.EmailMaxLength);
+            entity.Property(u => u.NormalizedEmail).HasMaxLength(LocalUser.EmailMaxLength).UseCollation(ByteOrderCollation);
+            entity.HasIndex(u => new { u.TenantId, u.NormalizedEmail, u.UserId })
+                .HasDatabaseName(StaffListIndex)
+                .HasFilter($"\"UserType\" = '{LocalUser.Staff}' AND NOT \"IsDisabled\"")
+                .IncludeProperties(u => new { u.Email });
             entity.Property(u => u.IsDisabled).IsRequired();
             entity.Ignore(u => u.IsActiveStaff);
         });
@@ -57,6 +64,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options,
             entity.ToTable("role_assignments", table => table.HasCheckConstraint("ck_role_assignments_role", $"\"Role\" IN ({roles})"));
             entity.HasKey(a => new { a.TenantId, a.UserId, a.Role });
             entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);
+            entity.HasIndex(a => new { a.TenantId, a.Role, a.UserId }).HasDatabaseName(RoleUsersIndex);
             entity.Property(a => a.AssignedAt).IsRequired();
         });
 
