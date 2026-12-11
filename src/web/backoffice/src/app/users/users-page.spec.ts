@@ -218,7 +218,7 @@ describe('UsersPage', () => {
     view.detect();
 
     expect(view.button('Add staff user') !== undefined).toBe(shown);
-    expect(view.rows().map((row) => row[4])).toEqual(['Roles', 'Disable']);
+    expect(view.rows().map((row) => row[4])).toEqual(['', 'Disable']);
   });
 
   it('takes the filter options from the status list and the roles, writing none itself', async () => {
@@ -400,20 +400,13 @@ describe('UsersPage', () => {
     expect(params(listRequest())).toEqual({ size: '25', includeTotal: 'true' });
   });
 
-  it('opens the roles dialog with the roles from the API and reloads only after a change', async () => {
+  it('offers no Roles button, because roles are given on Access', async () => {
     await loadAs(harness, staffUser);
-    const results = [false, true];
-    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockImplementation(() => ({ afterClosed: () => of(results.shift()) }) as never);
     const view = render();
-    flushStart(list([user('a@demo.test')]));
+    flushStart(list([user('a@demo.test', { actions: { canDisable: false, canAssignRoles: true } })]));
     view.detect();
 
-    view.button('Roles')?.click();
-    expect(open.mock.calls[0]?.[1]).toEqual({ data: { user: user('a@demo.test'), roles: tenantRoles.roles } });
-    harness.http.expectNone((request) => request.url === UsersApi.url);
-
-    view.button('Roles')?.click();
-    listRequest();
+    expect(view.button('Roles')).toBeUndefined();
   });
 
   describe('disable', () => {

@@ -76,16 +76,4 @@ export class UsersApi {
   disable(id: string): Observable<void> {
     return this.http.post<void>(`${UsersApi.url}/${encodeURIComponent(id)}/disable`, null);
   }
-
-  assign(id: string, role: string): Observable<void> {
-    return this.http.put<void>(UsersApi.roleUrl(id, role), null);
-  }
-
-  remove(id: string, role: string): Observable<void> {
-    return this.http.delete<void>(UsersApi.roleUrl(id, role));
-  }
-
-  static roleUrl(id: string, role: string): string {
-    return `${UsersApi.url}/${encodeURIComponent(id)}/roles/${encodeURIComponent(role)}`;
-  }
 }

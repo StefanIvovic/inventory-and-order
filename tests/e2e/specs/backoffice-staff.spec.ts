@@ -28,7 +28,7 @@ async function openUsers(page: Page, search: string): Promise<void> {
   await expect(page.locator('tr[mat-row]')).toHaveCount(1);
 }
 
-test('an administrator adds a staff user, gives a role, and disables them', async ({ page }) => {
+test('an administrator adds a staff user, gives a role on Access, and disables them', async ({ page }) => {
   expect(adminEmail, 'DEMO_ADMIN_EMAIL must be set').not.toBe('');
   const clerkEmail = `clerk-${Date.now()}@demo.test`;
   const clerkPassword = 'Clerk#Pass1';
@@ -48,23 +48,32 @@ test('an administrator adds a staff user, gives a role, and disables them', asyn
   const row = page.locator('tr[mat-row]');
   await expect(row).toContainText('No roles');
   await expect(row).toContainText('Active');
-  await row.getByRole('button', { name: 'Roles' }).click();
+  await expect(row.getByRole('button', { name: 'Roles' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Access', exact: true }).click();
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Identity');
+  await page.getByRole('searchbox', { name: 'Search email' }).fill(clerkEmail);
+  await page.getByRole('searchbox', { name: 'Search email' }).press('Enter');
+  const person = page.locator('tr[mat-row]');
+  await expect(person).toHaveCount(1);
+  await person.getByRole('button', { name: 'Roles' }).click();
   const roles = page.locator('mat-dialog-container');
   await expect(roles).toContainText(`Roles for ${clerkEmail}`);
-  await roles.getByRole('switch', { name: 'Viewer' }).click();
-  await expect(roles.getByRole('switch', { name: 'Viewer' })).toBeChecked();
-  await expect(roles.getByRole('switch', { name: 'Viewer' })).toBeEnabled();
+  const identity = roles.locator('section[data-service="Identity"]');
+  await identity.getByRole('switch', { name: 'Viewer', exact: true }).click();
+  await expect(identity.getByRole('switch', { name: 'Viewer', exact: true })).toBeChecked();
+  await expect(identity.getByRole('switch', { name: 'Viewer', exact: true })).toBeEnabled();
   await roles.getByRole('button', { name: 'Close' }).click();
-  await expect(row).toContainText('Viewer');
+  await expect(person).toContainText('Viewer');
 
   await signOut(page);
   await signIn(page, clerkEmail, clerkPassword);
-  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Access', 'Roles', 'Products', 'Warehouses', 'Stock', 'Currencies']);
+  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
   await openUsers(page, clerkEmail);
   await expect(page.getByRole('button', { name: 'Add staff user' })).toHaveCount(0);
   await expect(page.locator('tr[mat-row]').getByRole('button')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Roles', exact: true }).click();
-  await expect(page.locator('section h2')).toHaveText(['Administrator', 'Viewer']);
+  await page.getByRole('link', { name: 'Access', exact: true }).click();
+  await expect(page.getByText("You don't have access to assign roles.")).toBeVisible();
 
   await signOut(page);
   await signIn(page, adminEmail, adminPassword);
