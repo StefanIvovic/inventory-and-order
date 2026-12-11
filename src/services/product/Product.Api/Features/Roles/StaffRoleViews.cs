@@ -1,0 +1,9 @@
+namespace Product.Api.Features.Roles;
+
+public sealed record StaffRoleActions(bool CanAssignRoles);
+
+public sealed record StaffMember(Guid Id, string? Email, IReadOnlyList<string> Roles, StaffRoleActions Actions);
+
+public sealed record StaffList(IReadOnlyList<StaffMember> Items, string? NextCursor);
+
+public sealed record UserRoles(Guid Id, string? Email, IReadOnlyList<string> Roles, StaffRoleActions Actions);
