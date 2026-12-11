@@ -130,10 +130,10 @@ describe('Shell', () => {
     expect(navigationEntries(element)).toEqual(['Home', 'Tenants']);
   });
 
-  it('shows Home, Users, Access, Roles, Products, Warehouses, Stock and Currencies to staff', async () => {
+  it('shows Home, Users, Access, Products, Warehouses, Stock and Currencies to staff', async () => {
     const element = await render();
 
-    expect(navigationEntries(element)).toEqual(['Home', 'Users', 'Access', 'Roles', 'Products', 'Warehouses', 'Stock', 'Currencies']);
+    expect(navigationEntries(element)).toEqual(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
   });
 
   it('marks the active entry', async () => {

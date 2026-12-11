@@ -16,7 +16,6 @@ import { problemOf } from '../problems';
 import { Role, RolesApi } from '../roles/roles-api';
 import { SessionService } from '../session/session.service';
 import { AddStaffDialog } from './add-staff-dialog';
-import { RolesDialog, RolesDialogData } from './roles-dialog';
 import { StaffFilters, StaffItem, StaffList, UsersApi } from './users-api';
 
 export const pageSizes = [10, 25, 50];
@@ -114,9 +113,6 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let user">
-                @if (user.actions.canAssignRoles) {
-                  <button mat-button type="button" (click)="manageRoles(user)">Roles</button>
-                }
                 @if (user.actions.canDisable) {
                   <button mat-button type="button" (click)="disable(user)">Disable</button>
                 }
@@ -310,17 +306,6 @@ export class UsersPage {
       .subscribe((email) => {
         if (email) {
           this.snackBar.open(`Staff user ${email} added.`, undefined, { duration: 5000 });
-          this.restart();
-        }
-      });
-  }
-
-  protected manageRoles(user: StaffItem): void {
-    this.dialog
-      .open<RolesDialog, RolesDialogData, boolean>(RolesDialog, { data: { user, roles: this.roles() } })
-      .afterClosed()
-      .subscribe((changed) => {
-        if (changed) {
           this.restart();
         }
       });

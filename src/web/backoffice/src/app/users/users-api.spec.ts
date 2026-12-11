@@ -71,20 +71,6 @@ describe('UsersApi', () => {
     await answer;
   });
 
-  it('assigns and removes a role with the role name encoded in the path', async () => {
-    const assigned = firstValueFrom(api.assign('u-9', 'identity.viewer'));
-    const assign = http.expectOne('/api/identity/users/u-9/roles/identity.viewer');
-    expect(assign.request.method).toBe('PUT');
-    assign.flush(null, { status: 204, statusText: 'No Content' });
-    await assigned;
-
-    const removed = firstValueFrom(api.remove('u-9', 'a/b c'));
-    const remove = http.expectOne('/api/identity/users/u-9/roles/a%2Fb%20c');
-    expect(remove.request.method).toBe('DELETE');
-    remove.flush(null, { status: 204, statusText: 'No Content' });
-    await removed;
-  });
-
   it('marks the list as background only when asked', () => {
     const request = { q: '', status: null, role: null, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
