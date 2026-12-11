@@ -6,7 +6,7 @@ import { problemOf } from '../problems';
 import { Role } from '../roles/roles-api';
 import { SessionService } from '../session/session.service';
 import { AccessApi } from './access-api';
-import { AccessService, AccessServices } from './access-services';
+import { AccessSection, AccessService, AccessServices } from './access-services';
 import { StaffRolesList } from './staff-roles-list';
 
 type TabState = { kind: 'loading' } | { kind: 'hidden' } | { kind: 'unavailable' } | { kind: 'available'; roles: Role[] };
@@ -35,7 +35,7 @@ interface Tab {
               <ng-template matTabContent>
                 @switch (tab.state.kind) {
                   @case ('available') {
-                    <app-staff-roles-list [service]="tab.service" [roles]="rolesOf(tab)" [(q)]="query" />
+                    <app-staff-roles-list [service]="tab.service" [roles]="rolesOf(tab)" [sections]="sections()" [(q)]="query" />
                   }
                   @case ('unavailable') {
                     <p>{{ tab.service.label }} is unavailable.</p>
@@ -68,6 +68,9 @@ export class AccessPage {
 
   protected readonly loading = computed(() => this.tabs().some((tab) => tab.state.kind === 'loading' && !this.retrying.has(tab.service.url)));
   protected readonly shown = computed(() => this.tabs().filter((tab) => tab.state.kind !== 'hidden'));
+  protected readonly sections = computed<AccessSection[]>(() =>
+    this.tabs().flatMap((tab) => (tab.state.kind === 'available' ? [{ service: tab.service, roles: tab.state.roles }] : [])),
+  );
 
   private readonly retrying = new Set<string>();
 

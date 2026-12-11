@@ -1,9 +1,17 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { SessionHarness, setUpSession } from '../session/testing/session-harness';
 import { StaffRoleList } from './access-api';
+import { PersonRolesDialog } from './person-roles-dialog';
 import { StaffRolesList } from './staff-roles-list';
-import { inventory, inventoryRoles, member } from './testing/access-fixtures';
+import { inventory, inventoryRoles, member, product, productRoles } from './testing/access-fixtures';
+
+const sections = [
+  { service: product, roles: productRoles.roles },
+  { service: inventory, roles: inventoryRoles.roles },
+];
 
 describe('StaffRolesList', () => {
   let harness: SessionHarness;
@@ -19,6 +27,7 @@ describe('StaffRolesList', () => {
     fixture.componentRef.setInput('service', inventory);
     fixture.componentRef.setInput('roles', inventoryRoles.roles);
     fixture.componentRef.setInput('q', q);
+    fixture.componentRef.setInput('sections', sections);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = () => fixture.detectChanges();
@@ -186,5 +195,23 @@ describe('StaffRolesList', () => {
     staffRequest().flush(page([member('ann@demo.test')]));
     view.detect();
     expect(view.rows()).toEqual([['ann@demo.test', 'No roles']]);
+  });
+
+  it('offers Roles only where roles can be assigned, opens every section, and reloads after a change', () => {
+    const results = [false, true];
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockImplementation(() => ({ afterClosed: () => of(results.shift()) }) as never);
+    const view = render();
+    staffRequest().flush(page([member('ann@demo.test'), { ...member('bob@demo.test'), actions: { canAssignRoles: false } }], 'c1'));
+    view.detect();
+
+    const rolesButtons = Array.from(view.element.querySelectorAll('tr[mat-row]')).map((row) => row.querySelector('button')?.textContent?.trim());
+    expect(rolesButtons).toEqual(['Roles', undefined]);
+
+    view.button('Roles')!.click();
+    expect(open).toHaveBeenCalledWith(PersonRolesDialog, { data: { person: { id: 'ann@demo.test', email: 'ann@demo.test' }, sections } });
+    harness.http.expectNone((request) => request.url === '/api/inventory/staff');
+
+    view.button('Roles')!.click();
+    expect(params(staffRequest())).toEqual({ size: '25' });
   });
 });

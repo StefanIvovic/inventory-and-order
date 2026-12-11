@@ -1,8 +1,11 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
 import { RoleList } from '../roles/roles-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { AccessPage } from './access-page';
+import { PersonRolesDialog } from './person-roles-dialog';
 import { AccessService, AccessServices } from './access-services';
 import { forbidden, identity, identityRoles, inventory, inventoryRoles, member, product, productRoles, warehouse, warehouseRoles } from './testing/access-fixtures';
 
@@ -172,5 +175,29 @@ describe('AccessPage', () => {
     staffOf(warehouse).flush({ items: [member('kim@demo.test', ['warehouse.keeper'])], nextCursor: null });
     await view.detect();
     expect(view.element.querySelector('tr[mat-row]')?.textContent).toContain('Keeper');
+  });
+
+  it("opens a person with a section for every service the user may assign roles in, whichever tab they came from", async () => {
+    await loadAs(harness, staffUser);
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as never);
+    const view = render();
+    answer(rolesOf(identity), identityRoles);
+    answer(rolesOf(product), 403);
+    answer(rolesOf(inventory), inventoryRoles);
+    await view.detect();
+    staffOf(identity).flush({ items: [member('ann@demo.test')], nextCursor: null });
+    await view.detect();
+
+    view.button('Roles')!.click();
+
+    expect(open).toHaveBeenCalledWith(PersonRolesDialog, {
+      data: {
+        person: { id: 'ann@demo.test', email: 'ann@demo.test' },
+        sections: [
+          { service: identity, roles: identityRoles.roles },
+          { service: inventory, roles: inventoryRoles.roles },
+        ],
+      },
+    });
   });
 });
