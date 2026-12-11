@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import { Role } from '../roles/roles-api';
 
 export interface AccessService {
   label: string;
@@ -15,3 +16,8 @@ export const AccessServices = new InjectionToken<readonly AccessService[]>('Acce
   providedIn: 'root',
   factory: () => accessServices,
 });
+
+export interface AccessSection {
+  service: AccessService;
+  roles: Role[];
+}

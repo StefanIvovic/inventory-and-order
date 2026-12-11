@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, input, model, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -8,7 +9,8 @@ import { MatTableModule } from '@angular/material/table';
 import { problemOf } from '../problems';
 import { Role } from '../roles/roles-api';
 import { AccessApi, StaffMember, StaffRoleList } from './access-api';
-import { AccessService } from './access-services';
+import { AccessSection, AccessService } from './access-services';
+import { PersonRolesDialog, PersonRolesDialogData } from './person-roles-dialog';
 
 const pageSize = 25;
 
@@ -59,6 +61,14 @@ type ListState = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded' };
               <th mat-header-cell *matHeaderCellDef>Roles</th>
               <td mat-cell *matCellDef="let person">{{ roleNames(person) }}</td>
             </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let person">
+                @if (person.actions.canAssignRoles) {
+                  <button mat-button type="button" (click)="manageRoles(person)">Roles</button>
+                }
+              </td>
+            </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
@@ -88,12 +98,14 @@ type ListState = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded' };
 })
 export class StaffRolesList implements OnInit {
   private readonly api = inject(AccessApi);
+  private readonly dialog = inject(MatDialog);
 
   readonly service = input.required<AccessService>();
   readonly roles = input.required<Role[]>();
   readonly q = model('');
+  readonly sections = input.required<AccessSection[]>();
 
-  protected readonly columns = ['email', 'roles'];
+  protected readonly columns = ['email', 'roles', 'actions'];
   protected readonly state = signal<ListState>({ kind: 'loading' });
   protected readonly text = signal('');
   protected readonly role = signal('');
@@ -116,6 +128,19 @@ export class StaffRolesList implements OnInit {
       .map((name) => this.roles().find((role) => role.name === name)?.displayName)
       .filter((name): name is string => name !== undefined);
     return names.length === 0 ? 'No roles' : names.join(', ');
+  }
+
+  protected manageRoles(person: StaffMember): void {
+    this.dialog
+      .open<PersonRolesDialog, PersonRolesDialogData, boolean>(PersonRolesDialog, {
+        data: { person: { id: person.id, email: person.email }, sections: this.sections() },
+      })
+      .afterClosed()
+      .subscribe((changed) => {
+        if (changed) {
+          this.reload();
+        }
+      });
   }
 
   protected typeSearch(event: Event): void {
