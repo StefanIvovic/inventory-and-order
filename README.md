@@ -125,7 +125,7 @@ The first command builds the shared packages Identity depends on into the local 
 
 | What | Where |
 |---|---|
-| Backoffice | http://localhost:8080/backoffice/ (the platform admin manages tenants under Tenants; tenant staff manage staff users under Users and see each role's permissions under Roles) |
+| Backoffice | http://localhost:8080/backoffice/ (the platform admin manages tenants under Tenants; tenant staff manage staff users under Users, and give and remove roles in every service under Access, which shows what each role allows) |
 | Storefront of the demo shop | http://localhost:8080/shop/demo/ |
 | Backoffice sign-in (through the gateway) | http://localhost:8080/bff/backoffice/login |
 | Storefront sign-in for the demo shop | http://localhost:8080/bff/shop/demo/login |

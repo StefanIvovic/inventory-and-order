@@ -49,3 +49,10 @@
 
 - **Decision**: in the last pull request, the Users page loses its Roles button and `roles-dialog.ts`, and the Roles page and its route and menu entry go. The Users page keeps its Roles column and filter, so `roles-api.ts` stays.
 - **Not removed**: `canAssignRoles` in the answer of Identity's `GET /users`. Removing a field breaks the route's contract, and it does no harm.
+
+## Findings
+
+- **Plans**: the staff list stays on its indexes at 100,000 users per tenant in Product and Inventory, and at 50,000 staff in Identity, for every filter, with deep pages costing about the same as the first. Identity needed no new index.
+- **Role filter**: a Material select shows nothing for an option whose value is `null`, so "Any" uses an empty string, which the API leaves out.
+- **Tabs**: tab content is created only when the tab is opened, so a service's list is asked for only when its tab is shown.
+- **CI**: one run failed when Docker Hub's sign-in service answered 500 and 504 while pulling the Postgres image. Re-running the jobs passed with no change.
