@@ -13,8 +13,9 @@ redeployed.
 - Only the owning service writes its data. Another service MAY keep a read-only copy of data it
   needs. The copy changes only from the owner's integration events, applied in version order, and
   no route or screen of the copying service edits it.
-- A screen MUST get its data from the service it belongs to, served from that service's own data
-  or copy, and MUST NOT call another service's API for it, so only that service's roles apply.
+- Each part of a screen MUST get its data from the service that part belongs to, served from that
+  service's own data or copy, and MUST NOT call another service's API for it, so only that service's
+  roles apply.
 - To change data it does not own, a service or screen asks the owner, through the owner's API or a
   command message, and the owner decides.
 - The README's data ownership table lists each kind of data, its owner and the services that keep a
@@ -248,4 +249,4 @@ MUST verify compliance with it.
 - Any deviation from a principle MUST be justified in the feature plan's complexity tracking and
   approved by the project owner before implementation.
 
-**Version**: 1.10.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-09
+**Version**: 1.10.1 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-12-11
