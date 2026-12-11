@@ -17,7 +17,7 @@ namespace Product.Api.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -222,6 +222,11 @@ namespace Product.Api.Persistence.Migrations
                     b.Property<bool>("IsDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .UseCollation("C");
+
                     b.Property<string>("UserType")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
@@ -229,6 +234,12 @@ namespace Product.Api.Persistence.Migrations
                     b.HasKey("TenantId", "UserId");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "NormalizedEmail", "UserId")
+                        .HasDatabaseName("ix_local_users_staff_list")
+                        .HasFilter("\"UserType\" = 'staff' AND NOT \"IsDisabled\"");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("TenantId", "NormalizedEmail", "UserId"), new[] { "Email" });
 
                     b.ToTable("local_users", null, t =>
                         {
@@ -255,6 +266,9 @@ namespace Product.Api.Persistence.Migrations
                     b.HasKey("TenantId", "UserId", "Role");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "Role", "UserId")
+                        .HasDatabaseName("ix_role_assignments_role_users");
 
                     b.ToTable("role_assignments", null, t =>
                         {
