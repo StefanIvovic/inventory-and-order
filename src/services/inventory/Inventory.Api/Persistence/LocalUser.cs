@@ -23,6 +23,8 @@ public sealed class LocalUser : ITenantOwned
 
     public string? Email { get; private set; }
 
+    public string? NormalizedEmail { get; private set; }
+
     public bool IsDisabled { get; private set; }
 
     public bool IsActiveStaff => UserType == Staff && !IsDisabled;
@@ -46,6 +48,13 @@ public sealed class LocalUser : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         UserType = userType;
         Email = email;
+        NormalizedEmail = Normalize(email);
+    }
+
+    public static string Normalize(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return value.Trim().ToUpperInvariant();
     }
 
     public void Disable() => IsDisabled = true;
