@@ -23,6 +23,7 @@ interface NavigationEntry {
 const homeEntry: NavigationEntry = { label: 'Home', path: '/' };
 const tenantsEntry: NavigationEntry = { label: 'Tenants', path: '/tenants' };
 const usersEntry: NavigationEntry = { label: 'Users', path: '/users' };
+const accessEntry: NavigationEntry = { label: 'Access', path: '/access' };
 const rolesEntry: NavigationEntry = { label: 'Roles', path: '/roles' };
 const productsEntry: NavigationEntry = { label: 'Products', path: '/products' };
 const warehousesEntry: NavigationEntry = { label: 'Warehouses', path: '/warehouses' };
@@ -162,7 +163,7 @@ export class Shell {
   });
 
   protected readonly entries = computed(() =>
-    this.user()?.userType === 'platform' ? [homeEntry, tenantsEntry] : [homeEntry, usersEntry, rolesEntry, productsEntry, warehousesEntry, stockEntry, currenciesEntry],
+    this.user()?.userType === 'platform' ? [homeEntry, tenantsEntry] : [homeEntry, usersEntry, accessEntry, rolesEntry, productsEntry, warehousesEntry, stockEntry, currenciesEntry],
   );
 
   constructor() {

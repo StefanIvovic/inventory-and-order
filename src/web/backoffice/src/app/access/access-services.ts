@@ -1,0 +1,17 @@
+import { InjectionToken } from '@angular/core';
+
+export interface AccessService {
+  label: string;
+  url: string;
+}
+
+export const accessServices: readonly AccessService[] = [
+  { label: 'Identity', url: '/api/identity' },
+  { label: 'Product', url: '/api/product' },
+  { label: 'Inventory', url: '/api/inventory' },
+];
+
+export const AccessServices = new InjectionToken<readonly AccessService[]>('AccessServices', {
+  providedIn: 'root',
+  factory: () => accessServices,
+});
