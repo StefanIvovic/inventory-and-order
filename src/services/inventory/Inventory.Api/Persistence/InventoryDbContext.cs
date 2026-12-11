@@ -25,6 +25,8 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string StockEntryKindForeignKey = "fk_stock_entries_kind";
     public const string StockEntryReasonForeignKey = "fk_stock_entries_reason";
     public const string StockEntryHistoryIndex = "ix_stock_entries_history";
+    public const string StaffListIndex = "ix_local_users_staff_list";
+    public const string RoleUsersIndex = "ix_role_assignments_role_users";
 
     private const string ByteOrderCollation = "C";
 
@@ -55,6 +57,11 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.HasKey(u => new { u.TenantId, u.UserId });
             entity.Property(u => u.UserType).HasMaxLength(LocalUser.UserTypeMaxLength);
             entity.Property(u => u.Email).HasMaxLength(LocalUser.EmailMaxLength);
+            entity.Property(u => u.NormalizedEmail).HasMaxLength(LocalUser.EmailMaxLength).UseCollation(ByteOrderCollation);
+            entity.HasIndex(u => new { u.TenantId, u.NormalizedEmail, u.UserId })
+                .HasDatabaseName(StaffListIndex)
+                .HasFilter($"\"UserType\" = '{LocalUser.Staff}' AND NOT \"IsDisabled\"")
+                .IncludeProperties(u => new { u.Email });
             entity.Property(u => u.IsDisabled).IsRequired();
             entity.Ignore(u => u.IsActiveStaff);
         });
@@ -67,6 +74,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.HasKey(a => new { a.TenantId, a.UserId, a.Role });
             entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);
             entity.Property(a => a.AssignedAt).IsRequired();
+            entity.HasIndex(a => new { a.TenantId, a.Role, a.UserId }).HasDatabaseName(RoleUsersIndex);
         });
 
         modelBuilder.Entity<Warehouse>(entity =>
