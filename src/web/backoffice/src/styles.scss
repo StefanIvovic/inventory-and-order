@@ -57,3 +57,72 @@ $palettes: (
     );
   }
 }
+
+.filters-card,
+.list-card {
+  margin-block-end: var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-2);
+}
+
+.list-card {
+  overflow: hidden;
+}
+
+.list-card table {
+  width: 100%;
+  background: transparent;
+}
+
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.paging .size {
+  width: 11rem;
+}
+
+.paging .range {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.state p {
+  margin: 0;
+}
+
+.state mat-progress-bar {
+  align-self: stretch;
+}
+
+.danger {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+  --mat-button-text-state-layer-color: var(--mat-sys-error);
+  --mat-button-text-ripple-color: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+
+.mat-mdc-dialog-content .mat-mdc-form-field:first-of-type {
+  margin-block-start: var(--space-2);
+}

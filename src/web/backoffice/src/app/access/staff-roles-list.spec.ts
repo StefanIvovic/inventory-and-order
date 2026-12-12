@@ -6,6 +6,8 @@ import { SessionHarness, setUpSession } from '../session/testing/session-harness
 import { StaffRoleList } from './access-api';
 import { PersonRolesDialog } from './person-roles-dialog';
 import { StaffRolesList } from './staff-roles-list';
+import { iconOf, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 import { inventory, inventoryRoles, member, product, productRoles } from './testing/access-fixtures';
 
 const sections = [
@@ -31,8 +33,8 @@ describe('StaffRolesList', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = () => fixture.detectChanges();
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text || candidate.getAttribute('aria-label') === text);
-    const rows = () => Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).slice(0, 2).map((cell) => cell.textContent?.trim()));
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text || candidate.getAttribute('aria-label') === text);
+    const rows = () => Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).slice(0, 2).map((cell) => textOf(cell)));
     const search = element.querySelector<HTMLInputElement>('input[data-filter="q"]')!;
     const type = (text: string) => {
       search.value = text;
@@ -204,7 +206,7 @@ describe('StaffRolesList', () => {
     staffRequest().flush(page([member('ann@demo.test'), { ...member('bob@demo.test'), actions: { canAssignRoles: false } }], 'c1'));
     view.detect();
 
-    const rolesButtons = Array.from(view.element.querySelectorAll('tr[mat-row]')).map((row) => row.querySelector('button')?.textContent?.trim());
+    const rolesButtons = Array.from(view.element.querySelectorAll('tr[mat-row]')).map((row) => row.querySelector('button') ? textOf(row.querySelector('button')) : undefined);
     expect(rolesButtons).toEqual(['Roles', undefined]);
 
     view.button('Roles')!.click();
@@ -213,5 +215,38 @@ describe('StaffRolesList', () => {
 
     view.button('Roles')!.click();
     expect(params(staffRequest())).toEqual({ size: '25' });
+  });
+
+  describe('layout', () => {
+    it('puts the filters on one card and the list with paging on another, with icons on the actions', () => {
+      const view = render();
+      staffRequest().flush(page([member('ann@demo.test')]));
+      view.detect();
+      const layout = layoutOf(view.element);
+
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('mat-select[data-filter="role"]')).not.toBeNull();
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging')).not.toBeNull();
+      expect(iconOf(view.element.querySelector('button[aria-label="Search email"]'))).toBe('search');
+      expect(iconOf(view.button('Roles'))).toBe('manage_accounts');
+      expect(iconOf(view.button('Previous'))).toBe('chevron_left');
+      expect(iconOf(view.button('Next'))).toBe('chevron_right');
+    });
+
+    it('shows loading, empty and failed states inside the list card', () => {
+      const view = render();
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      staffRequest().flush(page([]));
+      view.detect();
+      expect(layoutOf(view.element).list?.textContent).toContain('Nobody matches.');
+
+      view.enter();
+      staffRequest().flush({}, { status: 500, statusText: 'Error' });
+      view.detect();
+      expect(layoutOf(view.element).list?.textContent).toContain('Staff could not be loaded.');
+      expect(iconOf(view.button('Try again'))).toBe('refresh');
+    });
   });
 });

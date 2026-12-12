@@ -1,9 +1,12 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbService } from '../layout/breadcrumb.service';
+import { PageHeader } from '../layout/page-header';
 import { problemOf } from '../problems';
 import { Role } from '../roles/roles-api';
 import { SessionService } from '../session/session.service';
@@ -20,16 +23,22 @@ interface Tab {
 
 @Component({
   selector: 'app-access-page',
-  imports: [MatTabsModule, MatButtonModule, MatProgressBarModule, StaffRolesList],
+  imports: [MatTabsModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, PageHeader, StaffRolesList],
   template: `
     @if (!allowed) {
       <p>This page isn't available to you.</p>
     } @else {
-      <h1>Access</h1>
+      <app-page-header title="Access" />
       @if (loading()) {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading access" />
+        <mat-card appearance="outlined" class="list-card">
+          <div class="state">
+            <mat-progress-bar mode="indeterminate" aria-label="Loading access" />
+          </div>
+        </mat-card>
       } @else if (shown().length === 0) {
-        <p>You don't have access to assign roles.</p>
+        <mat-card appearance="outlined" class="list-card">
+          <div class="state"><p>You don't have access to assign roles.</p></div>
+        </mat-card>
       } @else {
         <mat-tab-group animationDuration="0ms" [selectedIndex]="selectedIndex()" (selectedIndexChange)="select($event)">
           @for (tab of shown(); track tab.service.url) {
@@ -40,11 +49,19 @@ interface Tab {
                     <app-staff-roles-list [service]="tab.service" [roles]="rolesOf(tab)" [sections]="sections()" [(q)]="query" />
                   }
                   @case ('unavailable') {
-                    <p>{{ tab.service.label }} is unavailable.</p>
-                    <button mat-button type="button" (click)="ask(tab.service)">Try again</button>
+                    <mat-card appearance="outlined" class="list-card tab-card">
+                      <div class="state">
+                        <p>{{ tab.service.label }} is unavailable.</p>
+                        <button matButton="outlined" type="button" (click)="ask(tab.service)"><mat-icon>refresh</mat-icon>Try again</button>
+                      </div>
+                    </mat-card>
                   }
                   @default {
-                    <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Loading ' + tab.service.label" />
+                    <mat-card appearance="outlined" class="list-card tab-card">
+                      <div class="state">
+                        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Loading ' + tab.service.label" />
+                      </div>
+                    </mat-card>
                   }
                 }
               </ng-template>
@@ -55,8 +72,8 @@ interface Tab {
     }
   `,
   styles: `
-    h1 {
-      font: var(--mat-sys-headline-small);
+    .tab-card {
+      margin-block-start: var(--space-4);
     }
   `,
 })

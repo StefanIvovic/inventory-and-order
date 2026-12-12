@@ -12,6 +12,8 @@ import { StaffItem, StaffList, UsersApi } from './users-api';
 import { By } from '@angular/platform-browser';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { UsersPage } from './users-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 const statuses = [
@@ -55,9 +57,9 @@ describe('UsersPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = () => fixture.detectChanges();
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const choose = async (filter: string, option: string) => {
       element.querySelector<HTMLElement>(`mat-select[data-filter="${filter}"] .mat-mdc-select-trigger`)?.click();
@@ -409,6 +411,67 @@ describe('UsersPage', () => {
     expect(view.button('Roles')).toBeUndefined();
   });
 
+  describe('layout', () => {
+    it('has the title row with Add staff user as the filled main action, the filters on one card and the list with paging on another', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      flushStart(list([user('ann@demo.test')], { actions: { canCreate: true } }));
+      view.detect();
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Users');
+      expect(textOf(layout.mainAction)).toBe('Add staff user');
+      expect(iconOf(layout.mainAction)).toBe('person_add');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('app-lookup-select[data-filter="status"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('mat-select[data-filter="role"]')).not.toBeNull();
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging .range')).not.toBeNull();
+      expect(layout.list?.querySelector('[data-filter="size"]')).not.toBeNull();
+    });
+
+    it('gives actions their icons, with Disable in the error color', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      flushStart(list([user('ann@demo.test')]));
+      view.detect();
+
+      expect(iconOf(view.element.querySelector('button[aria-label="Search email"]'))).toBe('search');
+      expect(iconOf(view.button('Previous'))).toBe('chevron_left');
+      expect(iconOf(view.button('Next'))).toBe('chevron_right');
+      expect(iconOf(view.button('Disable'))).toBe('block');
+      expect(view.button('Disable')?.classList.contains('danger')).toBe(true);
+    });
+
+    it('shows the empty message and Clear filters inside the list card', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      flushStart(list([]));
+      view.detect();
+
+      expect(layoutOf(view.element).list?.textContent).toContain('No users match these filters.');
+      expect(layoutOf(view.element).list?.querySelector('button')?.textContent).toContain('Clear filters');
+    });
+
+    it('keeps the title row while loading or failing, with the message inside a card', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+
+      expect(layoutOf(view.element).title).toBe('Users');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      listRequest().flush({}, { status: 500, statusText: 'Error' });
+      harness.http.expectOne(RolesApi.url);
+      harness.http.expectOne((request) => request.url === LookupsApi.valuesUrl('staff-status'));
+      view.detect();
+
+      expect(layoutOf(view.element).title).toBe('Users');
+      expect(layoutOf(view.element).list?.textContent).toContain('Users could not be loaded.');
+      expect(iconOf(view.button('Try again'))).toBe('refresh');
+    });
+  });
+
   describe('disable', () => {
     async function confirmDisable(confirmed: boolean) {
       await loadAs(harness, staffUser);
@@ -425,7 +488,7 @@ describe('UsersPage', () => {
       const { open } = await confirmDisable(false);
 
       expect(open.mock.calls[0]?.[1]).toEqual({
-        data: { title: 'Disable user', text: 'Disable bob@demo.test? They will lose access to the backoffice.', confirm: 'Disable' },
+        data: { title: 'Disable user', text: 'Disable bob@demo.test? They will lose access to the backoffice.', confirm: 'Disable', destructive: true },
       });
       harness.http.expectNone(() => true);
     });
