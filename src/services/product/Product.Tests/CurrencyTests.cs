@@ -29,6 +29,117 @@ public sealed class CurrencyTests(ContainersFixture containers)
                 $"{c.GetProperty("code").GetString()}|{c.GetProperty("name").GetString()}|{c.GetProperty("minorUnits").GetInt32()}|{c.GetProperty("isDefault").GetBoolean()}|{c.GetProperty("actions").GetProperty("canRemove").GetBoolean()}|{c.GetProperty("actions").GetProperty("canSetDefault").GetBoolean()}"));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PagesFollowEachOtherByCodeWithTheSameTotal(int size)
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        await CatalogData.AddCurrencyAsync(app, Tenant, "JPY", "Japanese yen");
+        await CatalogData.AddCurrencyAsync(app, Tenant, "CHF", "Swiss franc");
+        await CatalogData.AddCurrencyAsync(app, Tenant, "GBP", "Pound sterling");
+
+        var codes = new List<string?>();
+        string? after = null;
+        var pages = 0;
+        do
+        {
+            var body = await JsonAsync(await SendAsync(app, HttpMethod.Get, admin, $"/currencies?size={size}&includeTotal=true" + (after is null ? string.Empty : $"&after={after}")));
+            Assert.Equal(5, body.GetProperty("total").GetInt32());
+            Assert.Equal("EUR", body.GetProperty("defaultCurrency").GetProperty("code").GetString());
+            Assert.Equal("Euro", body.GetProperty("defaultCurrency").GetProperty("name").GetString());
+            codes.AddRange(body.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("code").GetString()));
+            after = body.GetProperty("nextCursor").GetString();
+            pages++;
+        }
+        while (after is not null && pages < 10);
+
+        Assert.Equal(["CHF", "EUR", "GBP", "JPY", "USD"], codes);
+        Assert.Equal((int)Math.Ceiling(5.0 / size), pages);
+    }
+
+    [Fact]
+    public async Task TheDefaultPageHas25CurrenciesAndTheTotalIsLeftOutUnlessAsked()
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        for (var i = 0; i < 26; i++)
+        {
+            await CatalogData.AddCurrencyAsync(app, Tenant, $"Q{(char)('A' + (i / 26))}{(char)('A' + (i % 26))}");
+        }
+
+        var body = await JsonAsync(await SendAsync(app, HttpMethod.Get, admin, "/currencies"));
+
+        Assert.Equal(25, body.GetProperty("items").GetArrayLength());
+        Assert.NotNull(body.GetProperty("nextCursor").GetString());
+        Assert.False(body.TryGetProperty("total", out _));
+    }
+
+    [Theory]
+    [InlineData("eu", new[] { "EUR" })]
+    [InlineData(" SW ", new[] { "CHF" })]
+    [InlineData("pound", new[] { "GBP" })]
+    [InlineData("u", new[] { "USD" })]
+    [InlineData("50%", new[] { "XPC" })]
+    [InlineData("5_", new string[0])]
+    [InlineData("%", new string[0])]
+    [InlineData("zz", new string[0])]
+    public async Task QIsAPrefixOfTheCodeOrNameIgnoringCaseAndMatchedLiterally(string q, string[] expected)
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+        await CatalogData.AddCurrencyAsync(app, Tenant, "CHF", "Swiss franc");
+        await CatalogData.AddCurrencyAsync(app, Tenant, "GBP", "Pound sterling");
+        await CatalogData.AddCurrencyAsync(app, Tenant, "XPC", "50% coin");
+
+        var response = await SendAsync(app, HttpMethod.Get, admin, $"/currencies?includeTotal=true&q={Uri.EscapeDataString(q)}");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Cancellation));
+        var body = await JsonAsync(response);
+
+        Assert.Equal(expected, body.GetProperty("items").EnumerateArray().Select(c => c.GetProperty("code").GetString()));
+        Assert.Equal(expected.Length, body.GetProperty("total").GetInt32());
+        Assert.Equal("EUR", body.GetProperty("defaultCurrency").GetProperty("code").GetString());
+    }
+
+    [Theory]
+    [InlineData("?size=0", "size")]
+    [InlineData("?size=101", "size")]
+    public async Task AnInvalidPageRequestIsAValidationError(string query, string field)
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+
+        var response = await SendAsync(app, HttpMethod.Get, admin, "/currencies" + query);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await JsonAsync(response)).GetProperty("errors").TryGetProperty(field, out _));
+    }
+
+    [Fact]
+    public async Task AQLongerThanANameIsAValidationError()
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+
+        var response = await SendAsync(app, HttpMethod.Get, admin, "/currencies?q=" + new string('a', 101));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await JsonAsync(response)).GetProperty("errors").TryGetProperty("q", out _));
+    }
+
+    [Theory]
+    [InlineData("not-a-cursor")]
+    [InlineData("e30")]
+    public async Task AMalformedCursorIsRefused(string after)
+    {
+        await using var app = await MigratedAsync();
+        var admin = await AdminAsync(app);
+
+        await AssertProblemAsync(await SendAsync(app, HttpMethod.Get, admin, $"/currencies?after={after}"), HttpStatusCode.UnprocessableEntity, "invalid-cursor");
+    }
+
     [Fact]
     public async Task AViewerSeesTheListWithoutActions()
     {
