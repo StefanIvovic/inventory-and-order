@@ -24,7 +24,7 @@ public sealed class StorefrontSignInTests
     public async Task SignInLandsInTheShopAndTheUserEndpointIsPerSlug()
     {
         await using var app = await GatewayApp.StartAsync();
-        app.Identity.User = new Fakes.FakeUser("customer-1", "customer", "tenant-acme", "shopper@mail.test");
+        app.Identity.User = new Fakes.FakeUser("customer-1", "customer", "tenant-acme", "shopper@mail.test", "Acme Shop");
         using var browser = await app.SignedInStorefrontAsync("acme");
 
         Assert.Equal(["__Host-Http-bff-storefront"], browser.CookieNames());
@@ -33,6 +33,7 @@ public sealed class StorefrontSignInTests
         using var json = JsonDocument.Parse(acme.Body);
         Assert.Equal("acme", json.RootElement.GetProperty("slug").GetString());
         Assert.Equal("customer", json.RootElement.GetProperty("userType").GetString());
+        Assert.Equal("Acme Shop", json.RootElement.GetProperty("tenantName").GetString());
         Assert.StartsWith("/bff/shop/acme/logout?sid=", json.RootElement.GetProperty("logoutUrl").GetString(), StringComparison.Ordinal);
 
         var globex = await browser.GetAsync("/bff/shop/globex/user");

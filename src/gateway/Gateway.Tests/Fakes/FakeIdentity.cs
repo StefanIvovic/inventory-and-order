@@ -17,7 +17,7 @@ public enum RefreshMode
     Fail,
 }
 
-public sealed record FakeUser(string Subject, string UserType, string? TenantId, string? Email);
+public sealed record FakeUser(string Subject, string UserType, string? TenantId, string? Email, string? TenantName = null);
 
 public sealed class FakeIdentity(Uri issuer, IReadOnlyDictionary<string, (string Secret, string RedirectUri, string PostLogoutUri)> clients) : FakeServer
 {
@@ -27,7 +27,7 @@ public sealed class FakeIdentity(Uri issuer, IReadOnlyDictionary<string, (string
     private readonly ConcurrentDictionary<string, string> idTokens = new(StringComparer.Ordinal);
     private int refreshCount;
 
-    public FakeUser User { get; set; } = new("user-1", "staff", "tenant-1", "staff@acme.test");
+    public FakeUser User { get; set; } = new("user-1", "staff", "tenant-1", "staff@acme.test", "Acme Ltd");
 
     public bool DenySignIn { get; set; }
 
@@ -179,6 +179,11 @@ public sealed class FakeIdentity(Uri issuer, IReadOnlyDictionary<string, (string
         if (user.TenantId is not null)
         {
             claims["tenant_id"] = user.TenantId;
+        }
+
+        if (user.TenantName is not null)
+        {
+            claims["tenant_name"] = user.TenantName;
         }
 
         if (user.Email is not null)

@@ -55,6 +55,7 @@ public sealed class SignInTests
         Assert.Equal("user-1", json.RootElement.GetProperty("userId").GetString());
         Assert.Equal("staff", json.RootElement.GetProperty("userType").GetString());
         Assert.Equal("tenant-1", json.RootElement.GetProperty("tenantId").GetString());
+        Assert.Equal("Acme Ltd", json.RootElement.GetProperty("tenantName").GetString());
         Assert.Equal("staff@acme.test", json.RootElement.GetProperty("email").GetString());
         Assert.StartsWith("/bff/backoffice/logout?sid=", json.RootElement.GetProperty("logoutUrl").GetString(), StringComparison.Ordinal);
         Assert.False(json.RootElement.TryGetProperty("slug", out _));
@@ -72,6 +73,7 @@ public sealed class SignInTests
 
         using var json = JsonDocument.Parse(user.Body);
         Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("tenantId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("tenantName").ValueKind);
     }
 
     [Fact]
