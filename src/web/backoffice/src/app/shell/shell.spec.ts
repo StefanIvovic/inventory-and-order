@@ -87,6 +87,12 @@ describe('Shell', () => {
     expect(element.textContent).toContain('u-1');
   });
 
+  it('offers the theme menu in the top bar', async () => {
+    const element = await render();
+
+    expect(element.querySelector('mat-toolbar app-theme-menu button[aria-label="Theme"]')).not.toBeNull();
+  });
+
   it('signs out with the session sign-out address', async () => {
     const element = await render();
 
