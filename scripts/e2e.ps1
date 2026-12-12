@@ -1,7 +1,8 @@
 #!/usr/bin/env pwsh
 [CmdletBinding()]
 param(
-    [string]$Project = 'e2e-test'
+    [string]$Project = 'e2e-test',
+    [switch]$UpdateSnapshots
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,7 +36,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The broker topology does not match deploy/infra/rabbitmq/topology.json.' }
 
     $env:COMPOSE_PROFILES = 'infra,apps,e2e'
-    & docker @compose run --rm playwright
+    $run = @('run', '--rm', 'playwright')
+    if ($UpdateSnapshots) {
+        $run += @('sh', '-c', 'npm ci --no-audit --no-fund && npx playwright test --update-snapshots')
+    }
+    & docker @compose @run
     $exitCode = $LASTEXITCODE
 }
 catch {

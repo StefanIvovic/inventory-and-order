@@ -97,3 +97,19 @@
 ## R11. Bundle size
 
 - The initial bundle is already over its 500 kB budget (656 kB, a known warning). Fonts are separate files, not JavaScript, so they do not count. `MatIconModule`, `MatCardModule` and `MatTooltipModule` add a little; the build warning stays as it is and is not worsened beyond 30 kB, measured in each UI pull request.
+
+## Findings
+
+What building it showed, where it differs from the decisions above:
+
+- **Outlined fields (R2, T009)**: providing `MAT_FORM_FIELD_DEFAULT_OPTIONS` in `app.config.ts` pulled the form field into the first load (+102 kB). It is provided on the lazily loaded route that holds every page instead (`pages.routes.ts`), together with CDK `Dialog` and `MatDialog`, so dialogs opened from a page inherit it. Dialogs opened from the root still close with the root `closeAll`.
+- **Breadcrumbs (T019)**: the trail comes from `navigation.ts` by the first segment of the address, not from `data.breadcrumb` on the routes, so menu, Home cards and breadcrumbs share one list. Access adds its tab through `BreadcrumbService`.
+- **Palette keys (R5)**: the palette map in `styles.scss` needs quoted keys; unquoted, Sass reads `cyan` and `magenta` as colors and emits `aqua` and `fuchsia`.
+- **Theme before the first paint (R6)**: the content security policy has no inline scripts, so the stored choice is applied by `public/theme-boot.js`, loaded in `<head>`.
+- **Bundle (R11)**: the first load went 656 → 662 kB (fonts and icon registry), → 728 kB (theme: palette rules and the tooltip and menu modules; +7.9 kB gzipped), → 732 kB (frame), → 734 kB (pages). The theme step went past the 30 kB per pull request this section set; the budget warning stays.
+- **Dialogs and the sign-in and unavailable screens (T028–T031, T034–T037)**: they were already Material dialogs and cards and get outlined fields from the route, so they kept their templates. Changed: the confirmation dialog (error color for destructive actions) and the receive dialog's search icon. The shared lookup field moved from inline SVG and `×` to Material Symbols.
+- **Destructive actions**: Disable, Archive, Deactivate and Remove are text buttons in the error color, and their confirmations are filled buttons in the error color.
+- **Visual check tolerance (R10)**: none. Switching the fields to `fill` changed 2,228 of 1,024,000 pixels (0.2 %), which `maxDiffPixelRatio: 0.01` would have let through. Both sides are rendered in the same container, so the comparison is exact.
+- **Visual check data (R10)**: each run creates its own tenant named "Look Shop", so the pictures do not depend on what other specs created; the account button, emails, dates and dialog titles are masked, and dialogs are pictured on their own. Tests are independent, so a failing picture does not skip the contrast check.
+- **Guard (T042)**: with fields switched to `fill` and a light gray range text on Users, both pictures failed and the contrast check named the text in every light palette. Reverted, not committed.
+

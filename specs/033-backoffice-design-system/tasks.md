@@ -17,7 +17,7 @@
 
 ## Phase 1 — PR 01 `01-spec` (docs)
 
-- [ ] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/033-backoffice-design-system/`, docs only, and open the pull request
+- [x] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/033-backoffice-design-system/`, docs only, and open the pull request
 
 ---
 
@@ -27,8 +27,8 @@
 
 **Independent test**: a shop's staff member's identity token has `tenant_name`; the access token does not; the platform admin's tokens have none.
 
-- [ ] T002 [US2] Tests first in `Identity.Tests/Flow/IdentityTokenClaimsTests.cs`: a tenant user's identity token has `tenant_name` equal to the tenant's name, after sign-in and after a refresh; the access token has no `tenant_name`; the platform admin's identity token has none; a customer's identity token has it. See them fail
-- [ ] T003 [US2] `Identity.Api/Protocol/PrincipalFactory.cs`: read the user's tenant name and set `tenant_name` (a constant next to `SecurityStampClaim`) for users with a tenant, destination identity token only. T002 green; full Identity suite green
+- [x] T002 [US2] Tests first in `Identity.Tests/Flow/IdentityTokenClaimsTests.cs`: a tenant user's identity token has `tenant_name` equal to the tenant's name, after sign-in and after a refresh; the access token has no `tenant_name`; the platform admin's identity token has none; a customer's identity token has it. See them fail
+- [x] T003 [US2] `Identity.Api/Protocol/PrincipalFactory.cs`: read the user's tenant name and set `tenant_name` (a constant next to `SecurityStampClaim`) for users with a tenant, destination identity token only. T002 green; full Identity suite green
 
 ---
 
@@ -38,8 +38,8 @@
 
 **Independent test**: `GET /bff/backoffice/user` returns `tenantName` for a shop's staff and `null` for the platform admin.
 
-- [ ] T004 [P] [US2] Tests first in `Gateway.Tests/SignInTests.cs` (`SignInSetsOnlyTheSessionCookieAndTheUserEndpointShowsTheUser`, `PlatformAdminHasNoTenant`) and `Gateway.Tests/StorefrontSignInTests.cs`: `tenantName` from the identity token's `tenant_name`, `null` when absent. Extend the fake Identity in `Gateway.Tests/Fakes/` to issue the claim. See them fail
-- [ ] T005 [US2] `Gateway.Api/Bff/BffEndpoints.cs`: `SessionUser.TenantName` from the `tenant_name` claim. T004 green; full gateway suite green
+- [x] T004 [P] [US2] Tests first in `Gateway.Tests/SignInTests.cs` (`SignInSetsOnlyTheSessionCookieAndTheUserEndpointShowsTheUser`, `PlatformAdminHasNoTenant`) and `Gateway.Tests/StorefrontSignInTests.cs`: `tenantName` from the identity token's `tenant_name`, `null` when absent. Extend the fake Identity in `Gateway.Tests/Fakes/` to issue the claim. See them fail
+- [x] T005 [US2] `Gateway.Api/Bff/BffEndpoints.cs`: `SessionUser.TenantName` from the `tenant_name` claim. T004 green; full gateway suite green
 
 ---
 
@@ -49,11 +49,11 @@
 
 **Independent test**: every field, dropdown and search box is outlined; text is in Roboto; `<mat-icon>add</mat-icon>` shows the icon; the page makes no requests to outside hosts.
 
-- [ ] T006 [US1] Tests first: `src/app/app.config.spec.ts` (new): the form field default is `outline` with dynamic subscript, and the icon registry's default font set class is `material-symbols-outlined`. See them fail
-- [ ] T007 [US1] `package.json` and `package-lock.json` (installed in the Node image): `@fontsource/roboto` 5.3.1 and `@material-symbols/font-400` 0.51.0, exact versions
-- [ ] T008 [US1] `src/styles.scss`: import Roboto 400/500/700 (latin, latin-ext) and Material Symbols Outlined; theme `plain-family` and `brand-family` `Roboto, sans-serif`; spacing variables `--space-1`…`--space-6`; content width and page margins
-- [ ] T009 [US1] `src/app/app.config.ts`: `MAT_FORM_FIELD_DEFAULT_OPTIONS` and an initializer setting the icon font set class. T006 green
-- [ ] T010 [US1] Remove any `appearance=` from templates under `src/app/`; check with the dev build that the font files are emitted with the app and that `security-headers.conf` needs no change
+- [x] T006 [US1] Tests first: `src/app/app.config.spec.ts` (new): the form field default is `outline` with dynamic subscript, and the icon registry's default font set class is `material-symbols-outlined`. See them fail
+- [x] T007 [US1] `package.json` and `package-lock.json` (installed in the Node image): `@fontsource/roboto` 5.3.1 and `@material-symbols/font-400` 0.51.0, exact versions
+- [x] T008 [US1] `src/styles.scss`: import Roboto 400/500/700 (latin, latin-ext) and Material Symbols Outlined; theme `plain-family` and `brand-family` `Roboto, sans-serif`; spacing variables `--space-1`…`--space-6`; content width and page margins
+- [x] T009 [US1] `src/app/app.config.ts`: `MAT_FORM_FIELD_DEFAULT_OPTIONS` and an initializer setting the icon font set class. T006 green
+- [x] T010 [US1] Remove any `appearance=` from templates under `src/app/`; check with the dev build that the font files are emitted with the app and that `security-headers.conf` needs no change
 
 ---
 
@@ -63,12 +63,12 @@
 
 **Independent test**: pick Dark and Green, reload: still dark and green; with storage blocked the defaults apply without an error.
 
-- [ ] T011 [P] [US4] Tests first: `src/app/theme/theme.service.spec.ts`: defaults per data-model.md `Theme choice.mode` and `Theme choice.palette`; unknown or unreadable stored values fall back; a choice is written to `backoffice.theme` and applied to `<html>` (`color-scheme`, `data-palette`); storage that throws is ignored. `src/app/theme/theme-menu.spec.ts`: the menu lists the three modes and the eight palettes with names and swatches, marks the current ones, and calls the service. See them fail
-- [ ] T012 [US4] `src/app/theme/palettes.ts`: the eight codes and names of data-model.md `Theme choice.palette`, azure first
-- [ ] T013 [US4] `src/app/theme/theme.service.ts` per contracts/session-and-theme.md "Backoffice: theme storage"
-- [ ] T014 [US4] `src/styles.scss`: `theme-type: color-scheme`; one `html[data-palette="<code>"]` rule per palette with only the color part of the theme; remove the fixed `color-scheme: light`
-- [ ] T015 [US4] `public/theme-boot.js` and a `<script src="theme-boot.js">` in `src/index.html` `<head>`: apply the stored choice before the app starts, never throw
-- [ ] T016 [US4] `src/app/theme/theme-menu.ts` and its place in `src/app/shell/shell.ts`'s top bar (a `palette` icon button with a tooltip); sign-in and "unavailable" screens follow the theme through `<html>`. T011 green
+- [x] T011 [P] [US4] Tests first: `src/app/theme/theme.service.spec.ts`: defaults per data-model.md `Theme choice.mode` and `Theme choice.palette`; unknown or unreadable stored values fall back; a choice is written to `backoffice.theme` and applied to `<html>` (`color-scheme`, `data-palette`); storage that throws is ignored. `src/app/theme/theme-menu.spec.ts`: the menu lists the three modes and the eight palettes with names and swatches, marks the current ones, and calls the service. See them fail
+- [x] T012 [US4] `src/app/theme/palettes.ts`: the eight codes and names of data-model.md `Theme choice.palette`, azure first
+- [x] T013 [US4] `src/app/theme/theme.service.ts` per contracts/session-and-theme.md "Backoffice: theme storage"
+- [x] T014 [US4] `src/styles.scss`: `theme-type: color-scheme`; one `html[data-palette="<code>"]` rule per palette with only the color part of the theme; remove the fixed `color-scheme: light`
+- [x] T015 [US4] `public/theme-boot.js` and a `<script src="theme-boot.js">` in `src/index.html` `<head>`: apply the stored choice before the app starts, never throw
+- [x] T016 [US4] `src/app/theme/theme-menu.ts` and its place in `src/app/shell/shell.ts`'s top bar (a `palette` icon button with a tooltip); sign-in and "unavailable" screens follow the theme through `<html>`. T011 green
 
 ---
 
@@ -78,16 +78,16 @@
 
 **Independent test**: as the demo admin every page shows "Backoffice – Demo Shop", breadcrumbs ending in the page, and the footer; Access › Inventory survives a reload.
 
-- [ ] T017 [P] [US2] Tests first: `src/app/shell/shell.spec.ts`: top bar text for the three cases of contracts/session-and-theme.md "Backoffice: top bar text", a long name has the full name as `title`, every menu entry has its icon, handset shows a `menu` icon button. `src/app/layout/breadcrumbs.spec.ts`: Home only on Home and unknown addresses; Home › page; Home › Access › tab; links on all crumbs but the last; `nav` with `aria-label="Breadcrumb"` and `aria-current="page"`. `src/app/layout/page-header.spec.ts`: title as `h1` and projected actions at the end. `src/app/layout/app-footer.spec.ts`: "Backoffice", the version from `package.json`, "© {year} Inventory and Order". `src/app/home/home.spec.ts`: a card per visible entry with icon, name, description and link, following the menu's rules. `src/app/access/access-page.spec.ts`: `?service=` selects the tab, switching writes it, an unknown value selects the first tab, the tab label reaches the breadcrumbs. See them fail
-- [ ] T018 [US2] `src/app/session/session.service.ts`: `SessionUser.tenantName: string | null`; update `src/app/session/testing/` fixtures
-- [ ] T019 [US2] `src/app/navigation.ts`: one definition per entry per data-model.md "Navigation entry", used by `shell/shell.ts` and `home/home.ts`; `app.routes.ts` gets `data.breadcrumb`
-- [ ] T020 [US2] `src/app/layout/breadcrumb.service.ts` and `src/app/layout/breadcrumbs.ts`
-- [ ] T021 [US2] `src/app/layout/page-header.ts` (not yet used by pages, except Home)
-- [ ] T022 [US2] `src/app/layout/app-footer.ts`; `package.json` version `0.33.0`; `tsconfig` allows the JSON import
-- [ ] T023 [US2] `src/app/shell/shell.ts`: title "Backoffice – {shop}", breadcrumbs under the top bar, footer under the content, icons in the menu, `menu` icon button at handset width
-- [ ] T024 [US2] `src/app/access/access-page.ts`: tab in `?service=`, label to `BreadcrumbService`
-- [ ] T025 [US2] `src/app/home/home.ts`: page header and area cards. T017 green
-- [ ] T026 [US2] Update e2e specs that read the toolbar title, the menu or Home's text (`tests/e2e/specs/backoffice-*.spec.ts`, `access.spec.ts`)
+- [x] T017 [P] [US2] Tests first: `src/app/shell/shell.spec.ts`: top bar text for the three cases of contracts/session-and-theme.md "Backoffice: top bar text", a long name has the full name as `title`, every menu entry has its icon, handset shows a `menu` icon button. `src/app/layout/breadcrumbs.spec.ts`: Home only on Home and unknown addresses; Home › page; Home › Access › tab; links on all crumbs but the last; `nav` with `aria-label="Breadcrumb"` and `aria-current="page"`. `src/app/layout/page-header.spec.ts`: title as `h1` and projected actions at the end. `src/app/layout/app-footer.spec.ts`: "Backoffice", the version from `package.json`, "© {year} Inventory and Order". `src/app/home/home.spec.ts`: a card per visible entry with icon, name, description and link, following the menu's rules. `src/app/access/access-page.spec.ts`: `?service=` selects the tab, switching writes it, an unknown value selects the first tab, the tab label reaches the breadcrumbs. See them fail
+- [x] T018 [US2] `src/app/session/session.service.ts`: `SessionUser.tenantName: string | null`; update `src/app/session/testing/` fixtures
+- [x] T019 [US2] `src/app/navigation.ts`: one definition per entry per data-model.md "Navigation entry", used by `shell/shell.ts` and `home/home.ts`; `app.routes.ts` gets `data.breadcrumb`
+- [x] T020 [US2] `src/app/layout/breadcrumb.service.ts` and `src/app/layout/breadcrumbs.ts`
+- [x] T021 [US2] `src/app/layout/page-header.ts` (not yet used by pages, except Home)
+- [x] T022 [US2] `src/app/layout/app-footer.ts`; `package.json` version `0.33.0`; `tsconfig` allows the JSON import
+- [x] T023 [US2] `src/app/shell/shell.ts`: title "Backoffice – {shop}", breadcrumbs under the top bar, footer under the content, icons in the menu, `menu` icon button at handset width
+- [x] T024 [US2] `src/app/access/access-page.ts`: tab in `?service=`, label to `BreadcrumbService`
+- [x] T025 [US2] `src/app/home/home.ts`: page header and area cards. T017 green
+- [x] T026 [US2] Update e2e specs that read the toolbar title, the menu or Home's text (`tests/e2e/specs/backoffice-*.spec.ts`, `access.spec.ts`)
 
 ---
 
@@ -97,12 +97,12 @@
 
 **Independent test**: each of these pages has its filters on one card and its list on another, the main action filled in the title row, icons on actions; every dialog's fields are outlined and its main button filled.
 
-- [ ] T027 [P] [US3] Tests first, in each page's spec (`users/users-page.spec.ts`, `access/access-page.spec.ts`, `access/staff-roles-list.spec.ts`, `tenants/tenants-page.spec.ts`): the page header holds the main action; filters and list are in separate `mat-card`s; empty, error and loading messages are inside the list card; action buttons carry their icons from research.md R9 and icon-only buttons have an `aria-label` and tooltip. See them fail
-- [ ] T028 [US3] `src/app/users/users-page.ts` and `users/add-staff-dialog.ts`
-- [ ] T029 [US3] `src/app/access/access-page.ts`, `access/staff-roles-list.ts`, `access/person-roles-dialog.ts`
-- [ ] T030 [US3] `src/app/tenants/tenants-page.ts` and `tenants/create-tenant-dialog.ts`
-- [ ] T031 [US1] `src/app/confirm-dialog.ts` (destructive action in the error color), `sign-in/sign-in.ts`, `unavailable/unavailable.ts`. T027 green
-- [ ] T032 [US3] Update e2e selectors these pages changed, without changing what the specs check
+- [x] T027 [P] [US3] Tests first, in each page's spec (`users/users-page.spec.ts`, `access/access-page.spec.ts`, `access/staff-roles-list.spec.ts`, `tenants/tenants-page.spec.ts`): the page header holds the main action; filters and list are in separate `mat-card`s; empty, error and loading messages are inside the list card; action buttons carry their icons from research.md R9 and icon-only buttons have an `aria-label` and tooltip. See them fail
+- [x] T028 [US3] `src/app/users/users-page.ts` and `users/add-staff-dialog.ts`
+- [x] T029 [US3] `src/app/access/access-page.ts`, `access/staff-roles-list.ts`, `access/person-roles-dialog.ts`
+- [x] T030 [US3] `src/app/tenants/tenants-page.ts` and `tenants/create-tenant-dialog.ts`
+- [x] T031 [US1] `src/app/confirm-dialog.ts` (destructive action in the error color), `sign-in/sign-in.ts`, `unavailable/unavailable.ts`. T027 green
+- [x] T032 [US3] Update e2e selectors these pages changed, without changing what the specs check
 
 ---
 
@@ -112,12 +112,12 @@
 
 **Independent test**: as phase 7, for these pages and their dialogs.
 
-- [ ] T033 [P] [US3] Tests first in `products/products-page.spec.ts`, `warehouses/warehouses-page.spec.ts`, `stock/stock-page.spec.ts`, `currencies/currencies-page.spec.ts`, as T027. See them fail
-- [ ] T034 [US3] `src/app/products/products-page.ts` and `products/product-dialog.ts`
-- [ ] T035 [US3] `src/app/warehouses/warehouses-page.ts` and `warehouses/warehouse-dialog.ts`
-- [ ] T036 [US3] `src/app/stock/stock-page.ts`, `stock/receive-dialog.ts`, `stock/adjust-dialog.ts`, `stock/stock-history.ts`
-- [ ] T037 [US3] `src/app/currencies/currencies-page.ts` and `currencies/add-currency-dialog.ts`. T033 green
-- [ ] T038 [US3] Update e2e selectors these pages changed, without changing what the specs check
+- [x] T033 [P] [US3] Tests first in `products/products-page.spec.ts`, `warehouses/warehouses-page.spec.ts`, `stock/stock-page.spec.ts`, `currencies/currencies-page.spec.ts`, as T027. See them fail
+- [x] T034 [US3] `src/app/products/products-page.ts` and `products/product-dialog.ts`
+- [x] T035 [US3] `src/app/warehouses/warehouses-page.ts` and `warehouses/warehouse-dialog.ts`
+- [x] T036 [US3] `src/app/stock/stock-page.ts`, `stock/receive-dialog.ts`, `stock/adjust-dialog.ts`, `stock/stock-history.ts`
+- [x] T037 [US3] `src/app/currencies/currencies-page.ts` and `currencies/add-currency-dialog.ts`. T033 green
+- [x] T038 [US3] Update e2e selectors these pages changed, without changing what the specs check
 
 ---
 
@@ -127,11 +127,11 @@
 
 **Independent test**: switching one field back to `fill` makes the check fail and name the page.
 
-- [ ] T039 [US5] `tests/e2e/package.json` and lock file: `@axe-core/playwright` 4.14.1, exact
-- [ ] T040 [US5] `scripts/e2e.ps1`: `-UpdateSnapshots` passes `--update-snapshots` to the Playwright run; the default run never updates
-- [ ] T041 [US5] `tests/e2e/specs/design-system.spec.ts`: a tenant with fixed names, fixed clock, no animations, masks for generated values; pictures of sign-in, Home, Users, Access with the roles dialog open, Products and Stock in light and dark; `color-contrast` with axe on Home, Users and the Access dialog for every palette in both modes. Take the pictures with `-UpdateSnapshots` and commit them in `tests/e2e/specs/design-system.spec.ts-snapshots/`
-- [ ] T042 [US5] Prove the guard: switch the field default to `fill` locally, run `./scripts/e2e.ps1`, see the check fail, revert (not committed)
-- [ ] T043 Docs commit: README "Tests" mentions `-UpdateSnapshots`; README's backoffice line mentions the theme menu; `research.md` gets a "Findings" section; mark T001–T043 done
+- [x] T039 [US5] `tests/e2e/package.json` and lock file: `@axe-core/playwright` 4.14.1, exact
+- [x] T040 [US5] `scripts/e2e.ps1`: `-UpdateSnapshots` passes `--update-snapshots` to the Playwright run; the default run never updates
+- [x] T041 [US5] `tests/e2e/specs/design-system.spec.ts`: a tenant with fixed names, fixed clock, no animations, masks for generated values; pictures of sign-in, Home, Users, Access with the roles dialog open, Products and Stock in light and dark; `color-contrast` with axe on Home, Users and the Access dialog for every palette in both modes. Take the pictures with `-UpdateSnapshots` and commit them in `tests/e2e/specs/design-system.spec.ts-snapshots/`
+- [x] T042 [US5] Prove the guard: switch the field default to `fill` locally, run `./scripts/e2e.ps1`, see the check fail, revert (not committed)
+- [x] T043 Docs commit: README "Tests" mentions `-UpdateSnapshots`; README's backoffice line mentions the theme menu; `research.md` gets a "Findings" section; mark T001–T043 done
 
 ---
 
