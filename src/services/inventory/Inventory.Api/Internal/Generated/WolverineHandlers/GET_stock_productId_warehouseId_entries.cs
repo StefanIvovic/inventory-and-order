@@ -50,6 +50,9 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
+            var q = httpContext.Request.Query["q"];
+            var kind = httpContext.Request.Query["kind"];
+            var reason = httpContext.Request.Query["reason"];
             string size_rawValue = httpContext.Request.Query["size"];
             int size = 25;
 
@@ -59,9 +62,17 @@ namespace Internal.Generated.WolverineHandlers
             }
 
             var after = httpContext.Request.Query["after"];
+            string includeTotal_rawValue = httpContext.Request.Query["includeTotal"];
+            bool includeTotal = false;
+
+            if (bool.TryParse(includeTotal_rawValue, out var includeTotal_parsed))
+            {
+                includeTotal = includeTotal_parsed;
+            }
+
             
             // The actual HTTP request handler execution
-            var stockEntryList_response = await Inventory.Api.Features.Stock.ListStockEntries.ListStockEntriesEndpoint.List(productId, warehouseId, messageContext, httpContext.RequestAborted, size, after).ConfigureAwait(false);
+            var stockEntryList_response = await Inventory.Api.Features.Stock.ListStockEntries.ListStockEntriesEndpoint.List(productId, warehouseId, messageContext, httpContext.RequestAborted, q, kind, reason, size, after, includeTotal).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, stockEntryList_response, 404);

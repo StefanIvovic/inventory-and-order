@@ -26,6 +26,8 @@ public sealed class ListStaffHandler(IRequestContext context, InventoryDbContext
             staff = staff.Where(u => Db.RoleAssignments.Any(a => a.TenantId == u.TenantId && a.UserId == u.UserId && a.Role == role));
         }
 
+        var total = query.IncludeTotal ? await TotalAsync(staff, query.Q, cancellationToken) : (int?)null;
+
         var take = query.Size + 1;
         var rows = new List<StaffRow>();
         if (after?.Email is not null || after is null)
@@ -64,7 +66,19 @@ public sealed class ListStaffHandler(IRequestContext context, InventoryDbContext
         var page = hasMore ? rows[..query.Size] : rows;
         var items = page.Select(r => new StaffMember(r.Id, r.Email, r.Roles, new StaffRoleActions(true))).ToList();
         var next = hasMore ? new StaffCursor(page[^1].NormalizedEmail, page[^1].Id).Encode() : null;
-        return new StaffList(items, next);
+        return new StaffList(items, next, total);
+    }
+
+    [SuppressMessage("Globalization", "CA1310", Justification = "Translated to a SQL prefix match.")]
+    private static Task<int> TotalAsync(IQueryable<LocalUser> staff, string? q, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            return staff.CountAsync(cancellationToken);
+        }
+
+        var prefix = LocalUser.Normalize(q);
+        return staff.CountAsync(u => u.NormalizedEmail != null && u.NormalizedEmail.StartsWith(prefix), cancellationToken);
     }
 
     private IQueryable<StaffRow> Rows(IQueryable<LocalUser> users, int take) =>

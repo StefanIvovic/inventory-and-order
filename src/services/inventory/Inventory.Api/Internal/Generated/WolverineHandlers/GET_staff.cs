@@ -37,9 +37,17 @@ namespace Internal.Generated.WolverineHandlers
             }
 
             var after = httpContext.Request.Query["after"];
+            string includeTotal_rawValue = httpContext.Request.Query["includeTotal"];
+            bool includeTotal = false;
+
+            if (bool.TryParse(includeTotal_rawValue, out var includeTotal_parsed))
+            {
+                includeTotal = includeTotal_parsed;
+            }
+
             
             // The actual HTTP request handler execution
-            var staffList_response = await Inventory.Api.Features.Roles.ListStaff.ListStaffEndpoint.List(messageContext, httpContext.RequestAborted, q, role, size, after).ConfigureAwait(false);
+            var staffList_response = await Inventory.Api.Features.Roles.ListStaff.ListStaffEndpoint.List(messageContext, httpContext.RequestAborted, q, role, size, after, includeTotal).ConfigureAwait(false);
 
             // Writing the response body to JSON because this was the first 'return variable' in the method signature
             await WriteJsonAsync(httpContext, staffList_response, 404);
