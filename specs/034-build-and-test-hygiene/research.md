@@ -38,3 +38,14 @@ Measured on 2026-12-12 at master `d74a5d2`, production build in the pinned Node 
 ## R5. Delivery
 
 - **Decision**: four pull requests: 01 spec, 02 backoffice first download and limit, 03 test command with the README, 04 tasks done and findings.
+
+## Findings
+
+What building it showed, where it differs from the decisions above:
+
+- **First download (R2, R3)**: 497.06 kB raw, 115.22 kB compressed, as in Experiment 2. No form, list, menu, dialog, overlay, sidenav or tooltip code is left in it. Limit: warning 530 kB, error 600 kB. A build with the warning set to 490 kB warns; the committed build is quiet. The e2e run passed with the existing screenshots.
+- **Defer test (T002)**: Angular remembers per component that a deferred block's code has loaded, so after one test in the run has loaded the shell, the next renders it at once, and a placeholder test passes or fails by test order. The test instead checks that the frame sits in exactly one deferred block and that the block completes into the frame. Two existing tests wait for the deferred block before answering the shell's request.
+- **Test output (R4)**: the first draft lost the suites' output, because inside a PowerShell function a command's output becomes the function's return value; `PASS` then depended only on the exit code. Output now goes to the console (`Out-Host`).
+- **How tests reach their containers (R4)**: on Docker Desktop only `host.docker.internal` works. The host network (published ports are not on the container's `localhost` unless Desktop's host networking is enabled), no override (Testcontainers uses `localhost`) and the bridge gateway `172.17.0.1` all failed to start the Ryuk reaper. Through `host.docker.internal`, one Identity run had one Postgres connection timeout (`UserTypeMigrationTests.TenantRuleStillHolds`); the two other Identity runs passed. Treat a lone connection timeout as a flake and run that suite again.
+- **Durations, all six suites in one run**: BuildingBlocks 3:55 (290 tests), RepoChecks 0:20 (47), Identity 6:13 (270), Product 4:24 (228), Inventory 6:13 (314), Gateway 0:34 (115); 1,264 tests in about 21.5 minutes. The dev stack's containers and `git status` were the same before and after.
+- **Interrupt**: killing the Docker client mid-run reported `FAIL`, removed the runner container and left no test containers. Ctrl+C reaches the same `finally` block but was not pressed during the check.
