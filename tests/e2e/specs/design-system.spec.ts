@@ -75,7 +75,12 @@ function varying(page: Page): Locator[] {
   ];
 }
 
+async function pinTimes(page: Page): Promise<void> {
+  await page.locator('td.mat-column-createdAt').evaluateAll((cells) => cells.forEach((cell) => (cell.textContent = 'Jun 15, 2026, 10:00:00 AM')));
+}
+
 async function looksLike(page: Page, name: string): Promise<void> {
+  await pinTimes(page);
   await expect(page).toHaveScreenshot(name, { mask: varying(page), animations: 'disabled', caret: 'hide' });
 }
 
