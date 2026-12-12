@@ -102,7 +102,7 @@ Only the owner writes its data. A service that needs another service's data keep
 | Stock movements | Inventory | none |
 | Warehouses | Inventory | none |
 
-Built so far: Identity. The gateway, the two SPAs, and the Product, Inventory, Order and Payment services come next.
+Built so far: Identity, the gateway, the backoffice and storefront SPAs, and the Product and Inventory services. The Order and Payment services come next.
 
 ## Run it locally
 
