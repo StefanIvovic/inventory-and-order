@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using BuildingBlocks.Core.Errors;
 using BuildingBlocks.Core.Handlers;
 using BuildingBlocks.Validation;
@@ -11,6 +12,7 @@ namespace Inventory.Api.Features.Stock.ListStockEntries;
 public sealed class ListStockEntriesHandler(IRequestContext context, InventoryDbContext db, ICommandValidation<ListStockEntries> validation)
     : CommandHandler<InventoryDbContext>(context, db)
 {
+    [SuppressMessage("Globalization", "CA1310", Justification = "Translated to a SQL prefix match.")]
     public async Task<StockEntryList> Handle(ListStockEntries query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -24,6 +26,26 @@ public sealed class ListStockEntriesHandler(IRequestContext context, InventoryDb
         }
 
         var entries = Db.StockEntries.AsNoTracking().Where(e => e.ProductId == query.ProductId && e.WarehouseId == query.WarehouseId);
+        if (query.Kind is { } kind)
+        {
+            var kindId = StockEntryKinds.Type.Values.Single(v => v.Code == kind).Id;
+            entries = entries.Where(e => e.KindId == kindId);
+        }
+
+        if (query.Reason is { } reason)
+        {
+            var reasonId = AdjustmentReasons.Find(reason)!.Id;
+            entries = entries.Where(e => e.ReasonId == reasonId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Q))
+        {
+            var prefix = LocalUser.Normalize(query.Q);
+            entries = entries.Where(e => Db.LocalUsers.Any(u => u.TenantId == e.TenantId && u.UserId == e.UserId && u.NormalizedEmail!.StartsWith(prefix)));
+        }
+
+        var total = query.IncludeTotal ? await entries.CountAsync(cancellationToken) : (int?)null;
+
         if (after is not null)
         {
             var sequence = after.Sequence;
@@ -50,7 +72,7 @@ public sealed class ListStockEntriesHandler(IRequestContext context, InventoryDb
             r.OnHandAfter,
             r.Email)).ToList();
         var next = hasMore ? new StockEntryCursor(page[^1].Sequence).Encode() : null;
-        return new StockEntryList(items, next);
+        return new StockEntryList(items, next, total);
     }
 
     private static string CodeOf(BuildingBlocks.Lookups.LookupTypeDefinition type, Guid id) => type.Values.Single(v => v.Id == id).Code;

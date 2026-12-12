@@ -57,6 +57,71 @@ public sealed class StockHistoryTests(ContainersFixture containers)
         Assert.Equal(JsonValueKind.Null, third.GetProperty("nextCursor").ValueKind);
     }
 
+    [Theory]
+    [InlineData("", "5,-1,-2,3,1")]
+    [InlineData("?q=op", "5,-2,1")]
+    [InlineData("?q=%20OP%20", "5,-2,1")]
+    [InlineData("?q=o_", "")]
+    [InlineData("?kind=received", "5,3,1")]
+    [InlineData("?kind=adjusted", "-1,-2")]
+    [InlineData("?reason=damaged", "-2")]
+    [InlineData("?kind=adjusted&reason=lost", "-1")]
+    [InlineData("?q=lead&kind=received", "3")]
+    [InlineData("?kind=received&reason=lost", "")]
+    public async Task SearchKindAndReasonFilterAndTheTotalCountsThem(string query, string expected)
+    {
+        await using var app = await MigratedAsync();
+        var operatorId = await StaffAsync(app, InventoryRoles.Operator);
+        var leadId = await StaffAsync(app, InventoryRoles.Operator);
+        var strangerId = await StaffAsync(app, InventoryRoles.Operator);
+        await app.InvokeAsync(Tenant, new UserRegistered(operatorId, Tenant, "staff", "op@acme.test"));
+        await app.InvokeAsync(Tenant, new UserRegistered(leadId, Tenant, "staff", "lead@acme.test"));
+        var product = await ProductAsync(app);
+        var warehouse = await WarehouseAsync(app, "Main-1");
+        await ReceivedAsync(app, operatorId, product, warehouse, 1);
+        await ReceivedAsync(app, leadId, product, warehouse, 3);
+        await AdjustAsync(app, operatorId, new { productId = product, warehouseId = warehouse, quantity = -2, reason = "damaged" }, Guid.NewGuid().ToString());
+        await AdjustAsync(app, strangerId, new { productId = product, warehouseId = warehouse, quantity = -1, reason = "lost" }, Guid.NewGuid().ToString());
+        await ReceivedAsync(app, operatorId, product, warehouse, 5);
+        var separator = query.Length == 0 ? "?" : "&";
+
+        var first = await PageAsync(await SendAsync(app, HttpMethod.Get, operatorId, $"/stock/{product}/{warehouse}/entries{query}{separator}size=2&includeTotal=true"));
+        var quantities = first.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("quantity").GetInt64()).ToList();
+        if (first.GetProperty("nextCursor").GetString() is { } after)
+        {
+            var rest = await PageAsync(await SendAsync(app, HttpMethod.Get, operatorId, $"/stock/{product}/{warehouse}/entries{query}{separator}size=100&includeTotal=true&after={after}"));
+            Assert.Equal(first.GetProperty("total").GetInt32(), rest.GetProperty("total").GetInt32());
+            quantities.AddRange(rest.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("quantity").GetInt64()));
+        }
+
+        Assert.Equal(expected, string.Join(',', quantities));
+        Assert.Equal(quantities.Count, first.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task TheTotalIsLeftOutUnlessAsked()
+    {
+        await using var app = await MigratedAsync();
+        var (viewer, product, warehouse) = await StockedAsync(app);
+
+        Assert.False((await PageAsync(await SendAsync(app, HttpMethod.Get, viewer, $"/stock/{product}/{warehouse}/entries"))).TryGetProperty("total", out _));
+    }
+
+    [Theory]
+    [InlineData("?kind=moved", "kind")]
+    [InlineData("?reason=stolen", "reason")]
+    [InlineData("?reason=received", "reason")]
+    public async Task UnknownKindsAndReasonsAreValidationErrors(string query, string field)
+    {
+        await using var app = await MigratedAsync();
+        var (viewer, product, warehouse) = await StockedAsync(app);
+
+        var response = await SendAsync(app, HttpMethod.Get, viewer, $"/stock/{product}/{warehouse}/entries{query}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await JsonAsync(response)).GetProperty("errors").TryGetProperty(field, out _));
+    }
+
     [Fact]
     public async Task AnUnknownEmailIsNull()
     {

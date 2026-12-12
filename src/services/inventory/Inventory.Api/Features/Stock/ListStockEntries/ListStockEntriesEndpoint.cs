@@ -11,7 +11,11 @@ public static class ListStockEntriesEndpoint
         Guid warehouseId,
         IMessageBus bus,
         CancellationToken cancellationToken,
+        string? q = null,
+        string? kind = null,
+        string? reason = null,
         int size = ListStockEntries.DefaultSize,
-        string? after = null) =>
-        bus.InvokeAsync<StockEntryList>(new ListStockEntries(productId, warehouseId, size, after), cancellationToken);
+        string? after = null,
+        bool includeTotal = false) =>
+        bus.InvokeAsync<StockEntryList>(new ListStockEntries(productId, warehouseId, q, kind, reason, size, after, includeTotal), cancellationToken);
 }
