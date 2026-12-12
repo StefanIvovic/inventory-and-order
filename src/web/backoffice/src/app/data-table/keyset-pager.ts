@@ -1,12 +1,12 @@
 import { Signal, WritableSignal, computed, linkedSignal } from '@angular/core';
 import { DataPage } from './data-source';
 
-export class KeysetPager<TItem> {
+export class KeysetPager<TItem, TPage extends DataPage<TItem> = DataPage<TItem>> {
   readonly index: WritableSignal<number>;
   readonly after: Signal<string | null>;
 
   private readonly cursors: WritableSignal<(string | null)[]>;
-  private readonly cache = new Map<string, DataPage<TItem>>();
+  private readonly cache = new Map<string, TPage>();
   private cachedScope: string | null = null;
 
   constructor(private readonly scope: () => unknown) {
@@ -25,11 +25,11 @@ export class KeysetPager<TItem> {
     this.index.update((index) => Math.max(0, index - 1));
   }
 
-  cached(after: string | null): DataPage<TItem> | undefined {
+  cached(after: string | null): TPage | undefined {
     return this.pages().get(after ?? '');
   }
 
-  store(after: string | null, page: DataPage<TItem>): void {
+  store(after: string | null, page: TPage): void {
     this.pages().set(after ?? '', page);
   }
 
@@ -37,7 +37,7 @@ export class KeysetPager<TItem> {
     this.cache.clear();
   }
 
-  private pages(): Map<string, DataPage<TItem>> {
+  private pages(): Map<string, TPage> {
     const scope = JSON.stringify(this.scope());
     if (scope !== this.cachedScope) {
       this.cache.clear();

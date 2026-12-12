@@ -316,18 +316,42 @@ describe('DataTable', () => {
       expect(rows()).toHaveLength(1);
     });
 
-    it('waits for the preparation and retries it when it failed', async () => {
+    it('loads the preparation together with the first page and shows the page only when both arrived', async () => {
+      const ready = new Subject<boolean>();
+      create((h) => (h.prepare = ready));
+      await settle();
+
+      expect(host.source.calls).toHaveLength(1);
+      await reply(host.source.calls[0], { items: people(1), nextCursor: null, total: 1 });
+      expect(rows()).toHaveLength(0);
+      expect(element.querySelector('mat-progress-bar')).not.toBeNull();
+
+      ready.next(true);
+      ready.complete();
+      await settle();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it('fails when the preparation fails and Try again retries both', async () => {
       let attempts = 0;
       create((h) => (h.prepare = defer(() => (++attempts === 1 ? throwError(() => problem(500, 'boom')) : of(true)))));
       await settle();
+      await fail(host.source.calls[0], problem(500, 'boom'));
 
-      expect(host.source.calls).toHaveLength(0);
       expect(element.textContent).toContain('People could not be loaded.');
 
       await click('Try again');
 
       expect(attempts).toBe(2);
-      expect(host.source.calls).toHaveLength(1);
+      expect(host.source.foreground()).toHaveLength(2);
+      await reply(host.source.foreground()[1], { items: people(1), nextCursor: null, total: 1 });
+      expect(rows()).toHaveLength(1);
+    });
+
+    it('offers the whole page from the source, with its own fields', async () => {
+      await start({ items: people(1), nextCursor: null, total: 1, canCreate: true } as DataPage<Person>);
+
+      expect(host.table().current()).toMatchObject({ canCreate: true });
     });
   });
 

@@ -135,8 +135,8 @@ const invalidCursor = 'invalid-cursor';
     }
   `,
 })
-export class DataTable<TFilters extends object, TItem> {
-  readonly source = input.required<DataSource<TFilters, TItem>>();
+export class DataTable<TFilters extends object, TItem, TPage extends DataPage<TItem> = DataPage<TItem>> {
+  readonly source = input.required<DataSource<TFilters, TItem, TPage>>();
   readonly noun = input.required<string>();
   readonly searchLabel = input<string | null>(null);
   readonly filters = model<TFilters>({} as TFilters);
@@ -158,7 +158,7 @@ export class DataTable<TFilters extends object, TItem> {
 
   private readonly version = signal(0);
   private readonly scope = computed(() => ({ q: this.search(), filters: this.filters(), size: this.size(), version: this.version() }));
-  private readonly pager = new KeysetPager<TItem>(this.scope);
+  private readonly pager = new KeysetPager<TItem, TPage>(this.scope);
 
   protected readonly index = this.pager.index;
   protected readonly searchText = linkedSignal(() => this.search());
@@ -175,7 +175,7 @@ export class DataTable<TFilters extends object, TItem> {
   });
 
   private readonly page = rxResource({
-    params: () => (this.prepared.hasValue() ? this.request() : undefined),
+    params: () => this.request(),
     stream: ({ params }) => {
       const cached = this.pager.cached(params.after);
       if (cached) {
@@ -188,7 +188,7 @@ export class DataTable<TFilters extends object, TItem> {
     },
   });
 
-  private readonly shown = linkedSignal<DataPage<TItem> | undefined, DataPage<TItem> | undefined>({
+  private readonly shown = linkedSignal<TPage | undefined, TPage | undefined>({
     source: () => (this.page.hasValue() ? this.page.value() : undefined),
     computation: (value, previous) => value ?? previous?.value,
   });
@@ -209,7 +209,7 @@ export class DataTable<TFilters extends object, TItem> {
     }
 
     const shown = this.shown();
-    if (!shown) {
+    if (!shown || !this.prepared.hasValue()) {
       return 'loading';
     }
 
@@ -267,10 +267,11 @@ export class DataTable<TFilters extends object, TItem> {
   protected retry(): void {
     if (this.prepared.error()) {
       this.prepared.reload();
-      return;
     }
 
-    this.reload();
+    if (this.page.error()) {
+      this.reload();
+    }
   }
 
   protected type(event: Event): void {

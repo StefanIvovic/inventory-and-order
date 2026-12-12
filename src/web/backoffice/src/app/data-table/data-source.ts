@@ -21,6 +21,6 @@ export interface LoadOptions {
   background: boolean;
 }
 
-export interface DataSource<TFilters, TItem> {
-  load(request: DataRequest<TFilters>, options: LoadOptions): Observable<DataPage<TItem>>;
+export interface DataSource<TFilters, TItem, TPage extends DataPage<TItem> = DataPage<TItem>> {
+  load(request: DataRequest<TFilters>, options: LoadOptions): Observable<TPage>;
 }
