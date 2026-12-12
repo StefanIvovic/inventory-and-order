@@ -47,6 +47,43 @@ describe('Shell', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  function title(element: HTMLElement): HTMLElement {
+    return element.querySelector<HTMLElement>('mat-toolbar .title')!;
+  }
+
+  it('says Backoffice and the shop of a staff member', async () => {
+    const element = await render();
+
+    expect(title(element).textContent?.trim()).toBe('Backoffice – Demo Shop');
+    expect(title(element).getAttribute('title')).toBe('Backoffice – Demo Shop');
+  });
+
+  it('says Backoffice – Platform to the platform admin', async () => {
+    const element = await render({ ...staffUser, userType: 'platform', tenantId: null, tenantName: null });
+
+    expect(title(element).textContent?.trim()).toBe('Backoffice – Platform');
+  });
+
+  it('says Backoffice alone when the session does not name the shop', async () => {
+    const element = await render({ ...staffUser, tenantName: null });
+
+    expect(title(element).textContent?.trim()).toBe('Backoffice');
+  });
+
+  it('frames the page with breadcrumbs and the footer', async () => {
+    const element = await render();
+
+    expect(element.querySelector('app-breadcrumbs nav[aria-label="Breadcrumb"]')).not.toBeNull();
+    expect(element.querySelector('app-footer footer')).not.toBeNull();
+  });
+
+  it('gives every menu entry its icon', async () => {
+    const element = await render();
+
+    const icons = Array.from(element.querySelectorAll('mat-nav-list a mat-icon')).map((icon) => icon.textContent?.trim());
+    expect(icons).toEqual(['home', 'group', 'admin_panel_settings', 'inventory_2', 'warehouse', 'inventory', 'payments']);
+  });
+
   it('shows the email and Staff', async () => {
     const element = await render();
 
@@ -127,7 +164,7 @@ describe('Shell', () => {
   });
 
   function navigationEntries(element: HTMLElement): string[] {
-    return Array.from(element.querySelectorAll('mat-nav-list a')).map((link) => link.textContent?.trim() ?? '');
+    return Array.from(element.querySelectorAll('mat-nav-list a .label')).map((label) => label.textContent?.trim() ?? '');
   }
 
   it('shows Home and Tenants to the platform admin', async () => {
@@ -157,7 +194,7 @@ describe('Shell', () => {
     fixture.detectChanges();
 
     const active = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-nav-list a.active-entry'));
-    expect(active.map((link) => link.textContent?.trim())).toEqual(['Tenants']);
+    expect(active.map((link) => link.querySelector('.label')?.textContent?.trim())).toEqual(['Tenants']);
   });
 
   it('collapses behind a menu button on narrow windows', async () => {
@@ -175,7 +212,7 @@ describe('Shell', () => {
     const sidenav = element.querySelector('mat-sidenav');
     expect(sidenav?.classList.contains('mat-drawer-over')).toBe(true);
     const menu = element.querySelector<HTMLButtonElement>('[aria-label="Menu"]');
-    expect(menu).not.toBeNull();
+    expect(menu?.querySelector('mat-icon')?.textContent?.trim()).toBe('menu');
     expect(sidenav?.classList.contains('mat-drawer-opened')).toBe(false);
 
     menu?.click();
@@ -183,6 +220,10 @@ describe('Shell', () => {
     await fixture.whenStable();
 
     expect(sidenav?.classList.contains('mat-drawer-opened')).toBe(true);
+    const account = element.querySelector<HTMLButtonElement>('[aria-label="User menu"]');
+    expect(account?.querySelector('mat-icon')?.textContent?.trim()).toBe('account_circle');
+    expect(element.querySelector('mat-toolbar')?.textContent).not.toContain('admin@demo.local');
+    expect(element.querySelector('mat-toolbar .role')).toBeNull();
   });
 
   it('has no menu button on wide windows', async () => {

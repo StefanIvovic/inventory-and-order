@@ -68,7 +68,7 @@ test('an administrator adds a staff user, gives a role on Access, and disables t
 
   await signOut(page);
   await signIn(page, clerkEmail, clerkPassword);
-  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
+  await expect(page.locator('mat-nav-list a .label')).toHaveText(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
   await openUsers(page, clerkEmail);
   await expect(page.getByRole('button', { name: 'Add staff user' })).toHaveCount(0);
   await expect(page.locator('tr[mat-row]').getByRole('button')).toHaveCount(0);

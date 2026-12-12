@@ -27,7 +27,9 @@ test('the platform admin creates a tenant whose first admin can then sign in', a
   const adminPassword = 'Tenant#Pass1';
 
   await signIn(page, platformEmail, platformPassword);
+  await expect(page.locator('mat-toolbar .title')).toHaveText('Backoffice – Platform');
   await page.getByRole('link', { name: 'Tenants', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Home.*Tenants/);
   await expect(page).toHaveURL(/\/backoffice\/tenants$/);
 
   await page.getByRole('button', { name: 'Create tenant' }).click();
@@ -51,6 +53,8 @@ test('the platform admin creates a tenant whose first admin can then sign in', a
   await signIn(page, adminEmail, adminPassword);
 
   await expect(page.locator('mat-toolbar')).toContainText('Staff');
-  await expect(page.locator('mat-nav-list a')).toHaveText(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
+  await expect(page.locator('mat-toolbar .title')).toHaveText(`Backoffice – ${slug} Ltd`);
+  await expect(page.locator('footer')).toContainText('Backoffice');
+  await expect(page.locator('mat-nav-list a .label')).toHaveText(['Home', 'Users', 'Access', 'Products', 'Warehouses', 'Stock', 'Currencies']);
   await expect(page.getByRole('link', { name: 'Tenants', exact: true })).toHaveCount(0);
 });

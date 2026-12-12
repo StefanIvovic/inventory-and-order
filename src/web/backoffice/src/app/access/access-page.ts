@@ -1,7 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BreadcrumbService } from '../layout/breadcrumb.service';
 import { problemOf } from '../problems';
 import { Role } from '../roles/roles-api';
 import { SessionService } from '../session/session.service';
@@ -29,7 +31,7 @@ interface Tab {
       } @else if (shown().length === 0) {
         <p>You don't have access to assign roles.</p>
       } @else {
-        <mat-tab-group animationDuration="0ms">
+        <mat-tab-group animationDuration="0ms" [selectedIndex]="selectedIndex()" (selectedIndexChange)="select($event)">
           @for (tab of shown(); track tab.service.url) {
             <mat-tab [label]="tab.service.label">
               <ng-template matTabContent>
@@ -73,8 +75,20 @@ export class AccessPage {
   );
 
   private readonly retrying = new Set<string>();
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly breadcrumbs = inject(BreadcrumbService);
+  private readonly requested = signal(this.route.snapshot.queryParamMap.get('service'));
+
+  protected readonly selectedIndex = computed(() => {
+    const index = this.shown().findIndex((tab) => this.codeOf(tab.service) === this.requested());
+    return index < 0 ? 0 : index;
+  });
+
+  private readonly reportTab = computed(() => this.shown()[this.selectedIndex()]?.service.label ?? null);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.breadcrumbs.tab.set(null));
     const state = this.session.state();
     this.allowed = state.kind === 'signed-in' && state.user.userType !== 'platform';
     if (!this.allowed) {
@@ -86,6 +100,17 @@ export class AccessPage {
     for (const service of services) {
       this.ask(service);
     }
+  }
+
+  protected select(index: number): void {
+    const service = this.shown()[index]?.service;
+    if (!service) {
+      return;
+    }
+
+    this.requested.set(this.codeOf(service));
+    this.breadcrumbs.tab.set(service.label);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { service: this.codeOf(service) }, replaceUrl: true });
   }
 
   protected rolesOf(tab: Tab): Role[] {
@@ -104,11 +129,16 @@ export class AccessPage {
     });
   }
 
+  private codeOf(service: AccessService): string {
+    return service.label.toLowerCase();
+  }
+
   private update(service: AccessService, state: TabState): void {
     if (state.kind !== 'loading') {
       this.retrying.delete(service.url);
     }
 
     this.tabs.update((tabs) => tabs.map((tab) => (tab.service === service ? { service, state } : tab)));
+    this.breadcrumbs.tab.set(this.loading() ? null : this.reportTab());
   }
 }

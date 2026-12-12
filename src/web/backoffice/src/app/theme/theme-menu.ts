@@ -26,7 +26,7 @@ import { ThemeService } from './theme.service';
             <mat-icon>{{ option.icon }}</mat-icon>
             <span class="label">{{ option.name }}</span>
             @if (theme.mode() === option.code) {
-              <mat-icon class="current" aria-hidden="true">check</mat-icon>
+              <span class="current material-symbols-outlined" aria-hidden="true">check</span>
             }
           </button>
         }
@@ -44,7 +44,7 @@ import { ThemeService } from './theme.service';
             <span class="swatch" aria-hidden="true" [attr.data-palette]="palette.code"></span>
             <span class="label">{{ palette.name }}</span>
             @if (theme.palette() === palette.code) {
-              <mat-icon class="current" aria-hidden="true">check</mat-icon>
+              <span class="current material-symbols-outlined" aria-hidden="true">check</span>
             }
           </button>
         }
@@ -64,7 +64,9 @@ import { ThemeService } from './theme.service';
     }
     .current {
       margin-inline-start: var(--space-4);
-      margin-inline-end: 0;
+      font-size: 20px;
+      vertical-align: middle;
+      color: var(--mat-sys-primary);
     }
     .divider {
       border-top: 1px solid var(--mat-sys-outline-variant);

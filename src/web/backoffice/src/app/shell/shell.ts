@@ -4,31 +4,23 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
+import { AppFooter } from '../layout/app-footer';
+import { Breadcrumbs } from '../layout/breadcrumbs';
 import { LoadingService } from '../loading/loading.service';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
+import { entriesFor } from '../navigation';
 import { SessionService } from '../session/session.service';
 import { ThemeMenu } from '../theme/theme-menu';
 
-interface NavigationEntry {
-  label: string;
-  path: string;
-}
-
-const homeEntry: NavigationEntry = { label: 'Home', path: '/' };
-const tenantsEntry: NavigationEntry = { label: 'Tenants', path: '/tenants' };
-const usersEntry: NavigationEntry = { label: 'Users', path: '/users' };
-const accessEntry: NavigationEntry = { label: 'Access', path: '/access' };
-const productsEntry: NavigationEntry = { label: 'Products', path: '/products' };
-const warehousesEntry: NavigationEntry = { label: 'Warehouses', path: '/warehouses' };
-const stockEntry: NavigationEntry = { label: 'Stock', path: '/stock' };
-const currenciesEntry: NavigationEntry = { label: 'Currencies', path: '/currencies' };
 const userTypeList = 'user-type';
 
 @Component({
@@ -40,6 +32,10 @@ const userTypeList = 'user-type';
     MatProgressBarModule,
     MatSidenavModule,
     MatListModule,
+    MatIconModule,
+    MatTooltipModule,
+    Breadcrumbs,
+    AppFooter,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -48,18 +44,26 @@ const userTypeList = 'user-type';
   template: `
     <mat-toolbar>
       @if (handset()) {
-        <button mat-button type="button" aria-label="Menu" (click)="navigation.toggle()">Menu</button>
+        <button matIconButton type="button" aria-label="Menu" matTooltip="Menu" (click)="navigation.toggle()">
+          <mat-icon>menu</mat-icon>
+        </button>
       }
-      <span class="title">Backoffice</span>
+      <span class="title" [attr.title]="title()">{{ title() }}</span>
       <span class="spacer"></span>
       <app-theme-menu />
       @if (user(); as current) {
-        @if (role(); as name) {
-          <span class="role">{{ name }}</span>
+        @if (handset()) {
+          <button matIconButton type="button" aria-label="User menu" [matTooltip]="current.email ?? current.userId" [matMenuTriggerFor]="menu">
+            <mat-icon>account_circle</mat-icon>
+          </button>
+        } @else {
+          @if (role(); as name) {
+            <span class="role">{{ name }}</span>
+          }
+          <button mat-button type="button" aria-label="User menu" [matMenuTriggerFor]="menu">
+            {{ current.email ?? current.userId }}
+          </button>
         }
-        <button mat-button type="button" aria-label="User menu" [matMenuTriggerFor]="menu">
-          {{ current.email ?? current.userId }}
-        </button>
       }
       <mat-menu #menu="matMenu">
         <button mat-menu-item type="button" (click)="session.signOut()">Sign out</button>
@@ -86,15 +90,19 @@ const userTypeList = 'user-type';
               routerLinkActive="active-entry"
               [routerLinkActiveOptions]="{ exact: entry.path === '/' }"
               (click)="handset() && navigation.close()"
-              >{{ entry.label }}</a
+              ><mat-icon matListItemIcon>{{ entry.icon }}</mat-icon><span matListItemTitle class="label">{{ entry.label }}</span></a
             >
           }
         </mat-nav-list>
       </mat-sidenav>
       <mat-sidenav-content>
-        <main class="content">
-          <router-outlet />
-        </main>
+        <div class="page">
+          <app-breadcrumbs />
+          <main class="content">
+            <router-outlet />
+          </main>
+        </div>
+        <app-footer />
       </mat-sidenav-content>
     </mat-sidenav-container>
   `,
@@ -136,8 +144,28 @@ const userTypeList = 'user-type';
     .active-entry {
       background: var(--mat-sys-secondary-container);
     }
-    .content {
-      padding: 1.5rem;
+    mat-sidenav-content {
+      display: flex;
+      flex-direction: column;
+    }
+    .page {
+      flex: 1;
+      width: 100%;
+      max-width: var(--content-width);
+      box-sizing: border-box;
+      margin-inline: auto;
+      padding: var(--space-4) var(--space-5) var(--space-6);
+    }
+    app-breadcrumbs {
+      display: block;
+      margin-block-end: var(--space-4);
+    }
+    .title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: var(--mat-sys-title-large);
     }
   `,
 })
@@ -164,9 +192,16 @@ export class Shell {
     return user ? (this.userTypes().find((type) => type.code === user.userType)?.name ?? '') : '';
   });
 
-  protected readonly entries = computed(() =>
-    this.user()?.userType === 'platform' ? [homeEntry, tenantsEntry] : [homeEntry, usersEntry, accessEntry, productsEntry, warehousesEntry, stockEntry, currenciesEntry],
-  );
+  protected readonly entries = computed(() => entriesFor(this.user()));
+
+  protected readonly title = computed(() => {
+    const user = this.user();
+    if (user?.userType === 'platform') {
+      return 'Backoffice – Platform';
+    }
+
+    return user?.tenantName ? `Backoffice – ${user.tenantName}` : 'Backoffice';
+  });
 
   constructor() {
     const lookups = inject(LookupsApi);
