@@ -12,6 +12,7 @@ export const staffUser: SessionUser = {
   userId: 'u-1',
   userType: 'staff',
   tenantId: 't-1',
+  tenantName: 'Demo Shop',
   email: 'admin@demo.local',
   logoutUrl: '/bff/backoffice/logout?sid=abc',
 };

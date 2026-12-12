@@ -8,6 +8,7 @@ export interface SessionUser {
   userId: string;
   userType: 'staff' | 'platform';
   tenantId: string | null;
+  tenantName: string | null;
   email: string | null;
   logoutUrl: string;
 }

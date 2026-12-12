@@ -26,7 +26,7 @@ async function create(admin: APIRequestContext, url: string, data: object): Prom
 
 async function openAccess(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Access', exact: true }).click();
-  await expect(page).toHaveURL(/\/backoffice\/access$/);
+  await expect(page).toHaveURL(/\/backoffice\/access(\?service=[a-z]+)?$/);
 }
 
 async function findOnTab(page: Page, email: string): Promise<Locator> {
@@ -95,6 +95,14 @@ test("an administrator gives a new staff user Product's Viewer and Inventory's O
   await turnOn(await section(dialog, 'Inventory'), 'Operator');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toHaveCount(0);
+
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await page.getByRole('tab', { name: 'Inventory' }).click();
+  await expect(page).toHaveURL(/\/backoffice\/access\?service=inventory$/);
+  await expect(breadcrumb).toHaveText(/Home.*Access.*Inventory/);
+  await page.reload();
+  await expect(page.getByRole('tab', { selected: true })).toHaveText('Inventory');
+  await expect(breadcrumb).toHaveText(/Home.*Access.*Inventory/);
 
   const session = await browser.newContext();
   const clerk = await session.newPage();

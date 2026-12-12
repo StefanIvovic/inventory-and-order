@@ -2,6 +2,8 @@ import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
+import { Router } from '@angular/router';
+import { BreadcrumbService } from '../layout/breadcrumb.service';
 import { RoleList } from '../roles/roles-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { AccessPage } from './access-page';
@@ -198,6 +200,59 @@ describe('AccessPage', () => {
           { service: inventory, roles: inventoryRoles.roles },
         ],
       },
+    });
+  });
+
+  describe('tab in the address', () => {
+    async function threeTabs(url: string) {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await loadAs(harness, staffUser);
+      const view = render();
+      answer(rolesOf(identity), identityRoles);
+      answer(rolesOf(product), productRoles);
+      answer(rolesOf(inventory), inventoryRoles);
+      await view.detect();
+      return view;
+    }
+
+    function selected(element: HTMLElement): string | undefined {
+      return element.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim();
+    }
+
+    it('opens the tab named in the address', async () => {
+      const view = await threeTabs('/?service=inventory');
+
+      expect(selected(view.element)).toBe('Inventory');
+      staffOf(inventory).flush({ items: [], nextCursor: null });
+    });
+
+    it('opens the first tab when the address names no tab it shows', async () => {
+      const view = await threeTabs('/?service=warehouse');
+
+      expect(selected(view.element)).toBe('Identity');
+      staffOf(identity).flush({ items: [], nextCursor: null });
+    });
+
+    it('writes the chosen tab into the address and the breadcrumbs', async () => {
+      const view = await threeTabs('/');
+      staffOf(identity).flush({ items: [], nextCursor: null });
+      expect(TestBed.inject(BreadcrumbService).tab()).toBe('Identity');
+
+      await view.openTab('Product');
+      staffOf(product).flush({ items: [], nextCursor: null });
+      await view.detect();
+
+      expect(TestBed.inject(Router).url).toBe('/?service=product');
+      expect(TestBed.inject(BreadcrumbService).tab()).toBe('Product');
+    });
+
+    it('clears the tab from the breadcrumbs when the page closes', async () => {
+      const view = await threeTabs('/');
+      staffOf(identity).flush({ items: [], nextCursor: null });
+
+      view.fixture.destroy();
+
+      expect(TestBed.inject(BreadcrumbService).tab()).toBeNull();
     });
   });
 });

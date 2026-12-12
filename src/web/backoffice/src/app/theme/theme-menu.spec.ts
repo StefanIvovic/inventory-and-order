@@ -71,6 +71,18 @@ describe('ThemeMenu', () => {
     ]);
   });
 
+  it('puts the check mark after the name, and each mode icon before it', () => {
+    open();
+
+    for (const candidate of items().filter((entry) => entry.getAttribute('aria-checked') === 'true')) {
+      const label = candidate.querySelector('.label')!;
+      const mark = candidate.querySelector('.current')!;
+      expect(label.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    const system = items().find((candidate) => label(candidate) === 'System')!;
+    expect(system.querySelector('mat-icon')?.textContent?.trim()).toBe('contrast');
+  });
+
   it('switches to Dark', () => {
     open();
 
