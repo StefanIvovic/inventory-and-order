@@ -50,6 +50,7 @@ public static class BffEndpoints
             principal.FindFirst("sub")?.Value ?? string.Empty,
             principal.FindFirst("user_type")?.Value ?? string.Empty,
             principal.FindFirst("tenant_id")?.Value,
+            principal.FindFirst("tenant_name")?.Value,
             principal.FindFirst("email")?.Value,
             $"{app.BffPrefix(slug)}/logout?sid={Uri.EscapeDataString(sid)}",
             slug));
@@ -97,6 +98,7 @@ public static class BffEndpoints
         string UserId,
         string UserType,
         string? TenantId,
+        string? TenantName,
         string? Email,
         string LogoutUrl,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Slug);
