@@ -5,8 +5,10 @@ import { TestRequest } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
-import { LookupSelect, LookupSelectValue } from './lookup-select';
-import { LookupValue, LookupsApi } from './lookups-api';
+import { Observable, Subject } from 'rxjs';
+import { LookupSelect, LookupSelectValue, LookupSource } from './lookup-select';
+import { LookupPageRequest, LookupValue, LookupValuePage, LookupsApi } from './lookups-api';
+import { RequestOptions } from '../loading/loading.interceptor';
 import { BACKGROUND } from '../loading/loading.interceptor';
 import { iconOf } from '../testing/layout';
 import { textOf } from '../testing/text';
@@ -38,6 +40,25 @@ class PlainHost {
   readonly readonly = signal(false);
   readonly isRequired = signal(false);
   readonly value = signal<LookupSelectValue>(null);
+}
+
+class FakeLookupSource implements LookupSource {
+  readonly calls: { request: LookupPageRequest; options: RequestOptions; reply: Subject<LookupValuePage> }[] = [];
+
+  page(request: LookupPageRequest, options: RequestOptions): Observable<LookupValuePage> {
+    const reply = new Subject<LookupValuePage>();
+    this.calls.push({ request, options, reply });
+    return reply;
+  }
+}
+
+@Component({
+  imports: [LookupSelect],
+  template: `<app-lookup-select label="Currency" [source]="source" [(value)]="value" />`,
+})
+class SourceHost {
+  readonly source = new FakeLookupSource();
+  readonly value = signal<LookupSelectValue>('EUR');
 }
 
 @Component({
@@ -464,6 +485,34 @@ describe('LookupSelect', () => {
 
       expect(view.options()).toEqual(['Disabled']);
       view.panel()!.dispatchEvent(new Event('scroll'));
+      expect(pages()).toEqual([]);
+    });
+  });
+
+  describe('own source', () => {
+    it('asks the source for names and pages instead of the lookups API', async () => {
+      const fixture = TestBed.createComponent(SourceHost);
+      await settle(fixture);
+      const source = fixture.componentInstance.source;
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(source.calls.map((call) => call.request)).toEqual([{ size: 1, codes: ['EUR'] }]);
+      expect(source.calls[0].options).toEqual({ background: true });
+      source.calls[0].reply.next({ items: [{ id: 'EUR', code: 'EUR', name: 'EUR · Euro' }], nextCursor: null });
+      source.calls[0].reply.complete();
+      await settle(fixture);
+      expect(element.querySelector<HTMLInputElement>('input[data-lookup-input]')!.value).toBe('EUR · Euro');
+
+      fixture.debugElement.query(By.directive(MatAutocompleteTrigger)).injector.get(MatAutocompleteTrigger).openPanel();
+      await settle(fixture);
+      expect(source.calls[1].request).toEqual({ q: '', size: 50, after: null });
+      source.calls[1].reply.next({ items: [{ id: 'USD', code: 'USD', name: 'USD · United States dollar' }], nextCursor: null });
+      source.calls[1].reply.complete();
+      await settle(fixture);
+      Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.includes('USD'))!.click();
+      await settle(fixture);
+
+      expect(fixture.componentInstance.value()).toBe('USD');
       expect(pages()).toEqual([]);
     });
   });

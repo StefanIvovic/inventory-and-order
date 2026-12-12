@@ -8,8 +8,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { forkJoin } from 'rxjs';
-import { LookupValue, LookupsApi, identityService } from './lookups-api';
+import { Observable, forkJoin } from 'rxjs';
+import { RequestOptions } from '../loading/loading.interceptor';
+import { LookupPageRequest, LookupValue, LookupValuePage, LookupsApi, identityService } from './lookups-api';
 
 export type LookupSelectValue = string | null | readonly string[];
 
@@ -19,6 +20,10 @@ const scrollSlack = 48;
 const unavailable = 'Unavailable';
 
 type OptionToken = { kind: 'value'; item: LookupValue } | { kind: 'empty' } | { kind: 'retry' };
+
+export interface LookupSource {
+  page(request: LookupPageRequest, options: RequestOptions): Observable<LookupValuePage>;
+}
 
 @Component({
   selector: 'app-lookup-select',
@@ -123,7 +128,8 @@ type OptionToken = { kind: 'value'; item: LookupValue } | { kind: 'empty' } | { 
 export class LookupSelect implements FormValueControl<LookupSelectValue> {
   private readonly api = inject(LookupsApi);
 
-  readonly typeCode = input.required<string>();
+  readonly typeCode = input('');
+  readonly source = input<LookupSource | null>(null);
   readonly label = input.required<string>();
   readonly multiple = input(false, { transform: booleanAttribute });
   readonly valueBy = input<'code' | 'id'>('code');
@@ -320,7 +326,7 @@ export class LookupSelect implements FormValueControl<LookupSelectValue> {
     this.lastAfter = after;
     this.loading.set(true);
     this.failed.set(false);
-    this.api.page(this.typeCode(), { q: this.query, size: lookupPageSize, after }, this.service(), { background: true }).subscribe({
+    this.page({ q: this.query, size: lookupPageSize, after }).subscribe({
       next: (page) => {
         if (generation !== this.generation) {
           return;
@@ -374,7 +380,7 @@ export class LookupSelect implements FormValueControl<LookupSelectValue> {
     const byId = this.valueBy() === 'id';
     forkJoin(
       chunks.map((chunk) =>
-        this.api.page(this.typeCode(), { size: chunk.length, ...(byId ? { ids: chunk } : { codes: chunk }) }, this.service(), { background: true }),
+        this.page({ size: chunk.length, ...(byId ? { ids: chunk } : { codes: chunk }) }),
       ),
     ).subscribe({
       next: (pages) => {
@@ -398,6 +404,13 @@ export class LookupSelect implements FormValueControl<LookupSelectValue> {
           return next;
         }),
     });
+  }
+
+  private page(request: LookupPageRequest): Observable<LookupValuePage> {
+    const source = this.source();
+    return source
+      ? source.page(request, { background: true })
+      : this.api.page(this.typeCode(), request, this.service(), { background: true });
   }
 
   private remember(key: string, name: string): void {
