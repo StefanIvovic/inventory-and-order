@@ -12,6 +12,7 @@ public static class ListStaffEndpoint
         string? q = null,
         string? role = null,
         int size = ListStaff.DefaultSize,
-        string? after = null) =>
-        bus.InvokeAsync<StaffList>(new ListStaff(q, role, size, after), cancellationToken);
+        string? after = null,
+        bool includeTotal = false) =>
+        bus.InvokeAsync<StaffList>(new ListStaff(q, role, size, after, includeTotal), cancellationToken);
 }

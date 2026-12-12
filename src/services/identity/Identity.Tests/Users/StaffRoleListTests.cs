@@ -48,6 +48,34 @@ public sealed class StaffRoleListTests(ContainersFixture containers)
         Assert.Equal(expected.Select(Email), Emails(await PageAsync(acme, query)));
     }
 
+    [Theory]
+    [InlineData("", 12)]
+    [InlineData("&q=u-001", 2)]
+    [InlineData("&role=identity.viewer", 3)]
+    [InlineData("&q=nobody", 0)]
+    public async Task TheTotalCountsEveryMatchingPersonOnEveryPage(string filter, int expected)
+    {
+        await using var acme = await AcmeAsync(12, viewers: 3);
+
+        var first = await PageAsync(acme, "?size=2&includeTotal=true" + filter);
+        Assert.Equal(expected, first.GetProperty("total").GetInt32());
+
+        if (first.GetProperty("nextCursor").GetString() is { } after)
+        {
+            var second = await PageAsync(acme, $"?size=2&includeTotal=true&after={after}" + filter);
+            Assert.Equal(expected, second.GetProperty("total").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task TheTotalIsLeftOutUnlessAsked()
+    {
+        await using var acme = await AcmeAsync(3);
+
+        Assert.False((await PageAsync(acme, string.Empty)).TryGetProperty("total", out _));
+        Assert.False((await PageAsync(acme, "?includeTotal=false")).TryGetProperty("total", out _));
+    }
+
     [Fact]
     public async Task TheDefaultPageHas25People()
     {
