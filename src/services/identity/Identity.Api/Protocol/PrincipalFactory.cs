@@ -1,16 +1,20 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
 using BuildingBlocks.Core.Identity;
+using Identity.Api.Persistence;
 using Identity.Api.Users;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Identity.Api.Protocol;
 
-public sealed class PrincipalFactory(IOpenIddictScopeManager scopes)
+public sealed class PrincipalFactory(IOpenIddictScopeManager scopes, IdentityDbContext db)
 {
     public const string SecurityStampClaim = "identity_stamp";
+
+    public const string TenantNameClaim = "tenant_name";
 
     public static bool HasApiScope(IEnumerable<string> requested) => requested.Any(Protocol.Scopes.Api.Contains);
 
@@ -24,6 +28,14 @@ public sealed class PrincipalFactory(IOpenIddictScopeManager scopes)
         if (user.TenantId is not null)
         {
             identity.SetClaim(AppClaimTypes.TenantId, user.TenantId);
+            var tenantName = await db.Tenants.AsNoTracking()
+                .Where(t => t.Id == user.TenantId)
+                .Select(t => t.Name)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (tenantName is not null)
+            {
+                identity.SetClaim(TenantNameClaim, tenantName);
+            }
         }
 
         if (requestedScopes.Contains(Protocol.Scopes.Email) && !string.IsNullOrEmpty(user.Email))
@@ -45,7 +57,7 @@ public sealed class PrincipalFactory(IOpenIddictScopeManager scopes)
         {
             Claims.Subject => [Destinations.AccessToken, Destinations.IdentityToken],
             AppClaimTypes.UserType or AppClaimTypes.TenantId => [Destinations.AccessToken, Destinations.IdentityToken],
-            Claims.Email => [Destinations.IdentityToken],
+            Claims.Email or TenantNameClaim => [Destinations.IdentityToken],
             _ => [],
         });
 
