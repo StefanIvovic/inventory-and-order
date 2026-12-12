@@ -23,6 +23,9 @@ namespace Internal.Generated.WolverineHandlers
 
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
         {
+            var listCurrenciesValidator = new Product.Api.Features.Currencies.ListCurrencies.ListCurrenciesValidator();
+            System.Collections.Generic.IEnumerable<BuildingBlocks.Validation.CommandValidator<Product.Api.Features.Currencies.ListCurrencies.ListCurrencies>> commandValidatorOfListCurrenciesIEnumerable = new BuildingBlocks.Validation.CommandValidator<Product.Api.Features.Currencies.ListCurrencies.ListCurrencies>[]{listCurrenciesValidator};
+            var commandValidationOfListCurrencies = new BuildingBlocks.Validation.CommandValidation<Product.Api.Features.Currencies.ListCurrencies.ListCurrencies>(commandValidatorOfListCurrenciesIEnumerable);
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
@@ -49,7 +52,7 @@ namespace Internal.Generated.WolverineHandlers
                 BuildingBlocks.Messaging.TenantContextMiddleware.Before(context.Envelope, tenantContext, _httpContextAccessor);
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Product.Api.Features.Currencies.ListCurrencies.ListCurrenciesHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Product.Api.Features.Currencies.ListCurrencies.ListCurrenciesHandler");
-                var listCurrenciesHandler = new Product.Api.Features.Currencies.ListCurrencies.ListCurrenciesHandler(requestContext, productDbContext);
+                var listCurrenciesHandler = new Product.Api.Features.Currencies.ListCurrencies.ListCurrenciesHandler(requestContext, productDbContext, commandValidationOfListCurrencies);
                 
                 // The actual message execution
                 var outgoing1 = await listCurrenciesHandler.Handle(listCurrencies, cancellation).ConfigureAwait(false);
