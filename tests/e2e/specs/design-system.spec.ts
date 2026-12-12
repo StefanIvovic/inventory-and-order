@@ -54,6 +54,7 @@ async function open(page: Page, path: string): Promise<void> {
 async function settled(page: Page): Promise<void> {
   await expect(page.locator('mat-progress-bar')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 }
 
 async function openRoles(page: Page): Promise<Locator> {
