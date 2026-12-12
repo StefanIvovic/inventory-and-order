@@ -49,6 +49,27 @@ public sealed class StaffRoleListTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task TheTotalCountsEveryMatchingPersonOnEveryPageAndIsLeftOutUnlessAsked()
+    {
+        await using var acme = await AcmeAsync(12, viewers: 3);
+
+        foreach (var (filter, expected) in new[] { ("", 12), ("&q=u-001", 2), ("&role=identity.viewer", 3), ("&q=nobody", 0) })
+        {
+            var first = await PageAsync(acme, "?size=2&includeTotal=true" + filter);
+            Assert.Equal(expected, first.GetProperty("total").GetInt32());
+
+            if (first.GetProperty("nextCursor").GetString() is { } after)
+            {
+                var second = await PageAsync(acme, $"?size=2&includeTotal=true&after={after}" + filter);
+                Assert.Equal(expected, second.GetProperty("total").GetInt32());
+            }
+        }
+
+        Assert.False((await PageAsync(acme, string.Empty)).TryGetProperty("total", out _));
+        Assert.False((await PageAsync(acme, "?includeTotal=false")).TryGetProperty("total", out _));
+    }
+
+    [Fact]
     public async Task TheDefaultPageHas25People()
     {
         await using var acme = await AcmeAsync(30);

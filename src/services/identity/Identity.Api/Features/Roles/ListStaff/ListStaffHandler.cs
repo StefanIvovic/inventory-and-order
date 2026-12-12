@@ -34,6 +34,8 @@ public sealed class ListStaffHandler(IRequestContext context, IdentityDbContext 
             users = users.Where(u => Db.RoleAssignments.Any(a => a.UserId == u.Id && a.Role == role));
         }
 
+        var total = query.IncludeTotal ? await users.CountAsync(cancellationToken) : (int?)null;
+
         if (after is { Email: { } email })
         {
             var id = after.Id;
@@ -57,6 +59,6 @@ public sealed class ListStaffHandler(IRequestContext context, IdentityDbContext 
         var page = hasMore ? rows[..query.Size] : rows;
         var items = page.Select(u => new StaffMember(u.Id, u.Email, u.Roles, new StaffRoleActions(true))).ToList();
         var next = hasMore ? new StaffCursor(page[^1].NormalizedEmail!, page[^1].Id).Encode() : null;
-        return new StaffList(items, next);
+        return new StaffList(items, next, total);
     }
 }
