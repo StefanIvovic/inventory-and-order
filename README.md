@@ -125,7 +125,7 @@ The first command builds the shared packages Identity depends on into the local 
 
 | What | Where |
 |---|---|
-| Backoffice | http://localhost:8080/backoffice/ (the platform admin manages tenants under Tenants; tenant staff manage staff users under Users, and give and remove roles in every service under Access, which shows what each role allows) |
+| Backoffice | http://localhost:8080/backoffice/ (the platform admin manages tenants under Tenants; tenant staff manage staff users under Users, and give and remove roles in every service under Access, which shows what each role allows; the theme menu in the top bar chooses light, dark or system mode and the color, saved in the browser) |
 | Storefront of the demo shop | http://localhost:8080/shop/demo/ |
 | Backoffice sign-in (through the gateway) | http://localhost:8080/bff/backoffice/login |
 | Storefront sign-in for the demo shop | http://localhost:8080/bff/shop/demo/login |
@@ -161,7 +161,7 @@ dotnet test --solution src/gateway/Gateway.slnx
 ./scripts/e2e.ps1
 ```
 
-Tests start their own throwaway containers and never touch the dev stack. Docker must be running. `scripts/e2e.ps1` runs the browser tests against a full copy of the system in the compose project `e2e-test`, then always removes it. Backoffice unit tests run in the Node image:
+Tests start their own throwaway containers and never touch the dev stack. Docker must be running. `scripts/e2e.ps1` runs the browser tests against a full copy of the system in the compose project `e2e-test`, then always removes it. It includes screenshot and contrast checks of the backoffice; after an intended change to its look, run `./scripts/e2e.ps1 -UpdateSnapshots` to take new pictures in the same container and commit them with the change. Backoffice unit tests run in the Node image:
 
 ```powershell
 $node = (Select-String -Path deploy/versions.env -Pattern '^NODE_IMAGE=(.+)$').Matches[0].Groups[1].Value
