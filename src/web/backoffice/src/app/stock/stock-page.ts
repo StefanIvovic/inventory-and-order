@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -7,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { PageHeader } from '../layout/page-header';
 import { problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
 import { WarehouseItem, WarehousesApi } from '../warehouses/warehouses-api';
@@ -25,132 +28,128 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
 
 @Component({
   selector: 'app-stock-page',
-  imports: [MatTableModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatIconModule, PageHeader, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule],
   template: `
-    @switch (state().kind) {
-      @case ('not-available') {
-        <p>This page isn't available to you.</p>
-      }
-      @case ('loading') {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading stock" />
-      }
-      @case ('no-access') {
-        <p>You don't have access to stock.</p>
-      }
-      @case ('error') {
-        <p>Stock could not be loaded.</p>
-        <button mat-button type="button" (click)="start()">Try again</button>
-      }
-      @case ('loaded') {
-        <header>
-          <h1>Stock</h1>
-          @if (page()?.actions?.canReceive) {
-            <button mat-flat-button type="button" (click)="receive()">Receive stock</button>
-          }
-        </header>
-        <div class="filters">
-          <mat-form-field class="search">
-            <mat-label>Search SKU or product name</mat-label>
-            <input
-              matInput
-              type="search"
-              data-filter="q"
-              [maxLength]="searchMaxLength"
-              [value]="searchText()"
-              (input)="typeSearch($event)"
-              (keydown.enter)="applySearch()"
-            />
-            <button matIconButton matSuffix type="button" aria-label="Search stock" (click)="applySearch()">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-              </svg>
-            </button>
-          </mat-form-field>
-          <mat-form-field class="warehouse">
-            <mat-label>Warehouse</mat-label>
-            <mat-select data-filter="warehouse" [value]="warehouseId()" (selectionChange)="filterWarehouse($event.value)">
-              <mat-option [value]="allWarehouses">All warehouses</mat-option>
-              @for (option of warehouses(); track option.id) {
-                <mat-option [value]="option.id">{{ option.code }} · {{ option.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        @if (items().length === 0) {
-          @if (filtered()) {
-            <p>No stock matches these filters.</p>
-            <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
-          } @else {
-            <p>No stock yet.</p>
-          }
-        } @else {
-          <table mat-table [dataSource]="items()">
-            <ng-container matColumnDef="sku">
-              <th mat-header-cell *matHeaderCellDef>SKU</th>
-              <td mat-cell *matCellDef="let line">{{ line.sku }}</td>
-            </ng-container>
-            <ng-container matColumnDef="product">
-              <th mat-header-cell *matHeaderCellDef>Product</th>
-              <td mat-cell *matCellDef="let line" class="text" [title]="line.productName">{{ line.productName }}</td>
-            </ng-container>
-            <ng-container matColumnDef="warehouse">
-              <th mat-header-cell *matHeaderCellDef>Warehouse</th>
-              <td mat-cell *matCellDef="let line">{{ line.warehouseCode }}</td>
-            </ng-container>
-            <ng-container matColumnDef="onHand">
-              <th mat-header-cell *matHeaderCellDef>On hand</th>
-              <td mat-cell *matCellDef="let line" class="number">{{ count(line.onHand) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>Actions</th>
-              <td mat-cell *matCellDef="let line">
-                @if (line.actions.canAdjust) {
-                  <button mat-button type="button" (click)="adjust(line)">Adjust</button>
-                }
-                <button mat-button type="button" (click)="history(line)">History</button>
-              </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
+    @if (state().kind === 'not-available') {
+      <p>This page isn't available to you.</p>
+    } @else {
+      <app-page-header title="Stock">
+        @if (state().kind === 'loaded' && page()?.actions?.canReceive) {
+          <button matButton="filled" type="button" (click)="receive()"><mat-icon>move_to_inbox</mat-icon>Receive stock</button>
         }
-        <footer>
-          <mat-form-field class="size">
-            <mat-label>Rows per page</mat-label>
-            <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
-              @for (option of sizes; track option) {
-                <mat-option [value]="option">{{ option }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <span class="range">{{ range() }}</span>
-          <button mat-button type="button" [disabled]="index() === 0 || fetching()" (click)="previous()">Previous</button>
-          <button mat-button type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">Next</button>
-        </footer>
+      </app-page-header>
+      @switch (state().kind) {
+        @case ('loading') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <mat-progress-bar mode="indeterminate" aria-label="Loading stock" />
+            </div>
+          </mat-card>
+        }
+        @case ('no-access') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>You don't have access to stock.</p>
+            </div>
+          </mat-card>
+        }
+        @case ('error') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>Stock could not be loaded.</p>
+              <button matButton="outlined" type="button" (click)="start()"><mat-icon>refresh</mat-icon>Try again</button>
+            </div>
+          </mat-card>
+        }
+        @case ('loaded') {
+          <mat-card appearance="outlined" class="filters-card">
+            <div class="filters">
+              <mat-form-field class="search">
+                <mat-label>Search SKU or product name</mat-label>
+                <input
+                  matInput
+                  type="search"
+                  data-filter="q"
+                  [maxLength]="searchMaxLength"
+                  [value]="searchText()"
+                  (input)="typeSearch($event)"
+                  (keydown.enter)="applySearch()"
+                />
+                <button matIconButton matSuffix type="button" aria-label="Search stock" (click)="applySearch()">
+                  <mat-icon>search</mat-icon>
+                </button>
+              </mat-form-field>
+              <mat-form-field class="warehouse">
+                <mat-label>Warehouse</mat-label>
+                <mat-select data-filter="warehouse" [value]="warehouseId()" (selectionChange)="filterWarehouse($event.value)">
+                  <mat-option [value]="allWarehouses">All warehouses</mat-option>
+                  @for (option of warehouses(); track option.id) {
+                    <mat-option [value]="option.id">{{ option.code }} · {{ option.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </mat-card>
+          <mat-card appearance="outlined" class="list-card">
+            @if (items().length === 0) {
+              <div class="state">
+                @if (filtered()) {
+                  <p>No stock matches these filters.</p>
+                  <button matButton="outlined" type="button" (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
+                } @else {
+                  <p>No stock yet.</p>
+                }
+              </div>
+            } @else {
+              <table mat-table [dataSource]="items()">
+                <ng-container matColumnDef="sku">
+                  <th mat-header-cell *matHeaderCellDef>SKU</th>
+                  <td mat-cell *matCellDef="let line">{{ line.sku }}</td>
+                </ng-container>
+                <ng-container matColumnDef="product">
+                  <th mat-header-cell *matHeaderCellDef>Product</th>
+                  <td mat-cell *matCellDef="let line" class="text" [title]="line.productName">{{ line.productName }}</td>
+                </ng-container>
+                <ng-container matColumnDef="warehouse">
+                  <th mat-header-cell *matHeaderCellDef>Warehouse</th>
+                  <td mat-cell *matCellDef="let line">{{ line.warehouseCode }}</td>
+                </ng-container>
+                <ng-container matColumnDef="onHand">
+                  <th mat-header-cell *matHeaderCellDef>On hand</th>
+                  <td mat-cell *matCellDef="let line" class="number">{{ count(line.onHand) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let line">
+                    @if (line.actions.canAdjust) {
+                      <button matButton type="button" (click)="adjust(line)"><mat-icon>tune</mat-icon>Adjust</button>
+                    }
+                    <button matButton type="button" (click)="history(line)"><mat-icon>history</mat-icon>History</button>
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns"></tr>
+              </table>
+            }
+            <div class="paging">
+              <mat-form-field class="size">
+                <mat-label>Rows per page</mat-label>
+                <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
+                  @for (option of sizes; track option) {
+                    <mat-option [value]="option">{{ option }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="range">{{ range() }}</span>
+              <button matButton type="button" [disabled]="index() === 0 || fetching()" (click)="previous()"><mat-icon>chevron_left</mat-icon>Previous</button>
+              <button matButton type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">Next<mat-icon iconPositionEnd>chevron_right</mat-icon></button>
+            </div>
+          </mat-card>
+        }
       }
     }
   `,
   styles: `
-    header,
-    footer,
-    .filters {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    header {
-      justify-content: space-between;
-    }
-    footer {
-      justify-content: flex-end;
-    }
-    h1 {
-      font: var(--mat-sys-headline-small);
-    }
-    table {
-      width: 100%;
-    }
     .text {
       max-width: 24rem;
       overflow: hidden;
@@ -159,9 +158,6 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
     }
     .number {
       font-variant-numeric: tabular-nums;
-    }
-    .size {
-      width: 9rem;
     }
     .search {
       width: 20rem;

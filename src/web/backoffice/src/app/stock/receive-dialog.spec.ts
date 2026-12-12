@@ -115,6 +115,14 @@ describe('ReceiveDialog', () => {
     return harness.http.expectOne(receiptsUrl);
   }
 
+  it('searches products with the search icon button', async () => {
+    const view = await opened();
+    const search = view.element.querySelector('button[aria-label="Search products"]');
+
+    expect(search?.querySelector('mat-icon')?.textContent?.trim()).toBe('search');
+    expect(search?.querySelector('svg')).toBeNull();
+  });
+
   it('offers only the active warehouses', async () => {
     const view = await opened();
 

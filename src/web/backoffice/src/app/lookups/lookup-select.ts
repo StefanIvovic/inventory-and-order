@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { forkJoin } from 'rxjs';
@@ -21,7 +22,7 @@ type OptionToken = { kind: 'value'; item: LookupValue } | { kind: 'empty' } | { 
 
 @Component({
   selector: 'app-lookup-select',
-  imports: [MatFormFieldModule, MatInputModule, MatAutocompleteModule, MatChipsModule, MatButtonModule, MatProgressBarModule],
+  imports: [MatFormFieldModule, MatIconModule, MatInputModule, MatAutocompleteModule, MatChipsModule, MatButtonModule, MatProgressBarModule],
   template: `
     <mat-form-field class="field">
       <mat-label>{{ label() }}</mat-label>
@@ -30,7 +31,7 @@ type OptionToken = { kind: 'value'; item: LookupValue } | { kind: 'empty' } | { 
           @for (key of chosenKeys(); track key) {
             <mat-chip-row [attr.data-key]="key" (removed)="remove(key)">
               {{ nameOf(key) }}
-              <button matChipRemove type="button" [attr.aria-label]="'Remove ' + nameOf(key)">×</button>
+              <button matChipRemove type="button" [attr.aria-label]="'Remove ' + nameOf(key)"><mat-icon>cancel</mat-icon></button>
             </mat-chip-row>
           }
           <input
@@ -66,12 +67,10 @@ type OptionToken = { kind: 'value'; item: LookupValue } | { kind: 'empty' } | { 
         />
       }
       @if (clearable()) {
-        <button matIconButton matSuffix type="button" data-lookup-clear [attr.aria-label]="'Clear ' + label()" (click)="clear()">×</button>
+        <button matIconButton matSuffix type="button" data-lookup-clear [attr.aria-label]="'Clear ' + label()" (click)="clear()"><mat-icon>close</mat-icon></button>
       }
       <button matIconButton matSuffix type="button" data-lookup-search [disabled]="locked()" [attr.aria-label]="'Search ' + label()" (click)="searchClicked()">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-        </svg>
+        <mat-icon>search</mat-icon>
       </button>
       <mat-autocomplete #auto (optionSelected)="pick($event)" (opened)="opened()">
         @if (emptyOption()) {

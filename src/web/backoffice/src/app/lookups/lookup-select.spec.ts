@@ -8,6 +8,8 @@ import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/test
 import { LookupSelect, LookupSelectValue } from './lookup-select';
 import { LookupValue, LookupsApi } from './lookups-api';
 import { BACKGROUND } from '../loading/loading.interceptor';
+import { iconOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const statuses: LookupValue[] = [
   { id: 'id-active', code: 'active', name: 'Active' },
@@ -108,7 +110,7 @@ describe('LookupSelect', () => {
       await settle(fixture);
     };
     const button = (selector: string) => element.querySelector<HTMLButtonElement>(selector);
-    const chips = () => Array.from(element.querySelectorAll('mat-chip-row')).map((chip) => chip.textContent?.replace('×', '').trim());
+    const chips = () => Array.from(element.querySelectorAll('mat-chip-row')).map((chip) => textOf(chip));
     return { fixture, host: fixture.componentInstance, element, select, input, panel, options, option, open, type, key, button, chips, settle: () => settle(fixture) };
   }
 
@@ -285,6 +287,9 @@ describe('LookupSelect', () => {
       await view.settle();
 
       expect(view.button('[data-lookup-clear]')?.getAttribute('aria-label')).toBe('Clear Status');
+      expect(iconOf(view.button('[data-lookup-clear]'))).toBe('close');
+      expect(iconOf(view.button('[data-lookup-search]'))).toBe('search');
+      expect(view.button('[data-lookup-search]')?.querySelector('svg')).toBeNull();
       view.button('[data-lookup-clear]')!.click();
       await view.settle();
       expect(view.host.value()).toBeNull();
@@ -369,6 +374,7 @@ describe('LookupSelect', () => {
 
       expect(view.host.value()).toEqual(['disabled', 'active']);
       expect(view.chips()).toEqual(['Disabled', 'Active']);
+      expect(iconOf(view.element.querySelector('mat-chip-row [matChipRemove]'))).toBe('cancel');
       expect(view.input().value).toBe('');
       expect(view.option('Active').classList.contains('chosen')).toBe(true);
 

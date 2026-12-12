@@ -10,6 +10,8 @@ import { LookupsApi } from '../lookups/lookups-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { ProductItem, ProductList, ProductsApi, productService } from './products-api';
 import { ProductsPage } from './products-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 const statusUrl = LookupsApi.valuesUrl('product-status', productService);
@@ -55,11 +57,11 @@ describe('ProductsPage', () => {
       await fixture.whenStable();
       detect();
     };
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rowButtons = (index: number) =>
-      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => candidate.textContent?.trim());
+      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => textOf(candidate));
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const sizes = async () => {
       element.querySelector<HTMLElement>('mat-select[data-filter="size"] .mat-mdc-select-trigger')?.click();
@@ -446,7 +448,7 @@ describe('ProductsPage', () => {
       view.button('Archive')?.click();
 
       expect(open.mock.calls[0]?.[1]).toEqual({
-        data: { title: 'Archive product', text: 'Archive A? You can restore it later.', confirm: 'Archive' },
+        data: { title: 'Archive product', text: 'Archive A? You can restore it later.', confirm: 'Archive', destructive: true },
       });
       harness.http.expectNone(() => true);
     });
@@ -499,6 +501,40 @@ describe('ProductsPage', () => {
 
       expect(snack).toHaveBeenCalledWith('The product could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
       listRequest();
+    });
+  });
+
+  describe('layout', () => {
+    it('has the title row with Create product as the filled main action, the filters on one card and the list with paging on another', async () => {
+      const view = await loaded(list([product('MUG', { actions: { canEdit: true, canArchive: true, canRestore: true } })], { total: 1, actions: { canCreate: true } }));
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Products');
+      expect(textOf(layout.mainAction)).toBe('Create product');
+      expect(iconOf(layout.mainAction)).toBe('add');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('app-lookup-select[data-filter="status"]')).not.toBeNull();
+      expect(iconOf(view.element.querySelector('button[aria-label="Search products"]'))).toBe('search');
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging [data-filter="size"]')).not.toBeNull();
+      expect(iconOf(view.button('Previous'))).toBe('chevron_left');
+      expect(iconOf(view.button('Next'))).toBe('chevron_right');
+      expect(iconOf(view.button('Edit'))).toBe('edit');
+      expect(iconOf(view.button('Archive'))).toBe('archive');
+      expect(view.button('Archive')?.classList.contains('danger')).toBe(true);
+      expect(iconOf(view.button('Restore'))).toBe('unarchive');
+    });
+
+    it('shows loading and empty states inside the list card under the title row', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      expect(layoutOf(view.element).title).toBe('Products');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      await flushStart(view, list([], { total: 0 }));
+
+      expect(layoutOf(view.element).list?.textContent).toContain('No products');
     });
   });
 });

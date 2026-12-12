@@ -6,6 +6,8 @@ import { of } from 'rxjs';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { CurrenciesApi, CurrencyItem, CurrencyList } from './currencies-api';
 import { CurrenciesPage } from './currencies-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 const forbidden = { type: 'https://tools.ietf.org/html/rfc9110#section-15.5.4', title: 'Forbidden', status: 403, code: 'permission-denied' };
@@ -33,13 +35,13 @@ describe('CurrenciesPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = () => fixture.detectChanges();
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const rowButtons = (index: number) =>
-      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => candidate.textContent?.trim());
+      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => textOf(candidate));
     const rowButton = (index: number, text: string) =>
-      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).find((candidate) => candidate.textContent?.trim() === text);
+      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).find((candidate) => textOf(candidate) === text);
     return { element, detect, button, rows, rowButtons, rowButton };
   }
 
@@ -186,7 +188,7 @@ describe('CurrenciesPage', () => {
       view.rowButton(0, 'Remove')?.click();
 
       expect(open.mock.calls[0]?.[1]).toEqual({
-        data: { title: 'Remove currency', text: 'Remove USD (Dollar) from the currencies products can use?', confirm: 'Remove' },
+        data: { title: 'Remove currency', text: 'Remove USD (Dollar) from the currencies products can use?', confirm: 'Remove', destructive: true },
       });
       harness.http.expectNone(() => true);
     });
@@ -230,6 +232,30 @@ describe('CurrenciesPage', () => {
 
       expect(snack).toHaveBeenCalledWith('The currency could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
       listRequest();
+    });
+  });
+
+  describe('layout', () => {
+    it('has the title row with Add currency as the filled main action and the list on a card', async () => {
+      const view = await loaded(list([currency('USD', 'Dollar', { actions: { canRemove: true, canSetDefault: true } })], true));
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Currencies');
+      expect(textOf(layout.mainAction)).toBe('Add currency');
+      expect(iconOf(layout.mainAction)).toBe('add');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(iconOf(view.rowButton(0, 'Make default'))).toBe('star');
+      expect(iconOf(view.rowButton(0, 'Remove'))).toBe('delete');
+      expect(view.rowButton(0, 'Remove')?.classList.contains('danger')).toBe(true);
+    });
+
+    it('shows loading inside the list card under the title row', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      expect(layoutOf(view.element).title).toBe('Currencies');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+      listRequest().flush(list([]));
     });
   });
 });

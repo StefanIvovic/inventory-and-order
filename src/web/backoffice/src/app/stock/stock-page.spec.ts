@@ -11,6 +11,8 @@ import { AdjustDialog } from './adjust-dialog';
 import { ReceiveDialog } from './receive-dialog';
 import { StockHistory } from './stock-history';
 import { StockPage } from './stock-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 const forbidden = { type: 'https://tools.ietf.org/html/rfc9110#section-15.5.4', title: 'Forbidden', status: 403, code: 'permission-denied' };
@@ -57,9 +59,9 @@ describe('StockPage', () => {
       await fixture.whenStable();
       detect();
     };
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((line) => Array.from(line.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((line) => Array.from(line.querySelectorAll('td')).map((cell) => textOf(cell)));
     const headers = () => Array.from(element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const options = async (filter: 'size' | 'warehouse') => {
@@ -406,6 +408,38 @@ describe('StockPage', () => {
       view.button('Adjust')?.click();
 
       harness.http.expectNone((request) => request.url === StockApi.url);
+    });
+  });
+
+  describe('layout', () => {
+    it('has the title row with Receive stock as the filled main action, the filters on one card and the list with paging on another', async () => {
+      const view = await loaded(list([row('MUG', { actions: { canAdjust: true } })], { total: 1, actions: { canReceive: true } }));
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Stock');
+      expect(textOf(layout.mainAction)).toBe('Receive stock');
+      expect(iconOf(layout.mainAction)).toBe('move_to_inbox');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('mat-select[data-filter="warehouse"]')).not.toBeNull();
+      expect(iconOf(view.element.querySelector('button[aria-label="Search stock"]'))).toBe('search');
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging [data-filter="size"]')).not.toBeNull();
+      expect(iconOf(view.button('Adjust'))).toBe('tune');
+      expect(iconOf(view.button('History'))).toBe('history');
+    });
+
+    it('shows loading and empty states inside the list card under the title row', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      expect(layoutOf(view.element).title).toBe('Stock');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      listRequest().flush(list([], { total: 0 }));
+      warehousesRequest().flush({ items: warehouses, nextCursor: null, actions: { canCreate: false } });
+      await view.settle();
+
+      expect(layoutOf(view.element).list?.textContent).toContain('No stock yet.');
     });
   });
 });
