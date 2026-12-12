@@ -51,6 +51,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await loadAs(harness, staffUser);
     fixture.detectChanges();
+    await fixture.whenStable();
     flushUserTypes();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -72,10 +73,23 @@ describe('App', () => {
     harness.http.expectOne('/bff/backoffice/user').flush(staffUser);
   });
 
+  it('loads the frame only after sign-in, in a deferred block', async () => {
+    const fixture = TestBed.createComponent(App);
+    await loadAs(harness, staffUser);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    flushUserTypes();
+    fixture.detectChanges();
+
+    expect(await fixture.getDeferBlocks()).toHaveLength(1);
+    expect((fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')?.textContent).toContain('admin@demo.local');
+  });
+
   it('closes open dialogs when the session ends', async () => {
     const fixture = TestBed.createComponent(App);
     await loadAs(harness, staffUser);
     fixture.detectChanges();
+    await fixture.whenStable();
     flushUserTypes();
     const dialogs = TestBed.inject(MatDialog);
     const closeAll = vi.spyOn(dialogs, 'closeAll');
