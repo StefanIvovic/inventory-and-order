@@ -5,7 +5,7 @@ using Product.Api.Persistence;
 
 namespace Product.Api.Features.Roles.ListStaff;
 
-public sealed record ListStaff(string? Q = null, string? Role = null, int Size = ListStaff.DefaultSize, string? After = null)
+public sealed record ListStaff(string? Q = null, string? Role = null, int Size = ListStaff.DefaultSize, string? After = null, bool IncludeTotal = false)
 {
     public const int DefaultSize = 25;
     public const int MaxSize = 100;
