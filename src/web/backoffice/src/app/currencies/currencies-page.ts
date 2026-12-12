@@ -1,10 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { Observable } from 'rxjs';
+import { PageHeader } from '../layout/page-header';
 import { ConfirmData, ConfirmDialog } from '../confirm-dialog';
 import { messageOf, problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
@@ -18,76 +21,75 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
 
 @Component({
   selector: 'app-currencies-page',
-  imports: [MatTableModule, MatButtonModule, MatProgressBarModule],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatIconModule, PageHeader, MatProgressBarModule],
   template: `
-    @switch (state().kind) {
-      @case ('not-available') {
-        <p>This page isn't available to you.</p>
+    @if (state().kind === 'not-available') {
+      <p>This page isn't available to you.</p>
+    } @else {
+      <app-page-header title="Currencies">
+        @if (state().kind === 'loaded' && list()?.actions?.canAdd) {
+          <button matButton="filled" type="button" (click)="add()"><mat-icon>add</mat-icon>Add currency</button>
+        }
+      </app-page-header>
+      @switch (state().kind) {
+        @case ('loading') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <mat-progress-bar mode="indeterminate" aria-label="Loading currencies" />
+            </div>
+          </mat-card>
+        }
+        @case ('no-access') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>You don't have access to currencies.</p>
+            </div>
+          </mat-card>
+        }
+        @case ('error') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>Currencies could not be loaded.</p>
+              <button matButton="outlined" type="button" (click)="start()"><mat-icon>refresh</mat-icon>Try again</button>
+            </div>
+          </mat-card>
+        }
+        @case ('loaded') {
+          <mat-card appearance="outlined" class="list-card">
+            <table mat-table [dataSource]="list()?.items ?? []">
+              <ng-container matColumnDef="code">
+                <th mat-header-cell *matHeaderCellDef>Code</th>
+                <td mat-cell *matCellDef="let currency">{{ currency.code }}</td>
+              </ng-container>
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef>Name</th>
+                <td mat-cell *matCellDef="let currency">{{ currency.name }}</td>
+              </ng-container>
+              <ng-container matColumnDef="decimals">
+                <th mat-header-cell *matHeaderCellDef>Decimals</th>
+                <td mat-cell *matCellDef="let currency">{{ currency.minorUnits }}</td>
+              </ng-container>
+              <ng-container matColumnDef="default">
+                <th mat-header-cell *matHeaderCellDef>Default</th>
+                <td mat-cell *matCellDef="let currency">{{ currency.isDefault ? 'Default' : '' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef>Actions</th>
+                <td mat-cell *matCellDef="let currency">
+                  @if (currency.actions.canSetDefault) {
+                    <button matButton type="button" (click)="makeDefault(currency)"><mat-icon>star</mat-icon>Make default</button>
+                  }
+                  @if (currency.actions.canRemove) {
+                    <button matButton class="danger" type="button" (click)="remove(currency)"><mat-icon>delete</mat-icon>Remove</button>
+                  }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          </mat-card>
+        }
       }
-      @case ('loading') {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading currencies" />
-      }
-      @case ('no-access') {
-        <p>You don't have access to currencies.</p>
-      }
-      @case ('error') {
-        <p>Currencies could not be loaded.</p>
-        <button mat-button type="button" (click)="start()">Try again</button>
-      }
-      @case ('loaded') {
-        <header>
-          <h1>Currencies</h1>
-          @if (list()?.actions?.canAdd) {
-            <button mat-flat-button type="button" (click)="add()">Add currency</button>
-          }
-        </header>
-        <table mat-table [dataSource]="list()?.items ?? []">
-          <ng-container matColumnDef="code">
-            <th mat-header-cell *matHeaderCellDef>Code</th>
-            <td mat-cell *matCellDef="let currency">{{ currency.code }}</td>
-          </ng-container>
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>Name</th>
-            <td mat-cell *matCellDef="let currency">{{ currency.name }}</td>
-          </ng-container>
-          <ng-container matColumnDef="decimals">
-            <th mat-header-cell *matHeaderCellDef>Decimals</th>
-            <td mat-cell *matCellDef="let currency">{{ currency.minorUnits }}</td>
-          </ng-container>
-          <ng-container matColumnDef="default">
-            <th mat-header-cell *matHeaderCellDef>Default</th>
-            <td mat-cell *matCellDef="let currency">{{ currency.isDefault ? 'Default' : '' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let currency">
-              @if (currency.actions.canSetDefault) {
-                <button mat-button type="button" (click)="makeDefault(currency)">Make default</button>
-              }
-              @if (currency.actions.canRemove) {
-                <button mat-button type="button" (click)="remove(currency)">Remove</button>
-              }
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        </table>
-      }
-    }
-  `,
-  styles: `
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    h1 {
-      font: var(--mat-sys-headline-small);
-    }
-    table {
-      width: 100%;
     }
   `,
 })
@@ -139,7 +141,7 @@ export class CurrenciesPage {
         data: {
           title: 'Remove currency',
           text: `Remove ${currency.code} (${currency.name}) from the currencies products can use?`,
-          confirm: 'Remove',
+          destructive: true, confirm: 'Remove',
         },
       })
       .afterClosed()

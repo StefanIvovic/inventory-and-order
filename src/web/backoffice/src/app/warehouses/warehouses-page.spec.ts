@@ -10,6 +10,8 @@ import { LookupsApi } from '../lookups/lookups-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { WarehouseItem, WarehouseList, WarehousesApi, inventoryService } from './warehouses-api';
 import { WarehousesPage } from './warehouses-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 const statusUrl = LookupsApi.valuesUrl('warehouse-status', inventoryService);
@@ -54,11 +56,11 @@ describe('WarehousesPage', () => {
       await fixture.whenStable();
       detect();
     };
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rowButtons = (index: number) =>
-      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => candidate.textContent?.trim());
+      Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => textOf(candidate));
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const headers = () => Array.from(element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const sizes = async () => {
@@ -443,6 +445,7 @@ describe('WarehousesPage', () => {
           title: 'Deactivate warehouse',
           text: 'Deactivate A? Stock can no longer be received into it or adjusted there. A warehouse that holds stock cannot be deactivated.',
           confirm: 'Deactivate',
+          destructive: true,
         },
       });
       harness.http.expectNone(() => true);
@@ -484,6 +487,37 @@ describe('WarehousesPage', () => {
 
       expect(snack).toHaveBeenCalledWith('The warehouse could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
       listRequest();
+    });
+  });
+
+  describe('layout', () => {
+    it('has the title row with Create warehouse as the filled main action, the filters on one card and the list with paging on another', async () => {
+      const view = await loaded(list([warehouse('MAIN', { actions: { canEdit: true, canDeactivate: true } })], { total: 1, actions: { canCreate: true } }));
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Warehouses');
+      expect(textOf(layout.mainAction)).toBe('Create warehouse');
+      expect(iconOf(layout.mainAction)).toBe('add');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(layout.filters?.querySelector('app-lookup-select[data-filter="status"]')).not.toBeNull();
+      expect(iconOf(view.element.querySelector('button[aria-label="Search warehouses"]'))).toBe('search');
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging [data-filter="size"]')).not.toBeNull();
+      expect(iconOf(view.button('Edit'))).toBe('edit');
+      expect(iconOf(view.button('Deactivate'))).toBe('block');
+      expect(view.button('Deactivate')?.classList.contains('danger')).toBe(true);
+    });
+
+    it('shows loading and empty states inside the list card under the title row', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      expect(layoutOf(view.element).title).toBe('Warehouses');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      await flushStart(view, list([], { total: 0 }));
+
+      expect(layoutOf(view.element).list?.textContent).toContain('No warehouses');
     });
   });
 });

@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -8,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { Observable } from 'rxjs';
+import { PageHeader } from '../layout/page-header';
 import { ConfirmData, ConfirmDialog } from '../confirm-dialog';
 import { LookupSelect, LookupSelectValue } from '../lookups/lookup-select';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
@@ -29,142 +32,135 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'no-a
 
 @Component({
   selector: 'app-warehouses-page',
-  imports: [MatTableModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule, LookupSelect],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatIconModule, PageHeader, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule, LookupSelect],
   template: `
-    @switch (state().kind) {
-      @case ('not-available') {
-        <p>This page isn't available to you.</p>
-      }
-      @case ('loading') {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading warehouses" />
-      }
-      @case ('no-access') {
-        <p>You don't have access to warehouses.</p>
-      }
-      @case ('error') {
-        <p>Warehouses could not be loaded.</p>
-        <button mat-button type="button" (click)="start()">Try again</button>
-      }
-      @case ('loaded') {
-        <header>
-          <h1>Warehouses</h1>
-          @if (page()?.actions?.canCreate) {
-            <button mat-flat-button type="button" (click)="create()">Create warehouse</button>
-          }
-        </header>
-        <div class="filters">
-          <mat-form-field class="search">
-            <mat-label>Search code or name</mat-label>
-            <input
-              matInput
-              type="search"
-              data-filter="q"
-              [maxLength]="searchMaxLength"
-              [value]="searchText()"
-              (input)="typeSearch($event)"
-              (keydown.enter)="applySearch()"
-            />
-            <button matIconButton matSuffix type="button" aria-label="Search warehouses" (click)="applySearch()">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-              </svg>
-            </button>
-          </mat-form-field>
-          <app-lookup-select
-            data-filter="status"
-            typeCode="warehouse-status"
-            label="Status"
-            emptyLabel="All"
-            [service]="service"
-            [value]="status()"
-            (valueChange)="filterStatus($event)"
-          />
-        </div>
-        @if (items().length === 0) {
-          @if (filtered()) {
-            <p>No warehouses match these filters.</p>
-            <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
-          } @else {
-            <p>No warehouses yet.</p>
-          }
-        } @else {
-          <table mat-table [dataSource]="items()">
-            <ng-container matColumnDef="code">
-              <th mat-header-cell *matHeaderCellDef>Code</th>
-              <td mat-cell *matCellDef="let warehouse">{{ warehouse.code }}</td>
-            </ng-container>
-            <ng-container matColumnDef="name">
-              <th mat-header-cell *matHeaderCellDef>Name</th>
-              <td mat-cell *matCellDef="let warehouse" class="text" [title]="warehouse.name">{{ warehouse.name }}</td>
-            </ng-container>
-            <ng-container matColumnDef="address">
-              <th mat-header-cell *matHeaderCellDef>Address</th>
-              <td mat-cell *matCellDef="let warehouse" class="text" [title]="warehouse.address">{{ warehouse.address }}</td>
-            </ng-container>
-            <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>Status</th>
-              <td mat-cell *matCellDef="let warehouse">{{ statusName(warehouse) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>Actions</th>
-              <td mat-cell *matCellDef="let warehouse">
-                @if (warehouse.actions.canEdit) {
-                  <button mat-button type="button" (click)="edit(warehouse)">Edit</button>
-                }
-                @if (warehouse.actions.canDeactivate) {
-                  <button mat-button type="button" (click)="deactivate(warehouse)">Deactivate</button>
-                }
-              </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
+    @if (state().kind === 'not-available') {
+      <p>This page isn't available to you.</p>
+    } @else {
+      <app-page-header title="Warehouses">
+        @if (state().kind === 'loaded' && page()?.actions?.canCreate) {
+          <button matButton="filled" type="button" (click)="create()"><mat-icon>add</mat-icon>Create warehouse</button>
         }
-        <footer>
-          <mat-form-field class="size">
-            <mat-label>Rows per page</mat-label>
-            <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
-              @for (option of sizes; track option) {
-                <mat-option [value]="option">{{ option }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <span class="range">{{ range() }}</span>
-          <button mat-button type="button" [disabled]="index() === 0 || fetching()" (click)="previous()">Previous</button>
-          <button mat-button type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">Next</button>
-        </footer>
+      </app-page-header>
+      @switch (state().kind) {
+        @case ('loading') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <mat-progress-bar mode="indeterminate" aria-label="Loading warehouses" />
+            </div>
+          </mat-card>
+        }
+        @case ('no-access') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>You don't have access to warehouses.</p>
+            </div>
+          </mat-card>
+        }
+        @case ('error') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>Warehouses could not be loaded.</p>
+              <button matButton="outlined" type="button" (click)="start()"><mat-icon>refresh</mat-icon>Try again</button>
+            </div>
+          </mat-card>
+        }
+        @case ('loaded') {
+          <mat-card appearance="outlined" class="filters-card">
+            <div class="filters">
+              <mat-form-field class="search">
+                <mat-label>Search code or name</mat-label>
+                <input
+                  matInput
+                  type="search"
+                  data-filter="q"
+                  [maxLength]="searchMaxLength"
+                  [value]="searchText()"
+                  (input)="typeSearch($event)"
+                  (keydown.enter)="applySearch()"
+                />
+                <button matIconButton matSuffix type="button" aria-label="Search warehouses" (click)="applySearch()">
+                  <mat-icon>search</mat-icon>
+                </button>
+              </mat-form-field>
+              <app-lookup-select
+                data-filter="status"
+                typeCode="warehouse-status"
+                label="Status"
+                emptyLabel="All"
+                [service]="service"
+                [value]="status()"
+                (valueChange)="filterStatus($event)"
+              />
+            </div>
+          </mat-card>
+          <mat-card appearance="outlined" class="list-card">
+            @if (items().length === 0) {
+              <div class="state">
+                @if (filtered()) {
+                  <p>No warehouses match these filters.</p>
+                  <button matButton="outlined" type="button" (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
+                } @else {
+                  <p>No warehouses yet.</p>
+                }
+              </div>
+            } @else {
+              <table mat-table [dataSource]="items()">
+                <ng-container matColumnDef="code">
+                  <th mat-header-cell *matHeaderCellDef>Code</th>
+                  <td mat-cell *matCellDef="let warehouse">{{ warehouse.code }}</td>
+                </ng-container>
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Name</th>
+                  <td mat-cell *matCellDef="let warehouse" class="text" [title]="warehouse.name">{{ warehouse.name }}</td>
+                </ng-container>
+                <ng-container matColumnDef="address">
+                  <th mat-header-cell *matHeaderCellDef>Address</th>
+                  <td mat-cell *matCellDef="let warehouse" class="text" [title]="warehouse.address">{{ warehouse.address }}</td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Status</th>
+                  <td mat-cell *matCellDef="let warehouse">{{ statusName(warehouse) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="actions">
+                  <th mat-header-cell *matHeaderCellDef>Actions</th>
+                  <td mat-cell *matCellDef="let warehouse">
+                    @if (warehouse.actions.canEdit) {
+                      <button matButton type="button" (click)="edit(warehouse)"><mat-icon>edit</mat-icon>Edit</button>
+                    }
+                    @if (warehouse.actions.canDeactivate) {
+                      <button matButton class="danger" type="button" (click)="deactivate(warehouse)"><mat-icon>block</mat-icon>Deactivate</button>
+                    }
+                  </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns"></tr>
+              </table>
+            }
+            <div class="paging">
+              <mat-form-field class="size">
+                <mat-label>Rows per page</mat-label>
+                <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
+                  @for (option of sizes; track option) {
+                    <mat-option [value]="option">{{ option }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="range">{{ range() }}</span>
+              <button matButton type="button" [disabled]="index() === 0 || fetching()" (click)="previous()"><mat-icon>chevron_left</mat-icon>Previous</button>
+              <button matButton type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">Next<mat-icon iconPositionEnd>chevron_right</mat-icon></button>
+            </div>
+          </mat-card>
+        }
       }
     }
   `,
   styles: `
-    header,
-    footer,
-    .filters {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    header {
-      justify-content: space-between;
-    }
-    footer {
-      justify-content: flex-end;
-    }
-    h1 {
-      font: var(--mat-sys-headline-small);
-    }
-    table {
-      width: 100%;
-    }
     .text {
       max-width: 24rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    .size {
-      width: 9rem;
     }
     .search {
       width: 20rem;
@@ -293,7 +289,7 @@ export class WarehousesPage {
         data: {
           title: 'Deactivate warehouse',
           text: `Deactivate ${warehouse.code}? Stock can no longer be received into it or adjusted there. A warehouse that holds stock cannot be deactivated.`,
-          confirm: 'Deactivate',
+          destructive: true, confirm: 'Deactivate',
         },
       })
       .afterClosed()

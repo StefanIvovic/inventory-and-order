@@ -3,6 +3,7 @@ import { FormField, ValidationError, form, submit, validate } from '@angular/for
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -31,7 +32,7 @@ type SearchState = 'idle' | 'searching' | 'done' | 'failed';
 
 @Component({
   selector: 'app-receive-dialog',
-  imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatProgressBarModule, FormField],
+  imports: [MatIconModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatProgressBarModule, FormField],
   template: `
     <h2 mat-dialog-title>Receive stock</h2>
     <form novalidate (submit)="onSubmit($event)">
@@ -61,9 +62,7 @@ type SearchState = 'idle' | 'searching' | 'done' | 'failed';
                 (keydown.enter)="searchProducts($event)"
               />
               <button matIconButton matSuffix type="button" aria-label="Search products" (click)="searchProducts()">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-                </svg>
+                <mat-icon>search</mat-icon>
               </button>
             </mat-form-field>
             @switch (search()) {
