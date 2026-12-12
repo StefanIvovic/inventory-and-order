@@ -53,6 +53,43 @@ public sealed class StaffListTests(ContainersFixture containers)
         Assert.Equal(expected, Emails(list));
     }
 
+    [Theory]
+    [InlineData("", 5)]
+    [InlineData("&q=a", 2)]
+    [InlineData($"&role={InventoryRoles.Viewer}", 3)]
+    [InlineData($"&q=a&role={InventoryRoles.Viewer}", 1)]
+    [InlineData("&q=zz", 0)]
+    public async Task TheTotalCountsEveryMatchingPersonOnEveryPage(string filter, int expected)
+    {
+        await using var app = await MigratedAsync();
+        var manager = await PersonAsync(app, "m@acme.test", [InventoryRoles.Manager]);
+        await PersonAsync(app, "ann@acme.test", [InventoryRoles.Viewer]);
+        await PersonAsync(app, "bob@acme.test", [InventoryRoles.Viewer]);
+        await PersonAsync(app, "amy@acme.test");
+        await PersonAsync(app, null, [InventoryRoles.Viewer]);
+        await PersonAsync(app, "dis@acme.test", [InventoryRoles.Viewer], disabled: true);
+        await PersonAsync(app, "op@globex.test", [InventoryRoles.Viewer], tenant: "globex");
+
+        var first = await ListAsync(app, manager, "?size=1&includeTotal=true" + filter);
+        Assert.Equal(expected, first.GetProperty("total").GetInt32());
+
+        if (NextCursor(first) is { } after)
+        {
+            var second = await ListAsync(app, manager, $"?size=1&includeTotal=true&after={after}" + filter);
+            Assert.Equal(expected, second.GetProperty("total").GetInt32());
+        }
+    }
+
+    [Fact]
+    public async Task TheTotalIsLeftOutUnlessAsked()
+    {
+        await using var app = await MigratedAsync();
+        var manager = await PersonAsync(app, "m@acme.test", [InventoryRoles.Manager]);
+
+        Assert.False((await ListAsync(app, manager, string.Empty)).TryGetProperty("total", out _));
+        Assert.False((await ListAsync(app, manager, "?includeTotal=false")).TryGetProperty("total", out _));
+    }
+
     [Fact]
     public async Task RoleFiltersAloneAndWithQ()
     {
