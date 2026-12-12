@@ -53,11 +53,11 @@ A staff member types part of an email into Users' search box. Nothing happens un
 
 1. **Given** any table, **When** the user types in its search box, **Then** no request is made until they press Enter or the search button.
 2. **Given** any table, **When** the user presses Enter or the search button, **Then** the search text is trimmed and the table starts again from page 1.
-3. **Given** a table with its own filters (such as Status, Role, Warehouse or Kind), **When** the user changes one, **Then** the table starts again from page 1 with the new filter.
+3. **Given** a table with its own filters (such as Status, Role, Warehouse, Kind or Reason), **When** the user changes one, **Then** the table starts again from page 1 with the new filter.
 4. **Given** search or filters that match nothing, **When** the result arrives, **Then** the table shows its own empty message (such as "No users match these filters.") with a Clear filters button.
 5. **Given** the empty message, **When** the user presses Clear filters, **Then** the search box is emptied, every filter returns to its default, and the table starts again from page 1.
 6. **Given** Currencies, **When** the user searches, **Then** currencies whose code or name starts with the text are shown.
-7. **Given** stock history, **When** the user searches or picks a Kind, **Then** only entries whose reason or user email matches the text, and of that kind, are shown.
+7. **Given** stock history, **When** the user searches or picks a Kind or a Reason, **Then** only entries by a user whose email starts with the text, of that kind and with that reason, are shown.
 8. **Given** a filter's options and display names, **When** they are shown, **Then** they come from the services (lookups, roles, warehouses) as they do today; the table holds no lists of its own.
 
 ---
@@ -98,7 +98,7 @@ A staff member disables a user, archives a product, receives stock, makes a curr
 
 ### User Story 5 - The same table inside a dialog (Priority: P3)
 
-A staff member opens a product's stock history from the Stock page. The dialog shows the same search, Kind filter, table and paging bar as the pages, sized to fit the dialog, instead of a Load more button.
+A staff member opens a product's stock history from the Stock page. The dialog shows the same search, Kind and Reason filters, table and paging bar as the pages, sized to fit the dialog, instead of a Load more button.
 
 **Why this priority**: Only one dialog has a table today, but leaving it out would keep a separate copy of the logic.
 
@@ -146,8 +146,8 @@ A staff member opens a product's stock history from the Stock page. The dialog s
 **Pages**
 
 - **FR-014**: Users, Tenants, Products, Currencies, Warehouses, Stock, the Access staff lists and the stock history dialog MUST use the shared table, and their own copies of the table, search, state and paging logic MUST be removed.
-- **FR-015**: Currencies MUST gain search (code or name, starting with the text) and paging; the product form MUST still be able to pick any of the shop's currencies.
-- **FR-016**: Stock history MUST gain search (reason or user email), a Kind filter whose options come from the existing entry-kind lookup, and the paging bar in place of Load more, newest entries first.
+- **FR-015**: Currencies MUST gain search (code or name, starting with the text) and paging; the product form MUST still be able to pick any of the shop's currencies, searching for them when there are many, and MUST still start on the shop's default currency.
+- **FR-016**: Stock history MUST gain search (the email of the user who made the entry, starting with the text), Kind and Reason filters whose options come from the existing entry-kind and adjustment-reason lookups, and the paging bar in place of Load more, newest entries first.
 - **FR-017**: The Users and Stock pages MUST look the same as in the design-system screenshot checks, so those checks pass without new reference pictures.
 - **FR-018**: All existing backoffice behavior covered by unit and end-to-end tests MUST keep working; tests that check a page's own copy of paging MUST move to the shared table's tests.
 
@@ -155,7 +155,7 @@ A staff member opens a product's stock history from the Stock page. The dialog s
 
 - **FR-019**: The staff lists behind the Access tabs in Identity, Product and Inventory MUST report a total when asked, as the other lists already do.
 - **FR-020**: Product's currency list MUST accept search, a page size of 1 to 100, a paging position and a request for the total, and MUST reject an invalid paging position the same way the other lists do.
-- **FR-021**: Inventory's stock history list MUST accept search and a kind filter, and MUST report a total when asked.
+- **FR-021**: Inventory's stock history list MUST accept search, a kind filter and a reason filter, and MUST report a total when asked.
 - **FR-022**: Each service's changes MUST keep its existing callers working, MUST keep each list's page size limit (no list returns everything at once), and MUST be covered by that service's own tests.
 
 ### Key Entities
