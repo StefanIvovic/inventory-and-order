@@ -20,7 +20,11 @@ import { Unavailable } from './unavailable/unavailable';
         <app-unavailable />
       }
       @case ('signed-in') {
-        <app-shell />
+        @defer (on immediate) {
+          <app-shell />
+        } @placeholder {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading" />
+        }
       }
     }
   `,
