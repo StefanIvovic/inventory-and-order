@@ -7,6 +7,8 @@ import { BACKGROUND } from '../loading/loading.interceptor';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { TenantItem, TenantList, TenantsApi } from './tenants-api';
 import { TenantsPage } from './tenants-page';
+import { iconOf, isFilled, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 
@@ -32,9 +34,9 @@ describe('TenantsPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = () => fixture.detectChanges();
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
+      Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const resize = async (size: string) => {
       element.querySelector<HTMLElement>('mat-select[data-filter="size"] .mat-mdc-select-trigger')?.click();
@@ -275,6 +277,43 @@ describe('TenantsPage', () => {
       const { box } = await loaded();
 
       expect(box.input().maxLength).toBe(200);
+    });
+  });
+
+  describe('layout', () => {
+    it('has the title row with Create tenant as the filled main action, the search on one card and the list with paging on another', async () => {
+      await loadAs(harness, platformAdmin);
+      const view = render();
+      listRequest().flush(list(['acme'], { actions: { canCreate: true } }));
+      view.detect();
+      const layout = layoutOf(view.element);
+
+      expect(layout.title).toBe('Tenants');
+      expect(textOf(layout.mainAction)).toBe('Create tenant');
+      expect(iconOf(layout.mainAction)).toBe('add');
+      expect(isFilled(layout.mainAction)).toBe(true);
+      expect(layout.filters?.querySelector('[data-filter="q"]')).not.toBeNull();
+      expect(iconOf(view.element.querySelector('button[aria-label="Search tenants"]'))).toBe('search');
+      expect(layout.list?.querySelector('table')).not.toBeNull();
+      expect(layout.list?.querySelector('.paging [data-filter="size"]')).not.toBeNull();
+      expect(iconOf(view.button('Previous'))).toBe('chevron_left');
+      expect(iconOf(view.button('Next'))).toBe('chevron_right');
+    });
+
+    it('keeps the title row while loading or failing, with the message inside a card', async () => {
+      await loadAs(harness, platformAdmin);
+      const view = render();
+      expect(layoutOf(view.element).title).toBe('Tenants');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+
+      listRequest().flush({}, { status: 500, statusText: 'Error' });
+      view.detect();
+      expect(layoutOf(view.element).list?.textContent).toContain('Tenants could not be loaded.');
+      expect(iconOf(view.button('Try again'))).toBe('refresh');
+      view.button('Try again')?.click();
+      listRequest().flush(list([], { total: 0 }));
+      view.detect();
+      expect(layoutOf(view.element).list?.textContent).toContain('No tenants yet.');
     });
   });
 

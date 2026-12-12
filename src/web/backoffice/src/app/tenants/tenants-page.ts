@@ -1,13 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { PageHeader } from '../layout/page-header';
 import { problemOf } from '../problems';
 import { SessionService } from '../session/session.service';
 import { CreateTenantDialog } from './create-tenant-dialog';
@@ -22,107 +25,101 @@ type PageState = { kind: 'not-available' } | { kind: 'loading' } | { kind: 'erro
 
 @Component({
   selector: 'app-tenants-page',
-  imports: [MatTableModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule, DatePipe],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule, DatePipe, PageHeader],
   template: `
-    @switch (state().kind) {
-      @case ('not-available') {
-        <p>This page isn't available to you.</p>
-      }
-      @case ('loading') {
-        <mat-progress-bar mode="indeterminate" aria-label="Loading tenants" />
-      }
-      @case ('error') {
-        <p>Tenants could not be loaded.</p>
-        <button mat-button type="button" (click)="start()">Try again</button>
-      }
-      @case ('loaded') {
-        <header>
-          <h1>Tenants</h1>
-          @if (page()?.actions?.canCreate) {
-            <button mat-flat-button type="button" (click)="create()">Create tenant</button>
-          }
-        </header>
-        <mat-form-field class="search">
-          <mat-label>Search tenants</mat-label>
-          <input
-            matInput
-            type="search"
-            data-filter="q"
-            [maxLength]="searchMaxLength"
-            [value]="searchText()"
-            (input)="typeSearch($event)"
-            (keydown.enter)="applySearch()"
-          />
-          <button matIconButton matSuffix type="button" aria-label="Search tenants" (click)="applySearch()">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-            </svg>
-          </button>
-        </mat-form-field>
-        @if (items().length === 0) {
-          @if (query()) {
-            <p>No tenants match this search.</p>
-            <button mat-button type="button" (click)="clearSearch()">Clear search</button>
-          } @else {
-            <p>No tenants yet.</p>
-          }
-        } @else {
-          <table mat-table [dataSource]="items()">
-            <ng-container matColumnDef="slug">
-              <th mat-header-cell *matHeaderCellDef>Identifier</th>
-              <td mat-cell *matCellDef="let tenant">{{ tenant.slug }}</td>
-            </ng-container>
-            <ng-container matColumnDef="name">
-              <th mat-header-cell *matHeaderCellDef>Name</th>
-              <td mat-cell *matCellDef="let tenant">{{ tenant.name }}</td>
-            </ng-container>
-            <ng-container matColumnDef="createdAt">
-              <th mat-header-cell *matHeaderCellDef>Created</th>
-              <td mat-cell *matCellDef="let tenant">{{ tenant.createdAt | date: 'medium' }}</td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
+    @if (state().kind === 'not-available') {
+      <p>This page isn't available to you.</p>
+    } @else {
+      <app-page-header title="Tenants">
+        @if (state().kind === 'loaded' && page()?.actions?.canCreate) {
+          <button matButton="filled" type="button" (click)="create()"><mat-icon>add</mat-icon>Create tenant</button>
         }
-        <footer>
-          <mat-form-field class="size">
-            <mat-label>Rows per page</mat-label>
-            <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
-              @for (option of sizes; track option) {
-                <mat-option [value]="option">{{ option }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <span class="range">{{ range() }}</span>
-          <button mat-button type="button" [disabled]="index() === 0 || fetching()" (click)="previous()">Previous</button>
-          <button mat-button type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">Next</button>
-        </footer>
+      </app-page-header>
+      @switch (state().kind) {
+        @case ('loading') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <mat-progress-bar mode="indeterminate" aria-label="Loading tenants" />
+            </div>
+          </mat-card>
+        }
+        @case ('error') {
+          <mat-card appearance="outlined" class="list-card">
+            <div class="state">
+              <p>Tenants could not be loaded.</p>
+              <button matButton="outlined" type="button" (click)="start()"><mat-icon>refresh</mat-icon>Try again</button>
+            </div>
+          </mat-card>
+        }
+        @case ('loaded') {
+          <mat-card appearance="outlined" class="filters-card">
+            <div class="filters">
+              <mat-form-field class="search">
+                <mat-label>Search tenants</mat-label>
+                <input
+                  matInput
+                  type="search"
+                  data-filter="q"
+                  [maxLength]="searchMaxLength"
+                  [value]="searchText()"
+                  (input)="typeSearch($event)"
+                  (keydown.enter)="applySearch()"
+                />
+                <button matIconButton matSuffix type="button" aria-label="Search tenants" (click)="applySearch()">
+                  <mat-icon>search</mat-icon>
+                </button>
+              </mat-form-field>
+            </div>
+          </mat-card>
+          <mat-card appearance="outlined" class="list-card">
+            @if (items().length === 0) {
+              <div class="state">
+                @if (query()) {
+                  <p>No tenants match this search.</p>
+                  <button matButton="outlined" type="button" (click)="clearSearch()"><mat-icon>search_off</mat-icon>Clear search</button>
+                } @else {
+                  <p>No tenants yet.</p>
+                }
+              </div>
+            } @else {
+              <table mat-table [dataSource]="items()">
+                <ng-container matColumnDef="slug">
+                  <th mat-header-cell *matHeaderCellDef>Identifier</th>
+                  <td mat-cell *matCellDef="let tenant">{{ tenant.slug }}</td>
+                </ng-container>
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Name</th>
+                  <td mat-cell *matCellDef="let tenant">{{ tenant.name }}</td>
+                </ng-container>
+                <ng-container matColumnDef="createdAt">
+                  <th mat-header-cell *matHeaderCellDef>Created</th>
+                  <td mat-cell *matCellDef="let tenant">{{ tenant.createdAt | date: 'medium' }}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns"></tr>
+              </table>
+            }
+            <div class="paging">
+              <mat-form-field class="size">
+                <mat-label>Rows per page</mat-label>
+                <mat-select data-filter="size" [value]="size()" (selectionChange)="resize($event.value)">
+                  @for (option of sizes; track option) {
+                    <mat-option [value]="option">{{ option }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <span class="range">{{ range() }}</span>
+              <button matButton type="button" [disabled]="index() === 0 || fetching()" (click)="previous()"><mat-icon>chevron_left</mat-icon>Previous</button>
+              <button matButton type="button" [disabled]="!page()?.nextCursor || fetching()" (click)="next()">
+                Next<mat-icon iconPositionEnd>chevron_right</mat-icon>
+              </button>
+            </div>
+          </mat-card>
+        }
       }
     }
   `,
   styles: `
-    header,
-    footer {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    header {
-      justify-content: space-between;
-    }
-    footer {
-      justify-content: flex-end;
-    }
-    h1 {
-      font: var(--mat-sys-headline-small);
-    }
-    table {
-      width: 100%;
-    }
-    .size {
-      width: 9rem;
-    }
     .search {
       width: 20rem;
       max-width: 100%;

@@ -6,6 +6,7 @@ export interface ConfirmData {
   title: string;
   text: string;
   confirm: string;
+  destructive?: boolean;
 }
 
 @Component({
@@ -15,8 +16,8 @@ export interface ConfirmData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>{{ data.text }}</mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" [mat-dialog-close]="false">Cancel</button>
-      <button mat-flat-button type="button" [mat-dialog-close]="true">{{ data.confirm }}</button>
+      <button matButton type="button" [mat-dialog-close]="false">Cancel</button>
+      <button matButton="filled" type="button" [class.danger]="data.destructive" [mat-dialog-close]="true">{{ data.confirm }}</button>
     </mat-dialog-actions>
   `,
 })

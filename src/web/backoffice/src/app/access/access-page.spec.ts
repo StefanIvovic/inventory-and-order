@@ -10,6 +10,8 @@ import { AccessPage } from './access-page';
 import { PersonRolesDialog } from './person-roles-dialog';
 import { AccessService, AccessServices } from './access-services';
 import { forbidden, identity, identityRoles, inventory, inventoryRoles, member, product, productRoles, warehouse, warehouseRoles } from './testing/access-fixtures';
+import { iconOf, layoutOf } from '../testing/layout';
+import { textOf } from '../testing/text';
 
 const platformAdmin = { ...staffUser, userType: 'platform' as const, tenantId: null };
 
@@ -44,7 +46,7 @@ describe('AccessPage', () => {
         .click();
       await detect();
     };
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     return { fixture, element, detect, tabs, openTab, button };
   }
 
@@ -200,6 +202,35 @@ describe('AccessPage', () => {
           { service: inventory, roles: inventoryRoles.roles },
         ],
       },
+    });
+  });
+
+  describe('layout', () => {
+    it('has the Access title row while loading, with the loading bar on a card', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+
+      expect(layoutOf(view.element).title).toBe('Access');
+      expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
+      answer(rolesOf(identity), 403);
+      answer(rolesOf(product), 403);
+      answer(rolesOf(inventory), 403);
+      await view.detect();
+
+      expect(layoutOf(view.element).title).toBe('Access');
+      expect(layoutOf(view.element).list?.textContent).toContain("You don't have access to assign roles.");
+    });
+
+    it('shows an unavailable service on a card with a Try again icon', async () => {
+      await loadAs(harness, staffUser);
+      const view = render();
+      answer(rolesOf(identity), 403);
+      answer(rolesOf(product), 500);
+      answer(rolesOf(inventory), 403);
+      await view.detect();
+
+      expect(layoutOf(view.element).list?.textContent).toContain('Product is unavailable.');
+      expect(iconOf(view.button('Try again'))).toBe('refresh');
     });
   });
 

@@ -42,4 +42,19 @@ describe('ConfirmDialog', () => {
 
     expect(closed).toEqual([result]);
   });
+
+  it('makes a destructive confirmation a filled button in the error color, and others plain filled', () => {
+    TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: { title: 'Disable user', text: 'Disable a@b.test?', confirm: 'Disable', destructive: true } });
+    const destructive = button(render(), 'Disable');
+
+    expect(destructive.getAttribute('matbutton')).toBe('filled');
+    expect(destructive.classList.contains('danger')).toBe(true);
+  });
+
+  it('keeps an ordinary confirmation in the main color', () => {
+    const ordinary = button(render(), 'Disable');
+
+    expect(ordinary.getAttribute('matbutton')).toBe('filled');
+    expect(ordinary.classList.contains('danger')).toBe(false);
+  });
 });
