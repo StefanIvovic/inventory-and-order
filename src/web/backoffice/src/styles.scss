@@ -2,6 +2,13 @@
 
 html {
   height: 100%;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --content-width: 1280px;
   @include mat.theme(
     (
       color: (
@@ -9,8 +16,8 @@ html {
         tertiary: mat.$blue-palette,
       ),
       typography: (
-        plain-family: (system-ui, sans-serif),
-        brand-family: (system-ui, sans-serif),
+        plain-family: (Roboto, sans-serif),
+        brand-family: (Roboto, sans-serif),
       ),
       density: 0,
     )
