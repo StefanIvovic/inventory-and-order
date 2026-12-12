@@ -14,6 +14,7 @@ import { map } from 'rxjs';
 import { LoadingService } from '../loading/loading.service';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
 import { SessionService } from '../session/session.service';
+import { ThemeMenu } from '../theme/theme-menu';
 
 interface NavigationEntry {
   label: string;
@@ -42,6 +43,7 @@ const userTypeList = 'user-type';
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
+    ThemeMenu,
   ],
   template: `
     <mat-toolbar>
@@ -50,6 +52,7 @@ const userTypeList = 'user-type';
       }
       <span class="title">Backoffice</span>
       <span class="spacer"></span>
+      <app-theme-menu />
       @if (user(); as current) {
         @if (role(); as name) {
           <span class="role">{{ name }}</span>
