@@ -1,6 +1,6 @@
 # Contract: list route changes
 
-All changes are additive: a caller that sends none of the new parameters gets the same fields as before. The exception is `/currencies` without `size`, which now returns the first 25 currencies instead of all of them (research R6). Errors use the existing problem details: 422 `validation-failed` for a bad parameter, 422 `invalid-cursor` for a bad `after`, 403 `permission-denied`.
+All changes are additive: a caller that sends none of the new parameters gets the same fields as before. The exception is `/currencies` without `size`, which now returns the first 25 currencies instead of all of them (research R6). Errors use the existing problem details: 400 `validation-failed` for a bad parameter, 422 `invalid-cursor` for a bad `after`, 403 `permission-denied`.
 
 ## Identity, Product, Inventory: `GET /staff`
 
