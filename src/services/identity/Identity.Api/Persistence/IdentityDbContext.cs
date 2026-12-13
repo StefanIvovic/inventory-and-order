@@ -21,6 +21,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public const string CustomerEmailIndex = "ux_identity_users_customer_email";
     public const string StaffListIndex = "ix_identity_users_staff_list";
     public const string RoleUsersIndex = "ix_role_assignments_role_user";
+    public const string RefreshClaimsClaimedAtIndex = "ix_refresh_claims_claimed_at";
     public const string UserTypeColumn = "UserTypeId";
     public const string UserTypeForeignKey = "fk_identity_users_user_type";
     private const int NameMaxLength = 256;
@@ -36,6 +37,8 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
     public DbSet<AppUser> Users => Set<AppUser>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    public DbSet<RefreshClaim> RefreshClaims => Set<RefreshClaim>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,6 +74,15 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
             entity.Property(t => t.NormalizedName).IsRequired().HasMaxLength(Tenant.NameMaxLength).UseCollation(ByteOrderCollation);
             entity.HasIndex(t => t.NormalizedName).HasDatabaseName(TenantNameIndex);
             entity.Property(t => t.CreatedAt).IsRequired();
+        });
+
+        modelBuilder.Entity<RefreshClaim>(entity =>
+        {
+            entity.ToTable("refresh_claims");
+            entity.HasKey(c => c.TokenId);
+            entity.Property(c => c.TokenId).ValueGeneratedNever();
+            entity.Property(c => c.ClaimedAt).IsRequired();
+            entity.HasIndex(c => c.ClaimedAt).HasDatabaseName(RefreshClaimsClaimedAtIndex);
         });
 
         modelBuilder.ApplyLookups();

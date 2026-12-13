@@ -104,7 +104,7 @@ builder.Services.AddOpenIddict()
             .AllowRefreshTokenFlow()
             .RequireProofKeyForCodeExchange()
             .SetAccessTokenLifetime(TimeSpan.FromMinutes(15))
-            .SetRefreshTokenLifetime(TimeSpan.FromHours(12))
+            .SetRefreshTokenLifetime(RefreshClaims.Lifetime)
             .SetRefreshTokenReuseLeeway(null)
             .DisableAccessTokenEncryption()
             .RegisterScopes(["openid", "offline_access", Scopes.Email, .. Scopes.Api]);
@@ -129,6 +129,7 @@ builder.Services.AddOpenIddict()
 
 builder.Services.AddBuildingBlocksRouteAuthorization(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 builder.Services.AddScoped<PrincipalFactory>();
+builder.Services.AddScoped<RefreshClaims>();
 builder.Services.AddHealthChecks().AddCheck<ReadinessCheck>(ReadinessCheck.Tag, tags: [ReadinessCheck.Tag]);
 builder.Services.AddRazorPages(options =>
 {
