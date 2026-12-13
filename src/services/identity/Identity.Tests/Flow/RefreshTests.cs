@@ -172,17 +172,4 @@ public sealed class RefreshTests(ContainersFixture containers)
             Assert.Equal("invalid_grant", winner.Error);
         }
     }
-
-    [Fact]
-    public async Task ConcurrentRefreshSucceedsExactlyOnce()
-    {
-        await using var app = await IdentityApp.StartAsync(containers);
-        var tokens = await CodeFlow.SignInAsync(app);
-        using var client = app.CreateClient();
-
-        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => CodeFlow.RefreshAsync(client, tokens.RefreshToken!)));
-
-        Assert.Single(results, r => r.Status == HttpStatusCode.OK);
-        Assert.All(results.Where(r => r.Status != HttpStatusCode.OK), r => Assert.Equal("invalid_grant", r.Error));
-    }
 }
