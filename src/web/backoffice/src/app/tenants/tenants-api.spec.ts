@@ -33,7 +33,7 @@ describe('TenantsApi', () => {
   }
 
   it('asks only for the size when nothing else is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', size: 25, after: null, includeTotal: false }));
+    const answer = firstValueFrom(api.list({ q: '  ', filters: {}, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === TenantsApi.url);
     expect(request.request.method).toBe('GET');
@@ -45,13 +45,13 @@ describe('TenantsApi', () => {
   });
 
   it('sends the trimmed search, the cursor and the total request', () => {
-    api.list({ q: ' Acme ', size: 10, after: 'c1', includeTotal: true }).subscribe();
+    api.list({ q: ' Acme ', filters: {}, size: 10, after: 'c1', includeTotal: true }).subscribe();
 
     expect(params(TenantsApi.url)).toEqual({ size: '10', q: 'Acme', after: 'c1', includeTotal: 'true' });
   });
 
   it('marks the list as background only when asked', () => {
-    const request = { q: '', size: 25, after: null, includeTotal: false };
+    const request = { q: '', filters: {}, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
     api.list({ ...request, after: 'c2' }, { background: true }).subscribe();
 

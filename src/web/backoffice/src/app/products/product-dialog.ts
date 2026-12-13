@@ -6,8 +6,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
-import { CurrenciesApi, CurrencyItem } from '../currencies/currencies-api';
+import { firstValueFrom, forkJoin, map, of } from 'rxjs';
+import { CurrenciesApi } from '../currencies/currencies-api';
+import { LookupSelect, LookupSelectValue, LookupSource } from '../lookups/lookup-select';
 import { problemOf } from '../problems';
 import { IdempotencyKeys } from '../stock/idempotency-key';
 import { StockApi, StockReceipt } from '../stock/stock-api';
@@ -24,6 +25,7 @@ const quantityMessage = 'Enter a whole number above zero, or leave it empty.';
 const stockFailure = 'The stock could not be received.';
 const notYetKnown = 'not-found';
 const retryDelay = 500;
+const currencyNamesSize = 100;
 const retryWindow = 5000;
 const receiveAttempts = retryWindow / retryDelay + 1;
 
@@ -71,7 +73,7 @@ type LoadState = 'loading' | 'failed' | 'ready';
 
 @Component({
   selector: 'app-product-dialog',
-  imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatProgressBarModule, FormField],
+  imports: [MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatProgressBarModule, FormField, LookupSelect],
   template: `
     <h2 mat-dialog-title>{{ editing ? 'Edit product' : 'Create product' }}</h2>
     <form novalidate (submit)="onSubmit($event)">
@@ -121,14 +123,14 @@ type LoadState = 'loading' | 'failed' | 'ready';
                     <mat-error>{{ error.message }}</mat-error>
                   }
                 </mat-form-field>
-                <mat-form-field>
-                  <mat-label>Currency</mat-label>
-                  <mat-select data-field="currency" [value]="model().currency" (selectionChange)="chooseCurrency($event.value)">
-                    @for (currency of currencies(); track currency.code) {
-                      <mat-option [value]="currency.code">{{ currency.code }} · {{ currency.name }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-lookup-select
+                  data-field="currency"
+                  label="Currency"
+                  required
+                  [source]="currencySource"
+                  [value]="model().currency || null"
+                  (valueChange)="chooseCurrency($event)"
+                />
               </div>
               @if (stockWarehouses().length > 0) {
                 <h3>First stock (optional)</h3>
@@ -198,7 +200,21 @@ export class ProductDialog {
 
   protected readonly editing = this.data.id !== null;
   protected readonly load = signal<LoadState>('loading');
-  protected readonly currencies = signal<CurrencyItem[]>([]);
+  protected readonly currencySource: LookupSource = {
+    page: (request, options) => {
+      const codes = request.codes ?? [];
+      const q = codes.length === 1 ? codes[0]! : (request.q ?? '');
+      const size = codes.length > 0 ? currencyNamesSize : request.size;
+      return this.currenciesApi.list({ q, filters: {}, size, after: request.after ?? null, includeTotal: false }, options).pipe(
+        map((list) => ({
+          items: list.items
+            .filter((currency) => codes.length === 0 || codes.includes(currency.code))
+            .map((currency) => ({ id: currency.code, code: currency.code, name: `${currency.code} · ${currency.name}` })),
+          nextCursor: codes.length > 0 ? null : list.nextCursor,
+        })),
+      );
+    },
+  };
   protected readonly model = signal<ProductModel>({ sku: '', name: '', description: '', price: '', currency: '', firstQuantity: '' });
   protected readonly topError = signal<string | null>(null);
   protected readonly stockWarehouses = signal<WarehouseItem[]>([]);
@@ -240,7 +256,7 @@ export class ProductDialog {
   }
 
   private offerFirstStock(): void {
-    this.stockApi.list({ q: '', warehouseId: null, size: 1, after: null, includeTotal: false }, { background: true }).subscribe({
+    this.stockApi.list({ q: '', filters: { warehouseId: null }, size: 1, after: null, includeTotal: false }, { background: true }).subscribe({
       next: (list) => {
         if (!list.actions?.canReceive) {
           return;
@@ -276,9 +292,9 @@ export class ProductDialog {
   protected start(): void {
     this.load.set('loading');
     const id = this.data.id;
-    forkJoin({ currencies: this.currenciesApi.list(), product: id ? this.products.get(id) : of(null) }).subscribe({
+    const currencies = this.currenciesApi.list({ q: '', filters: {}, size: 1, after: null, includeTotal: false });
+    forkJoin({ currencies, product: id ? this.products.get(id) : of(null) }).subscribe({
       next: ({ currencies, product }) => {
-        this.currencies.set(currencies.items);
         if (product) {
           this.model.set({
             sku: product.sku,
@@ -289,8 +305,8 @@ export class ProductDialog {
             firstQuantity: '',
           });
         } else {
-          const preferred = currencies.items.find((currency) => currency.isDefault) ?? currencies.items[0];
-          this.model.update((model) => ({ ...model, currency: preferred?.code ?? '' }));
+          const preferred = currencies.defaultCurrency?.code ?? currencies.items[0]?.code ?? '';
+          this.model.update((model) => ({ ...model, currency: preferred }));
         }
 
         this.load.set('ready');
@@ -299,8 +315,8 @@ export class ProductDialog {
     });
   }
 
-  protected chooseCurrency(code: string): void {
-    this.model.update((model) => ({ ...model, currency: code }));
+  protected chooseCurrency(value: LookupSelectValue): void {
+    this.model.update((model) => ({ ...model, currency: typeof value === 'string' ? value : '' }));
   }
 
   protected onSubmit(event: Event): void {

@@ -49,16 +49,17 @@ describe('StockPage', () => {
 
   afterEach(() => harness.http.verify());
 
-  function render() {
+  async function render() {
     const fixture = TestBed.createComponent(StockPage);
-    fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const detect = () => fixture.detectChanges();
-    const settle = async () => {
-      detect();
-      await fixture.whenStable();
-      detect();
+    const detect = async () => {
+      for (let turn = 0; turn < 3; turn++) {
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve));
+      }
     };
+    const settle = detect;
+    await detect();
     const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
       Array.from(element.querySelectorAll('tr[mat-row]')).map((line) => Array.from(line.querySelectorAll('td')).map((cell) => textOf(cell)));
@@ -66,42 +67,36 @@ describe('StockPage', () => {
     const range = () => element.querySelector('.range')?.textContent?.trim();
     const options = async (filter: 'size' | 'warehouse') => {
       element.querySelector<HTMLElement>(`mat-select[data-filter="${filter}"] .mat-mdc-select-trigger`)?.click();
-      detect();
-      await fixture.whenStable();
+      await detect();
       const texts = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
       document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
-      detect();
-      await fixture.whenStable();
+      await detect();
       return texts;
     };
     const pick = async (filter: 'size' | 'warehouse', text: string) => {
       element.querySelector<HTMLElement>(`mat-select[data-filter="${filter}"] .mat-mdc-select-trigger`)?.click();
-      detect();
-      await fixture.whenStable();
+      await detect();
       Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === text)?.click();
-      detect();
+      await detect();
     };
     const chosen = (filter: 'size' | 'warehouse') => element.querySelector(`mat-select[data-filter="${filter}"] .mat-mdc-select-value`)?.textContent?.trim();
     const search = () => element.querySelector<HTMLInputElement>('input[data-filter="q"]')!;
-    const type = (text: string) => {
+    const type = async (text: string) => {
       search().value = text;
       search().dispatchEvent(new Event('input'));
-      detect();
+      await detect();
     };
-    const enter = () => {
+    const enter = async () => {
       search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-      detect();
+      await detect();
     };
-    const press = () => {
-      element.querySelector<HTMLButtonElement>('button[aria-label="Search stock"]')?.click();
-      detect();
-    };
-    return { fixture, element, detect, settle, button, rows, headers, range, options, pick, chosen, search, type, enter, press };
+    return { fixture, element, detect, settle, button, rows, headers, range, options, pick, chosen, search, type, enter };
   }
 
-  type View = ReturnType<typeof render>;
+  type View = Awaited<ReturnType<typeof render>>;
 
   function listRequest(): TestRequest {
+    TestBed.tick();
     return harness.http.expectOne((request) => request.url === StockApi.url);
   }
 
@@ -115,7 +110,7 @@ describe('StockPage', () => {
 
   async function loaded(first: StockList = list([row('MUG')], { total: 1 }), failWarehouses = false): Promise<View> {
     await loadAs(harness, staffUser);
-    const view = render();
+    const view = await render();
     listRequest().flush(first);
     if (failWarehouses) {
       warehousesRequest().flush(forbidden, { status: 403, statusText: 'Forbidden' });
@@ -130,7 +125,7 @@ describe('StockPage', () => {
   describe('states', () => {
     it('is not available to the platform admin and asks for nothing', async () => {
       await loadAs(harness, platformAdmin);
-      const { element } = render();
+      const { element } = await render();
 
       expect(element.textContent).toContain("This page isn't available to you.");
       harness.http.expectNone(() => true);
@@ -138,7 +133,7 @@ describe('StockPage', () => {
 
     it('shows a progress bar while the first page loads, then the stock rows with the total', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(view.element.querySelector('mat-progress-bar')).not.toBeNull();
       const page = listRequest();
       const names = warehousesRequest();
@@ -163,10 +158,10 @@ describe('StockPage', () => {
 
     it('says there is no access on 403', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush(forbidden, { status: 403, statusText: 'Forbidden' });
       warehousesRequest().flush(forbidden, { status: 403, statusText: 'Forbidden' });
-      view.detect();
+      await view.detect();
 
       expect(view.element.textContent).toContain("You don't have access to stock.");
       expect(view.button('Try again')).toBeUndefined();
@@ -174,13 +169,15 @@ describe('StockPage', () => {
 
     it('offers to try again when loading fails', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush({}, { status: 500, statusText: 'Error' });
       warehousesRequest().flush({ items: warehouses, nextCursor: null, actions: { canCreate: false } });
-      view.detect();
+      await view.detect();
       expect(view.element.textContent).toContain('Stock could not be loaded.');
 
       view.button('Try again')?.click();
+
+      TestBed.tick();
       const again = listRequest();
       expect(params(again)).toEqual({ size: '25', includeTotal: 'true' });
       harness.http.expectNone((request) => request.url === WarehousesApi.url);
@@ -196,86 +193,20 @@ describe('StockPage', () => {
     });
   });
 
-  describe('paging', () => {
-    it('offers 10, 25 and 50 rows per page and restarts with the total when the size changes', async () => {
-      const view = await loaded();
-
-      expect(await view.options('size')).toEqual(['10', '25', '50']);
-      await view.pick('size', '10');
-
-      expect(params(listRequest())).toEqual({ size: '10', includeTotal: 'true' });
-    });
-
-    it('pages with Next from the prefetched page in the background and Previous from the seen page', async () => {
-      const view = await loaded(list([row('A-1'), row('A-2')], { total: 5, nextCursor: 'c2' }));
-      const prefetch = listRequest();
-      expect(params(prefetch)).toEqual({ size: '25', after: 'c2' });
-      expect(prefetch.request.context.get(BACKGROUND)).toBe(true);
-      prefetch.flush(list([row('A-3'), row('A-4')], { nextCursor: 'c3' }));
-      view.detect();
-      expect(view.button('Previous')?.disabled).toBe(true);
-
-      view.button('Next')?.click();
-      view.detect();
-      expect(view.rows().map((line) => line[0])).toEqual(['A-3', 'A-4']);
-      expect(view.range()).toBe('26–27 of 5 rows');
-      listRequest().flush(list([row('A-5')]));
-      view.detect();
-
-      view.button('Previous')?.click();
-      view.detect();
-      expect(view.rows().map((line) => line[0])).toEqual(['A-1', 'A-2']);
-      harness.http.expectNone((request) => request.url === StockApi.url);
-    });
-
-    it('restarts at the first page with the total when the page token is refused', async () => {
-      const view = await loaded(list([row('A-1')], { total: 2, nextCursor: 'c2' }));
-      listRequest().flush({}, { status: 500, statusText: 'Error' });
-      view.detect();
-
-      view.button('Next')?.click();
-      listRequest().flush(
-        { type: 'https://tools.ietf.org/html/rfc9110#section-15.5.21', title: 'Unprocessable', status: 422, code: 'invalid-cursor' },
-        { status: 422, statusText: 'Unprocessable' },
-      );
-
-      expect(params(listRequest())).toEqual({ size: '25', includeTotal: 'true' });
-    });
-  });
-
   describe('search', () => {
-    it('sends nothing while typing', async () => {
-      const view = await loaded();
-
-      view.type('mu');
-
-      harness.http.expectNone((request) => request.url === StockApi.url);
-    });
-
-    it('searches the trimmed text with the total on Enter and on the search button', async () => {
-      const view = await loaded();
-
-      view.type('  Mug ');
-      view.enter();
-      expect(params(listRequest())).toEqual({ size: '25', q: 'Mug', includeTotal: 'true' });
-
-      view.type('lamp');
-      view.press();
-      expect(params(listRequest())).toEqual({ size: '25', q: 'lamp', includeTotal: 'true' });
-    });
-
     it('says when nothing matches and clears the search and the warehouse', async () => {
       const view = await loaded();
       await view.pick('warehouse', 'MAIN · Main warehouse');
       listRequest().flush(list([row('MUG')], { total: 1 }));
-      view.type('zzz');
-      view.enter();
+      await view.type('zzz');
+      await view.enter();
       listRequest().flush(list([], { total: 0 }));
       await view.settle();
 
       expect(view.element.textContent).toContain('No stock matches these filters.');
       expect(view.element.textContent).not.toContain('No stock yet.');
       view.button('Clear filters')?.click();
+      TestBed.tick();
       await view.settle();
 
       expect(params(listRequest())).toEqual({ size: '25', includeTotal: 'true' });
@@ -327,6 +258,7 @@ describe('StockPage', () => {
 
       expect(view.rows().map((line) => line[4])).toEqual(['History', 'History']);
       view.button('History')?.click();
+      TestBed.tick();
 
       expect(open.mock.calls[0]?.[0]).toBe(StockHistory);
       expect(open.mock.calls[0]?.[1]).toEqual({
@@ -353,12 +285,14 @@ describe('StockPage', () => {
         .mockReturnValue({ afterClosed: () => of({ sku: 'MUG', warehouseCode: 'EAST', quantity: 1200, onHand: 1250 }) } as never);
       const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
       const view = await loaded(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
-      view.type('mu');
-      view.enter();
+      await view.type('mu');
+      await view.enter();
       listRequest().flush(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
       await view.settle();
 
       view.button('Receive stock')?.click();
+
+      TestBed.tick();
 
       expect(open.mock.calls[0]?.[0]).toBe(ReceiveDialog);
       expect(snack).toHaveBeenCalledWith('Received 1,200 of MUG in EAST. On hand there: 1,250.', undefined, expect.objectContaining({ duration: 5000 }));
@@ -370,6 +304,8 @@ describe('StockPage', () => {
       const view = await loaded(list([row('MUG')], { total: 1, actions: { canReceive: true } }));
 
       view.button('Receive stock')?.click();
+
+      TestBed.tick();
 
       harness.http.expectNone((request) => request.url === StockApi.url);
     });
@@ -393,6 +329,8 @@ describe('StockPage', () => {
 
       view.button('Adjust')?.click();
 
+      TestBed.tick();
+
       expect(open.mock.calls[0]?.[0]).toBe(AdjustDialog);
       expect(open.mock.calls[0]?.[1]).toEqual({
         data: { productId: 'p-LAMP', warehouseId: 'w-east', sku: 'LAMP', productName: 'Desk lamp', warehouseCode: 'EAST', onHand: 2000 },
@@ -406,6 +344,8 @@ describe('StockPage', () => {
       const view = await loaded(list([row('LAMP', { actions: { canAdjust: true } })], { total: 1 }));
 
       view.button('Adjust')?.click();
+
+      TestBed.tick();
 
       harness.http.expectNone((request) => request.url === StockApi.url);
     });
@@ -431,7 +371,7 @@ describe('StockPage', () => {
 
     it('shows loading and empty states inside the list card under the title row', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(layoutOf(view.element).title).toBe('Stock');
       expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
 

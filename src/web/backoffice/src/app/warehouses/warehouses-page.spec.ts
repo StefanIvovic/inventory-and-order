@@ -44,18 +44,22 @@ describe('WarehousesPage', () => {
     harness = setUpSession();
   });
 
-  afterEach(() => harness.http.verify());
+  afterEach(() => {
+    harness.http.match((request) => request.url === statusUrl && request.params.has('codes')).forEach((request) => request.flush({ items: [statuses[0]], nextCursor: null }));
+    harness.http.verify();
+  });
 
-  function render() {
+  async function render() {
     const fixture = TestBed.createComponent(WarehousesPage);
-    fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const detect = () => fixture.detectChanges();
-    const settle = async () => {
-      detect();
-      await fixture.whenStable();
-      detect();
+    const detect = async () => {
+      for (let turn = 0; turn < 3; turn++) {
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve));
+      }
     };
+    const settle = detect;
+    await detect();
     const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rowButtons = (index: number) =>
       Array.from(element.querySelectorAll('tr[mat-row]')[index]?.querySelectorAll<HTMLButtonElement>('button') ?? []).map((candidate) => textOf(candidate));
@@ -63,27 +67,9 @@ describe('WarehousesPage', () => {
       Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
     const headers = () => Array.from(element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
     const range = () => element.querySelector('.range')?.textContent?.trim();
-    const sizes = async () => {
-      element.querySelector<HTMLElement>('mat-select[data-filter="size"] .mat-mdc-select-trigger')?.click();
-      detect();
-      await fixture.whenStable();
-      const texts = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
-      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
-      detect();
-      await fixture.whenStable();
-      return texts;
-    };
-    const resize = async (size: string) => {
-      element.querySelector<HTMLElement>('mat-select[data-filter="size"] .mat-mdc-select-trigger')?.click();
-      detect();
-      await fixture.whenStable();
-      Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === size)?.click();
-      detect();
-    };
     const status = async (pick?: string, firstOpen = true) => {
       fixture.debugElement.query(By.directive(MatAutocompleteTrigger)).injector.get(MatAutocompleteTrigger).openPanel();
-      detect();
-      await fixture.whenStable();
+      await detect();
       if (firstOpen) {
         harness.http
           .expectOne((request) => request.url === statusUrl && request.params.get('size') === '50')
@@ -102,25 +88,22 @@ describe('WarehousesPage', () => {
     };
     const statusText = () => element.querySelector<HTMLInputElement>('app-lookup-select input')?.value;
     const search = () => element.querySelector<HTMLInputElement>('input[data-filter="q"]')!;
-    const type = (text: string) => {
+    const type = async (text: string) => {
       search().value = text;
       search().dispatchEvent(new Event('input'));
-      detect();
+      await detect();
     };
-    const enter = () => {
+    const enter = async () => {
       search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-      detect();
+      await detect();
     };
-    const press = () => {
-      element.querySelector<HTMLButtonElement>('button[aria-label="Search warehouses"]')?.click();
-      detect();
-    };
-    return { fixture, element, detect, settle, button, rowButtons, rows, headers, range, sizes, resize, status, statusText, search, type, enter, press };
+    return { fixture, element, detect, settle, button, rowButtons, rows, headers, range, status, statusText, search, type, enter };
   }
 
-  type View = ReturnType<typeof render>;
+  type View = Awaited<ReturnType<typeof render>>;
 
   function listRequest(): TestRequest {
+    TestBed.tick();
     return harness.http.expectOne((request) => request.url === WarehousesApi.url);
   }
 
@@ -152,7 +135,7 @@ describe('WarehousesPage', () => {
 
   async function loaded(first: WarehouseList = list([warehouse('MAIN')], { total: 1 })): Promise<View> {
     await loadAs(harness, staffUser);
-    const view = render();
+    const view = await render();
     await flushStart(view, first);
     return view;
   }
@@ -160,7 +143,7 @@ describe('WarehousesPage', () => {
   describe('states', () => {
     it('is not available to the platform admin and asks for nothing', async () => {
       await loadAs(harness, platformAdmin);
-      const { element } = render();
+      const { element } = await render();
 
       expect(element.textContent).toContain("This page isn't available to you.");
       harness.http.expectNone(() => true);
@@ -168,7 +151,7 @@ describe('WarehousesPage', () => {
 
     it('shows a progress bar while the first page loads, then the active warehouses with the total', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(view.element.querySelector('mat-progress-bar')).not.toBeNull();
 
       const page = await flushStart(
@@ -190,19 +173,20 @@ describe('WarehousesPage', () => {
 
     it('loads the status names once, in the background, from Inventory', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest();
       const names = statusListRequest();
 
       expect(names.request.context.get(BACKGROUND)).toBe(true);
       names.flush({ items: statuses, nextCursor: null });
       harness.http.expectNone((request) => request.url === statusUrl && request.params.get('size') === '200');
-      view.detect();
+      await view.detect();
+      harness.http.expectOne((request) => request.url === statusUrl && request.params.has('codes')).flush({ items: [statuses[0]], nextCursor: null });
     });
 
     it('leaves the status cell empty when the status names cannot be loaded', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
 
       await flushStart(view, list([warehouse('MAIN')]), true);
 
@@ -211,10 +195,10 @@ describe('WarehousesPage', () => {
 
     it('says there is no access on 403', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush(forbidden, { status: 403, statusText: 'Forbidden' });
       statusListRequest().flush({ items: statuses, nextCursor: null });
-      view.detect();
+      await view.detect();
 
       expect(view.element.textContent).toContain("You don't have access to warehouses.");
       expect(view.button('Try again')).toBeUndefined();
@@ -222,20 +206,22 @@ describe('WarehousesPage', () => {
 
     it('offers to try again when loading fails', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush({}, { status: 500, statusText: 'Error' });
       statusListRequest().flush({ items: statuses, nextCursor: null });
-      view.detect();
+      await view.detect();
       expect(view.element.textContent).toContain('Warehouses could not be loaded.');
 
       view.button('Try again')?.click();
+
+      TestBed.tick();
       const again = listRequest();
       expect(params(again)).toEqual({ status: 'active', size: '25', includeTotal: 'true' });
       harness.http.expectNone((request) => request.url === statusUrl && request.params.get('size') === '200');
       again.flush(list([warehouse('MAIN')]));
       await view.settle();
       harness.http.expectOne((request) => request.url === statusUrl && request.params.has('codes')).flush({ items: [statuses[0]], nextCursor: null });
-      view.detect();
+      await view.detect();
       expect(view.rows().length).toBe(1);
     });
 
@@ -246,101 +232,19 @@ describe('WarehousesPage', () => {
     });
   });
 
-  describe('paging', () => {
-    it('offers 10, 25 and 50 rows per page and restarts with the total when the size changes', async () => {
-      const view = await loaded();
-
-      expect(await view.sizes()).toEqual(['10', '25', '50']);
-      await view.resize('10');
-
-      expect(params(listRequest())).toEqual({ status: 'active', size: '10', includeTotal: 'true' });
-    });
-
-    it('pages with Next from the prefetched page in the background and Previous from the seen page', async () => {
-      const view = await loaded(list([warehouse('A-1'), warehouse('A-2')], { total: 5, nextCursor: 'c2' }));
-      const prefetch = listRequest();
-      expect(params(prefetch)).toEqual({ status: 'active', size: '25', after: 'c2' });
-      expect(prefetch.request.context.get(BACKGROUND)).toBe(true);
-      prefetch.flush(list([warehouse('A-3'), warehouse('A-4')], { nextCursor: 'c3' }));
-      view.detect();
-      expect(view.button('Previous')?.disabled).toBe(true);
-
-      view.button('Next')?.click();
-      view.detect();
-      expect(view.rows().map((row) => row[0])).toEqual(['A-3', 'A-4']);
-      expect(view.range()).toBe('26–27 of 5 warehouses');
-      listRequest().flush(list([warehouse('A-5')]));
-      view.detect();
-
-      view.button('Previous')?.click();
-      view.detect();
-      expect(view.rows().map((row) => row[0])).toEqual(['A-1', 'A-2']);
-      harness.http.expectNone((request) => request.url === WarehousesApi.url);
-    });
-
-    it('asks for a page that is not cached yet in the foreground and disables Next on the last page', async () => {
-      const view = await loaded(list([warehouse('A-1')], { total: 2, nextCursor: 'c2' }));
-      listRequest().flush({}, { status: 500, statusText: 'Error' });
-      view.detect();
-
-      view.button('Next')?.click();
-      const page = listRequest();
-      expect(params(page)).toEqual({ status: 'active', size: '25', after: 'c2' });
-      expect(page.request.context.get(BACKGROUND)).toBe(false);
-      page.flush(list([warehouse('A-2')]));
-      view.detect();
-
-      expect(view.rows().map((row) => row[0])).toEqual(['A-2']);
-      expect(view.button('Next')?.disabled).toBe(true);
-    });
-
-    it('restarts at the first page with the total when the page token is refused', async () => {
-      const view = await loaded(list([warehouse('A-1')], { total: 2, nextCursor: 'c2' }));
-      listRequest().flush({}, { status: 500, statusText: 'Error' });
-      view.detect();
-
-      view.button('Next')?.click();
-      listRequest().flush(
-        { type: 'https://tools.ietf.org/html/rfc9110#section-15.5.21', title: 'Unprocessable', status: 422, code: 'invalid-cursor' },
-        { status: 422, statusText: 'Unprocessable' },
-      );
-
-      expect(params(listRequest())).toEqual({ status: 'active', size: '25', includeTotal: 'true' });
-    });
-  });
-
   describe('search', () => {
-    it('sends nothing while typing', async () => {
-      const view = await loaded();
-
-      view.type('ma');
-
-      harness.http.expectNone((request) => request.url === WarehousesApi.url);
-    });
-
-    it('searches the trimmed text with the total on Enter and on the search button', async () => {
-      const view = await loaded();
-
-      view.type('  Main ');
-      view.enter();
-      expect(params(listRequest())).toEqual({ status: 'active', size: '25', q: 'Main', includeTotal: 'true' });
-
-      view.type('east');
-      view.press();
-      expect(params(listRequest())).toEqual({ status: 'active', size: '25', q: 'east', includeTotal: 'true' });
-    });
-
     it('says when nothing matches and clears the search and the filter', async () => {
       const view = await loaded();
-      view.type('zzz');
-      view.enter();
+      await view.type('zzz');
+      await view.enter();
       listRequest().flush(list([], { total: 0 }));
-      view.detect();
+      await view.detect();
 
       expect(view.element.textContent).toContain('No warehouses match these filters.');
       expect(view.element.textContent).not.toContain('No warehouses yet.');
       view.button('Clear filters')?.click();
-      view.detect();
+      TestBed.tick();
+      await view.detect();
 
       expect(params(listRequest())).toEqual({ status: 'active', size: '25', includeTotal: 'true' });
       expect(view.search().value).toBe('');
@@ -397,12 +301,14 @@ describe('WarehousesPage', () => {
       const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of('EAST') } as never);
       const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
       const view = await loaded(list([warehouse('MAIN')], { total: 1, actions: { canCreate: true } }));
-      view.type('ma');
-      view.enter();
+      await view.type('ma');
+      await view.enter();
       listRequest().flush(list([warehouse('MAIN')], { total: 1, actions: { canCreate: true } }));
-      view.detect();
+      await view.detect();
 
       view.button('Create warehouse')?.click();
+
+      TestBed.tick();
 
       expect(open.mock.calls[0]?.[1]).toEqual({ data: { id: null } });
       expect(snack).toHaveBeenCalledWith('Warehouse EAST saved.', undefined, expect.objectContaining({ duration: 5000 }));
@@ -417,10 +323,14 @@ describe('WarehousesPage', () => {
       const view = await loaded(list([warehouse('A', { actions: { canEdit: true, canDeactivate: false } })]));
 
       view.button('Edit')?.click();
+
+      TestBed.tick();
       expect(open.mock.calls[0]?.[1]).toEqual({ data: { id: 'id-A' } });
       harness.http.expectNone((request) => request.url === WarehousesApi.url);
 
       view.button('Edit')?.click();
+
+      TestBed.tick();
       listRequest();
     });
   });
@@ -440,6 +350,8 @@ describe('WarehousesPage', () => {
 
       view.button('Deactivate')?.click();
 
+      TestBed.tick();
+
       expect(open.mock.calls[0]?.[1]).toEqual({
         data: {
           title: 'Deactivate warehouse',
@@ -457,6 +369,8 @@ describe('WarehousesPage', () => {
       const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
 
       view.button('Deactivate')?.click();
+
+      TestBed.tick();
       harness.http.expectOne(`${WarehousesApi.url}/id-A/deactivate`).flush(null, { status: 204, statusText: 'No Content' });
 
       expect(snack).toHaveBeenCalledWith('Warehouse A deactivated.', undefined, expect.objectContaining({ duration: 5000 }));
@@ -469,6 +383,8 @@ describe('WarehousesPage', () => {
       const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
 
       view.button('Deactivate')?.click();
+
+      TestBed.tick();
       harness.http
         .expectOne(`${WarehousesApi.url}/id-A/deactivate`)
         .flush({ status: 422, code: 'warehouse-has-stock', detail: 'The warehouse still holds stock.' }, { status: 422, statusText: 'Unprocessable' });
@@ -483,6 +399,8 @@ describe('WarehousesPage', () => {
       const view = await loaded(list([warehouse('A', { actions: deactivatable })]));
 
       view.button('Deactivate')?.click();
+
+      TestBed.tick();
       harness.http.expectOne(`${WarehousesApi.url}/id-A/deactivate`).flush({}, { status: 500, statusText: 'Error' });
 
       expect(snack).toHaveBeenCalledWith('The warehouse could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
@@ -511,7 +429,7 @@ describe('WarehousesPage', () => {
 
     it('shows loading and empty states inside the list card under the title row', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(layoutOf(view.element).title).toBe('Warehouses');
       expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
 

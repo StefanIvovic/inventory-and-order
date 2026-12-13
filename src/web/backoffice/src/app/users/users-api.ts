@@ -1,6 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DataRequest } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 
 export interface StaffItem {
@@ -21,15 +23,8 @@ export interface StaffList {
 }
 
 export interface StaffFilters {
-  q: string;
   status: string | null;
   role: string | null;
-}
-
-export interface StaffListRequest extends StaffFilters {
-  size: number;
-  after: string | null;
-  includeTotal: boolean;
 }
 
 export interface NewStaffUser {
@@ -43,30 +38,8 @@ export class UsersApi {
 
   private readonly http = inject(HttpClient);
 
-  list(request: StaffListRequest, options: RequestOptions = {}): Observable<StaffList> {
-    let params = new HttpParams().set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.status) {
-      params = params.set('status', request.status);
-    }
-
-    if (request.role) {
-      params = params.set('role', request.role);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    if (request.includeTotal) {
-      params = params.set('includeTotal', true);
-    }
-
-    return this.http.get<StaffList>(UsersApi.url, { params, context: contextFor(options) });
+  list(request: DataRequest<StaffFilters>, options: RequestOptions = {}): Observable<StaffList> {
+    return this.http.get<StaffList>(UsersApi.url, { params: listParams(request), context: contextFor(options) });
   }
 
   create(user: NewStaffUser): Observable<{ id: string }> {

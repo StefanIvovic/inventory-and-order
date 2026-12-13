@@ -17,8 +17,8 @@ function currency(code: string, name: string, change: Partial<CurrencyItem> = {}
   return { code, name, minorUnits: 2, isDefault: false, actions: noActions, ...change };
 }
 
-function list(items: CurrencyItem[], canAdd = false): CurrencyList {
-  return { items, actions: { canAdd } };
+function list(items: CurrencyItem[], canAdd = false, change: Partial<CurrencyList> = {}): CurrencyList {
+  return { items, nextCursor: null, defaultCurrency: null, actions: { canAdd }, ...change };
 }
 
 describe('CurrenciesPage', () => {
@@ -30,11 +30,16 @@ describe('CurrenciesPage', () => {
 
   afterEach(() => harness.http.verify());
 
-  function render() {
+  async function render() {
     const fixture = TestBed.createComponent(CurrenciesPage);
-    fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const detect = () => fixture.detectChanges();
+    const detect = async () => {
+      for (let turn = 0; turn < 3; turn++) {
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+    };
+    await detect();
     const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const rows = () =>
       Array.from(element.querySelectorAll('tr[mat-row]')).map((row) => Array.from(row.querySelectorAll('td')).map((cell) => textOf(cell)));
@@ -46,21 +51,26 @@ describe('CurrenciesPage', () => {
   }
 
   function listRequest(): TestRequest {
-    return harness.http.expectOne(CurrenciesApi.url);
+    TestBed.tick();
+    return harness.http.expectOne((request) => request.url === CurrenciesApi.url && request.method === 'GET');
+  }
+
+  function params(request: TestRequest): Record<string, string | null> {
+    return Object.fromEntries(request.request.params.keys().map((key) => [key, request.request.params.get(key)]));
   }
 
   async function loaded(first: CurrencyList) {
     await loadAs(harness, staffUser);
-    const view = render();
+    const view = await render();
     listRequest().flush(first);
-    view.detect();
+    await view.detect();
     return view;
   }
 
   describe('states', () => {
     it('is not available to the platform admin and asks for nothing', async () => {
       await loadAs(harness, platformAdmin);
-      const { element } = render();
+      const { element } = await render();
 
       expect(element.textContent).toContain("This page isn't available to you.");
       harness.http.expectNone(() => true);
@@ -68,11 +78,11 @@ describe('CurrenciesPage', () => {
 
     it('shows a progress bar while loading, then each currency with a Default marker', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(view.element.querySelector('mat-progress-bar')).not.toBeNull();
 
       listRequest().flush(list([currency('EUR', 'Euro', { isDefault: true }), currency('JPY', 'Yen', { minorUnits: 0 })]));
-      view.detect();
+      await view.detect();
 
       expect(view.rows().map((row) => row.slice(0, 4))).toEqual([
         ['EUR', 'Euro', '2', 'Default'],
@@ -83,9 +93,9 @@ describe('CurrenciesPage', () => {
 
     it('says there is no access on 403', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush(forbidden, { status: 403, statusText: 'Forbidden' });
-      view.detect();
+      await view.detect();
 
       expect(view.element.textContent).toContain("You don't have access to currencies.");
       expect(view.button('Try again')).toBeUndefined();
@@ -93,15 +103,52 @@ describe('CurrenciesPage', () => {
 
     it('offers to try again when loading fails', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       listRequest().flush({}, { status: 500, statusText: 'Error' });
-      view.detect();
+      await view.detect();
       expect(view.element.textContent).toContain('Currencies could not be loaded.');
 
       view.button('Try again')?.click();
+
+      TestBed.tick();
       listRequest().flush(list([currency('EUR', 'Euro', { isDefault: true })]));
-      view.detect();
+      await view.detect();
       expect(view.rows().length).toBe(1);
+    });
+  });
+
+  describe('search and paging', () => {
+    it('loads the first page with the total and shows the range', async () => {
+      await loadAs(harness, staffUser);
+      const view = await render();
+      const first = listRequest();
+
+      expect(params(first)).toEqual({ size: '25', includeTotal: 'true' });
+      first.flush(list([currency('EUR', 'Euro', { isDefault: true }), currency('JPY', 'Yen')], false, { total: 30, nextCursor: 'c2' }));
+      await view.detect();
+      expect(view.element.querySelector('.range')?.textContent?.trim()).toBe('1–2 of 30 currencies');
+      const prefetch = listRequest();
+      expect(params(prefetch)).toEqual({ size: '25', after: 'c2' });
+      prefetch.flush(list([currency('USD', 'Dollar')]));
+    });
+
+    it('searches code or name on Enter and says when nothing matches', async () => {
+      const view = await loaded(list([currency('EUR', 'Euro', { isDefault: true })], false, { total: 1 }));
+      const input = view.element.querySelector<HTMLInputElement>('input[data-filter="q"]')!;
+
+      expect(input.closest('mat-form-field')?.textContent).toContain('Search code or name');
+      input.value = ' zz ';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      const searched = listRequest();
+      expect(params(searched)).toEqual({ size: '25', q: 'zz', includeTotal: 'true' });
+      searched.flush(list([], false, { total: 0 }));
+      await view.detect();
+
+      expect(view.element.textContent).toContain('No currencies match these filters.');
+      view.button('Clear filters')?.click();
+      TestBed.tick();
+      expect(params(listRequest())).toEqual({ size: '25', includeTotal: 'true' });
     });
   });
 
@@ -136,6 +183,8 @@ describe('CurrenciesPage', () => {
 
       view.button('Add currency')?.click();
 
+      TestBed.tick();
+
       expect(snack).toHaveBeenCalledWith('CHF added.', undefined, expect.objectContaining({ duration: 5000 }));
       listRequest();
     });
@@ -146,7 +195,9 @@ describe('CurrenciesPage', () => {
 
       view.button('Add currency')?.click();
 
-      harness.http.expectNone(CurrenciesApi.url);
+      TestBed.tick();
+
+      harness.http.expectNone((request) => request.url === CurrenciesApi.url);
     });
   });
 
@@ -156,6 +207,8 @@ describe('CurrenciesPage', () => {
       const view = await loaded(list([currency('CHF', 'Franc', { actions: { canRemove: false, canSetDefault: true } })]));
 
       view.rowButton(0, 'Make default')?.click();
+
+      TestBed.tick();
       const request = harness.http.expectOne(CurrenciesApi.defaultUrl);
       expect(request.request.body).toEqual({ currency: 'CHF' });
       request.flush(null, { status: 204, statusText: 'No Content' });
@@ -169,6 +222,8 @@ describe('CurrenciesPage', () => {
       const view = await loaded(list([currency('CHF', 'Franc', { actions: { canRemove: false, canSetDefault: true } })]));
 
       view.rowButton(0, 'Make default')?.click();
+
+      TestBed.tick();
       harness.http
         .expectOne(CurrenciesApi.defaultUrl)
         .flush({ status: 400, code: 'validation-failed', detail: 'One or more validation errors occurred.', errors: { currency: ['Not in the list.'] } }, { status: 400, statusText: 'Bad Request' });
@@ -187,6 +242,8 @@ describe('CurrenciesPage', () => {
 
       view.rowButton(0, 'Remove')?.click();
 
+      TestBed.tick();
+
       expect(open.mock.calls[0]?.[1]).toEqual({
         data: { title: 'Remove currency', text: 'Remove USD (Dollar) from the currencies products can use?', confirm: 'Remove', destructive: true },
       });
@@ -199,6 +256,8 @@ describe('CurrenciesPage', () => {
       const view = await loaded(list([currency('USD', 'Dollar', { actions: removable })]));
 
       view.rowButton(0, 'Remove')?.click();
+
+      TestBed.tick();
       const request = harness.http.expectOne(`${CurrenciesApi.url}/USD`);
       expect(request.request.method).toBe('DELETE');
       request.flush(null, { status: 204, statusText: 'No Content' });
@@ -216,6 +275,8 @@ describe('CurrenciesPage', () => {
       const view = await loaded(list([currency('USD', 'Dollar', { actions: removable })]));
 
       view.rowButton(0, 'Remove')?.click();
+
+      TestBed.tick();
       harness.http.expectOne(`${CurrenciesApi.url}/USD`).flush({ status: 409, code, detail }, { status: 409, statusText: 'Conflict' });
 
       expect(snack).toHaveBeenCalledWith(detail, undefined, expect.objectContaining({ duration: 5000 }));
@@ -228,6 +289,8 @@ describe('CurrenciesPage', () => {
       const view = await loaded(list([currency('USD', 'Dollar', { actions: removable })]));
 
       view.rowButton(0, 'Remove')?.click();
+
+      TestBed.tick();
       harness.http.expectOne(`${CurrenciesApi.url}/USD`).flush({}, { status: 500, statusText: 'Error' });
 
       expect(snack).toHaveBeenCalledWith('The currency could not be changed. Please try again.', undefined, expect.objectContaining({ duration: 5000 }));
@@ -252,7 +315,7 @@ describe('CurrenciesPage', () => {
 
     it('shows loading inside the list card under the title row', async () => {
       await loadAs(harness, staffUser);
-      const view = render();
+      const view = await render();
       expect(layoutOf(view.element).title).toBe('Currencies');
       expect(layoutOf(view.element).list?.querySelector('mat-progress-bar')).not.toBeNull();
       listRequest().flush(list([]));

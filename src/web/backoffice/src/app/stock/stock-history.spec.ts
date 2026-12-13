@@ -1,10 +1,13 @@
 import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BACKGROUND } from '../loading/loading.interceptor';
 import { LookupsApi } from '../lookups/lookups-api';
 import { SessionHarness, loadAs, setUpSession, staffUser } from '../session/testing/session-harness';
 import { inventoryService } from '../warehouses/warehouses-api';
+import { paramsOf, renderTable } from '../testing/table-view';
 import { StockApi, StockEntry } from './stock-api';
 import { StockHistory, StockHistoryData } from './stock-history';
 
@@ -37,29 +40,28 @@ describe('StockHistory', () => {
 
   afterEach(() => harness.http.verify());
 
-  function render() {
-    const fixture = TestBed.createComponent(StockHistory);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    const settle = async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+  async function render() {
+    const view = await renderTable(StockHistory);
+    const headers = () => Array.from(view.element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
+    const pick = async (index: number, url: string, option: string) => {
+      view.fixture.debugElement.queryAll(By.directive(MatAutocompleteTrigger))[index]!.injector.get(MatAutocompleteTrigger).openPanel();
+      await view.detect();
+      harness.http.expectOne((request) => request.url === url && request.params.get('size') === '50').flush({ items: url === kindsUrl ? kinds : reasons, nextCursor: null });
+      await view.detect();
+      Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((candidate) => candidate.textContent?.trim() === option)!.click();
+      await view.detect();
     };
-    const rows = () =>
-      Array.from(element.querySelectorAll('tr[mat-row]')).map((line) => Array.from(line.querySelectorAll('td')).map((cell) => cell.textContent?.trim()));
-    const headers = () => Array.from(element.querySelectorAll('th')).map((cell) => cell.textContent?.trim());
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
-    return { element, settle, rows, headers, button };
+    return { ...view, headers, pick };
   }
 
   function entriesRequest(): TestRequest {
+    TestBed.tick();
     return harness.http.expectOne((request) => request.url === entriesUrl);
   }
 
   function lookups(failKinds = false) {
-    const kindList = harness.http.expectOne((request) => request.url === kindsUrl);
-    const reasonList = harness.http.expectOne((request) => request.url === reasonsUrl);
+    const kindList = harness.http.expectOne((request) => request.url === kindsUrl && request.params.get('size') === '200');
+    const reasonList = harness.http.expectOne((request) => request.url === reasonsUrl && request.params.get('size') === '200');
     expect(kindList.request.context.get(BACKGROUND)).toBe(true);
     expect(reasonList.request.context.get(BACKGROUND)).toBe(true);
     if (failKinds) {
@@ -71,14 +73,13 @@ describe('StockHistory', () => {
     reasonList.flush({ items: reasons, nextCursor: null });
   }
 
-  it('names the product and the warehouse, then lists the entries newest first with the lookup names', async () => {
-    const view = render();
+  it('names the product and the warehouse, then lists the entries newest first with the lookup names and the total', async () => {
+    const view = await render();
     expect(view.element.querySelector('h2')?.textContent?.trim()).toBe('History of MUG in MAIN');
     expect(view.element.textContent).toContain('Mug');
-    expect(view.element.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(view.element.querySelector('mat-progress-bar')?.getAttribute('aria-label')).toBe('Loading the history');
     const page = entriesRequest();
-    expect(page.request.params.get('size')).toBe('25');
-    expect(page.request.params.has('after')).toBe(false);
+    expect(paramsOf(page)).toEqual({ size: '25', includeTotal: 'true' });
     page.flush({
       items: [
         entry('e-3', { kind: 'adjusted', quantity: -2, reason: 'damaged', onHandAfter: 1203, userEmail: null }),
@@ -86,9 +87,10 @@ describe('StockHistory', () => {
         entry('e-1', { quantity: 205, onHandAfter: 205 }),
       ],
       nextCursor: null,
+      total: 3,
     });
     lookups();
-    await view.settle();
+    await view.detect();
 
     expect(view.headers()).toEqual(['When', 'Change', 'Quantity', 'Reason', 'On hand after', 'By']);
     expect(view.rows().map((line) => line.slice(1))).toEqual([
@@ -97,82 +99,99 @@ describe('StockHistory', () => {
       ['Goods in', '+205', '', '205', 'clerk@acme.test'],
     ]);
     expect(view.rows()[0]?.[0]).toMatch(/2026/);
-    expect(view.button('Show more')).toBeUndefined();
-    expect(view.element.querySelector('mat-progress-bar')).toBeNull();
+    expect(view.range()).toBe('1–3 of 3 entries');
+    expect(view.element.querySelector('mat-card')).toBeNull();
   });
 
-  it('shows more pages below the first and stops at the last one', async () => {
-    const view = render();
-    entriesRequest().flush({ items: [entry('e-3'), entry('e-2')], nextCursor: 'c2' });
+  it('pages with Previous and Next instead of Show more', async () => {
+    const view = await render();
+    entriesRequest().flush({ items: [entry('e-3'), entry('e-2')], nextCursor: 'c2', total: 3 });
     lookups();
-    await view.settle();
+    await view.detect();
+    const prefetch = entriesRequest();
+    expect(paramsOf(prefetch)).toEqual({ size: '25', after: 'c2' });
+    prefetch.flush({ items: [entry('e-1')], nextCursor: null });
+    await view.detect();
 
-    view.button('Show more')?.click();
-    const more = entriesRequest();
-    expect(more.request.params.get('after')).toBe('c2');
-    more.flush({ items: [entry('e-1')], nextCursor: null });
-    await view.settle();
-
-    expect(view.rows().length).toBe(3);
     expect(view.button('Show more')).toBeUndefined();
+    view.button('Next')?.click();
+    await view.detect();
+
+    expect(view.rows().length).toBe(1);
+    expect(view.range()).toBe('26–26 of 3 entries');
+    expect(view.button('Next')?.disabled).toBe(true);
+  });
+
+  it('searches the email and filters by kind and reason, from the first page with the total', async () => {
+    const view = await render();
+    entriesRequest().flush({ items: [entry('e-1')], nextCursor: null, total: 1 });
+    lookups();
+    await view.detect();
+
+    await view.search(' clerk ');
+    const searched = entriesRequest();
+    expect(paramsOf(searched)).toEqual({ size: '25', q: 'clerk', includeTotal: 'true' });
+    searched.flush({ items: [entry('e-1')], nextCursor: null, total: 1 });
+    await view.detect();
+
+    await view.pick(0, kindsUrl, 'Correction');
+    const byKind = entriesRequest();
+    expect(paramsOf(byKind)).toEqual({ size: '25', q: 'clerk', kind: 'adjusted', includeTotal: 'true' });
+    byKind.flush({ items: [entry('e-2', { kind: 'adjusted', reason: 'lost' })], nextCursor: null, total: 1 });
+    await view.detect();
+
+    await view.pick(1, reasonsUrl, 'Broken');
+    const byReason = entriesRequest();
+    expect(paramsOf(byReason)).toEqual({ size: '25', q: 'clerk', kind: 'adjusted', reason: 'damaged', includeTotal: 'true' });
+    byReason.flush({ items: [], nextCursor: null, total: 0 });
+    await view.detect();
+
+    expect(view.element.textContent).toContain('No entries match these filters.');
+    view.button('Clear filters')?.click();
+    expect(paramsOf(entriesRequest())).toEqual({ size: '25', includeTotal: 'true' });
   });
 
   it('leaves the names empty when the lookups cannot be loaded', async () => {
-    const view = render();
+    const view = await render();
     entriesRequest().flush({ items: [entry('e-1')], nextCursor: null });
     lookups(true);
-    await view.settle();
+    await view.detect();
 
     expect(view.rows()[0]?.[1]).toBe('');
   });
 
   it('offers to try again when the history cannot be loaded', async () => {
-    const view = render();
+    const view = await render();
     entriesRequest().flush({}, { status: 500, statusText: 'Error' });
     lookups();
-    await view.settle();
+    await view.detect();
     expect(view.element.textContent).toContain('The history could not be loaded.');
 
     view.button('Try again')?.click();
     entriesRequest().flush({ items: [entry('e-1')], nextCursor: null });
-    await view.settle();
+    await view.detect();
 
     expect(view.rows().length).toBe(1);
-  });
-
-  it('keeps the shown entries and offers to try again when a later page fails', async () => {
-    const view = render();
-    entriesRequest().flush({ items: [entry('e-2')], nextCursor: 'c2' });
-    lookups();
-    await view.settle();
-
-    view.button('Show more')?.click();
-    entriesRequest().flush({}, { status: 500, statusText: 'Error' });
-    await view.settle();
-
-    expect(view.rows().length).toBe(1);
-    expect(view.element.textContent).toContain('More entries could not be loaded.');
-    view.button('Try again')?.click();
-    expect(entriesRequest().request.params.get('after')).toBe('c2');
   });
 
   it('says when there is no access', async () => {
-    const view = render();
+    const view = await render();
     entriesRequest().flush({ status: 403, code: 'permission-denied' }, { status: 403, statusText: 'Forbidden' });
     lookups();
-    await view.settle();
+    await view.detect();
 
     expect(view.element.textContent).toContain("You don't have access to stock history.");
     expect(view.button('Try again')).toBeUndefined();
   });
 
-  it('has a Close button', async () => {
-    const view = render();
-    entriesRequest().flush({ items: [], nextCursor: null });
+  it('says when there are no entries yet, and has a Close button', async () => {
+    const view = await render();
+    entriesRequest().flush({ items: [], nextCursor: null, total: 0 });
     lookups();
-    await view.settle();
+    await view.detect();
 
     expect(view.element.textContent).toContain('No entries yet.');
+    expect(view.button('Clear filters')).toBeUndefined();
     expect(view.button('Close')).toBeDefined();
   });
 });

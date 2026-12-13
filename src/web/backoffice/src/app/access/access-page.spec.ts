@@ -35,9 +35,10 @@ describe('AccessPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const detect = async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      for (let turn = 0; turn < 3; turn++) {
+        fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve));
+      }
     };
     const tabs = () => Array.from(element.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent?.trim());
     const openTab = async (label: string) => {
@@ -63,6 +64,7 @@ describe('AccessPage', () => {
   }
 
   function staffOf(service: AccessService): TestRequest {
+    TestBed.tick();
     return harness.http.expectOne((request) => request.url === `${service.url}/staff`);
   }
 

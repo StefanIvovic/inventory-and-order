@@ -43,11 +43,11 @@ describe('ProductsApi', () => {
   }
 
   it('lists with the status and size only when nothing else is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', status: 'active', size: 25, after: null, includeTotal: false }));
+    const answer = firstValueFrom(api.list({ q: '  ', filters: { status: 'active' }, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === '/api/product/products');
     expect(request.request.method).toBe('GET');
-    expect(request.request.params.keys()).toEqual(['status', 'size']);
+    expect(request.request.params.keys()).toEqual(['size', 'status']);
     expect(request.request.params.get('status')).toBe('active');
     expect(request.request.params.get('size')).toBe('25');
     request.flush(list);
@@ -56,13 +56,13 @@ describe('ProductsApi', () => {
   });
 
   it('sends the trimmed search, the cursor and the total request', () => {
-    api.list({ q: ' Red ', status: 'all', size: 10, after: 'c1', includeTotal: true }).subscribe();
+    api.list({ q: ' Red ', filters: { status: 'all' }, size: 10, after: 'c1', includeTotal: true }).subscribe();
 
     expect(params()).toEqual({ status: 'all', size: '10', q: 'Red', after: 'c1', includeTotal: 'true' });
   });
 
   it('marks the list as background only when asked', () => {
-    const request = { q: '', status: 'active', size: 25, after: null, includeTotal: false };
+    const request = { q: '', filters: { status: 'active' }, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
     api.list({ ...request, after: 'c2' }, { background: true }).subscribe();
 

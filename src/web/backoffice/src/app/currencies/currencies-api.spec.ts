@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { BACKGROUND } from '../loading/loading.interceptor';
 import { CurrenciesApi, CurrencyList } from './currencies-api';
 
 describe('CurrenciesApi', () => {
@@ -16,18 +17,31 @@ describe('CurrenciesApi', () => {
 
   afterEach(() => http.verify());
 
-  it('lists the tenant currencies', async () => {
+  it('lists a page of the tenant currencies', async () => {
     const list: CurrencyList = {
       items: [{ code: 'EUR', name: 'Euro', minorUnits: 2, isDefault: true, actions: { canRemove: false, canSetDefault: false } }],
+      nextCursor: null,
+      total: 1,
+      defaultCurrency: { code: 'EUR', name: 'Euro' },
       actions: { canAdd: true },
     };
-    const answer = firstValueFrom(api.list());
+    const answer = firstValueFrom(api.list({ q: '', filters: {}, size: 25, after: null, includeTotal: true }));
 
-    const request = http.expectOne('/api/product/currencies');
+    const request = http.expectOne((candidate) => candidate.url === '/api/product/currencies');
     expect(request.request.method).toBe('GET');
+    expect(request.request.params.keys()).toEqual(['size', 'includeTotal']);
     request.flush(list);
 
     expect(await answer).toEqual(list);
+  });
+
+  it('searches and pages the currencies, in the background when asked', () => {
+    api.list({ q: ' eu ', filters: {}, size: 10, after: 'c1', includeTotal: false }, { background: true }).subscribe();
+
+    const request = http.expectOne((candidate) => candidate.url === '/api/product/currencies');
+    expect(Object.fromEntries(request.request.params.keys().map((key) => [key, request.request.params.get(key)]))).toEqual({ size: '10', q: 'eu', after: 'c1' });
+    expect(request.request.context.get(BACKGROUND)).toBe(true);
+    request.flush({ items: [], nextCursor: null, defaultCurrency: null, actions: { canAdd: false } });
   });
 
   it('adds a currency', () => {

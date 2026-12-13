@@ -1,6 +1,8 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DataRequest } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 import { inventoryService } from '../warehouses/warehouses-api';
 
@@ -34,11 +36,12 @@ export interface StockEntry {
 export interface StockEntryPage {
   items: StockEntry[];
   nextCursor: string | null;
+  total?: number;
 }
 
-export interface StockEntryRequest {
-  size: number;
-  after: string | null;
+export interface StockEntryFilters {
+  kind: string | null;
+  reason: string | null;
 }
 
 export interface StockReceipt {
@@ -59,12 +62,8 @@ export interface StockChangeAnswer {
   onHand: number;
 }
 
-export interface StockListRequest {
-  q: string;
+export interface StockFilters {
   warehouseId: string | null;
-  size: number;
-  after: string | null;
-  includeTotal: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -73,26 +72,8 @@ export class StockApi {
 
   private readonly http = inject(HttpClient);
 
-  list(request: StockListRequest, options: RequestOptions = {}): Observable<StockList> {
-    let params = new HttpParams().set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.warehouseId) {
-      params = params.set('warehouseId', request.warehouseId);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    if (request.includeTotal) {
-      params = params.set('includeTotal', true);
-    }
-
-    return this.http.get<StockList>(StockApi.url, { params, context: contextFor(options) });
+  list(request: DataRequest<StockFilters>, options: RequestOptions = {}): Observable<StockList> {
+    return this.http.get<StockList>(StockApi.url, { params: listParams(request), context: contextFor(options) });
   }
 
   receive(receipt: StockReceipt, idempotencyKey: string): Observable<StockChangeAnswer> {
@@ -103,14 +84,9 @@ export class StockApi {
     return this.http.post<StockChangeAnswer>(`${StockApi.url}/adjustments`, adjustment, { headers: StockApi.keyed(idempotencyKey) });
   }
 
-  entries(productId: string, warehouseId: string, request: StockEntryRequest): Observable<StockEntryPage> {
-    let params = new HttpParams().set('size', request.size);
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
+  entries(productId: string, warehouseId: string, request: DataRequest<StockEntryFilters>, options: RequestOptions = {}): Observable<StockEntryPage> {
     const url = `${StockApi.url}/${encodeURIComponent(productId)}/${encodeURIComponent(warehouseId)}/entries`;
-    return this.http.get<StockEntryPage>(url, { params });
+    return this.http.get<StockEntryPage>(url, { params: listParams(request), context: contextFor(options) });
   }
 
   private static keyed(idempotencyKey: string): HttpHeaders {
