@@ -1,17 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTableModule } from '@angular/material/table';
+import { catchError, of } from 'rxjs';
+import { DataColumn, DataFilters } from '../data-table/column';
+import { DataSource } from '../data-table/data-source';
+import { DataTable } from '../data-table/data-table';
+import { LookupSelect, LookupSelectValue } from '../lookups/lookup-select';
 import { LookupValue, LookupsApi } from '../lookups/lookups-api';
-import { problemOf } from '../problems';
 import { inventoryService } from '../warehouses/warehouses-api';
-import { StockApi, StockEntry } from './stock-api';
+import { StockApi, StockEntry, StockEntryFilters, StockEntryPage } from './stock-api';
 
-const pageSize = 25;
 const kindList = 'stock-entry-kind';
 const reasonList = 'adjustment-reason';
+const noFilters: StockEntryFilters = { kind: null, reason: null };
 
 export interface StockHistoryData {
   productId: string;
@@ -21,67 +24,53 @@ export interface StockHistoryData {
   warehouseCode: string;
 }
 
-type LoadState = 'loading' | 'no-access' | 'failed' | 'ready';
-
 @Component({
   selector: 'app-stock-history',
-  imports: [MatDialogModule, MatButtonModule, MatProgressBarModule, MatTableModule, DatePipe],
+  imports: [MatDialogModule, MatButtonModule, DatePipe, LookupSelect, DataTable, DataColumn, DataFilters],
   template: `
     <h2 mat-dialog-title>History of {{ data.sku }} in {{ data.warehouseCode }}</h2>
     <mat-dialog-content>
       <p class="product">{{ data.productName }}</p>
-      @switch (load()) {
-        @case ('loading') {
-          <mat-progress-bar mode="indeterminate" aria-label="Loading the history" />
-        }
-        @case ('no-access') {
-          <p>You don't have access to stock history.</p>
-        }
-        @case ('failed') {
-          <p>The history could not be loaded.</p>
-          <button mat-button type="button" (click)="start()">Try again</button>
-        }
-        @case ('ready') {
-          @if (entries().length === 0) {
-            <p>No entries yet.</p>
-          } @else {
-            <table mat-table [dataSource]="entries()">
-              <ng-container matColumnDef="at">
-                <th mat-header-cell *matHeaderCellDef>When</th>
-                <td mat-cell *matCellDef="let entry">{{ entry.at | date: 'medium' }}</td>
-              </ng-container>
-              <ng-container matColumnDef="kind">
-                <th mat-header-cell *matHeaderCellDef>Change</th>
-                <td mat-cell *matCellDef="let entry">{{ nameOf(kinds(), entry.kind) }}</td>
-              </ng-container>
-              <ng-container matColumnDef="quantity">
-                <th mat-header-cell *matHeaderCellDef>Quantity</th>
-                <td mat-cell *matCellDef="let entry" class="number">{{ signed(entry.quantity) }}</td>
-              </ng-container>
-              <ng-container matColumnDef="reason">
-                <th mat-header-cell *matHeaderCellDef>Reason</th>
-                <td mat-cell *matCellDef="let entry">{{ nameOf(reasons(), entry.reason) }}</td>
-              </ng-container>
-              <ng-container matColumnDef="onHandAfter">
-                <th mat-header-cell *matHeaderCellDef>On hand after</th>
-                <td mat-cell *matCellDef="let entry" class="number">{{ count(entry.onHandAfter) }}</td>
-              </ng-container>
-              <ng-container matColumnDef="user">
-                <th mat-header-cell *matHeaderCellDef>By</th>
-                <td mat-cell *matCellDef="let entry">{{ entry.userEmail ?? 'Unknown' }}</td>
-              </ng-container>
-              <tr mat-header-row *matHeaderRowDef="columns"></tr>
-              <tr mat-row *matRowDef="let row; columns: columns"></tr>
-            </table>
-          }
-          @if (moreFailed()) {
-            <p>More entries could not be loaded.</p>
-            <button mat-button type="button" (click)="more()">Try again</button>
-          } @else if (nextCursor()) {
-            <button mat-button type="button" [disabled]="fetching()" (click)="more()">Show more</button>
-          }
-        }
-      }
+      <app-data-table
+        appearance="dialog"
+        [source]="source"
+        noun="entries"
+        searchLabel="Search email"
+        [searchMaxLength]="256"
+        noneText="No entries yet."
+        loadingLabel="Loading the history"
+        noAccessMessage="You don't have access to stock history."
+        errorMessage="The history could not be loaded."
+        [(filters)]="filters"
+        [defaults]="noFilters"
+      >
+        <ng-container appFilters>
+          <app-lookup-select
+            data-filter="kind"
+            [typeCode]="kindList"
+            label="Change"
+            emptyLabel="All"
+            [service]="service"
+            [value]="filters().kind"
+            (valueChange)="filter({ kind: single($event) })"
+          />
+          <app-lookup-select
+            data-filter="reason"
+            [typeCode]="reasonList"
+            label="Reason"
+            emptyLabel="All"
+            [service]="service"
+            [value]="filters().reason"
+            (valueChange)="filter({ reason: single($event) })"
+          />
+        </ng-container>
+        <ng-template appColumn="at" header="When" let-entry>{{ entry.at | date: 'medium' }}</ng-template>
+        <ng-template appColumn="kind" header="Change" let-entry>{{ nameOf(kinds(), entry.kind) }}</ng-template>
+        <ng-template appColumn="quantity" header="Quantity" let-entry><span class="number">{{ signed(entry.quantity) }}</span></ng-template>
+        <ng-template appColumn="reason" header="Reason" let-entry>{{ nameOf(reasons(), entry.reason) }}</ng-template>
+        <ng-template appColumn="onHandAfter" header="On hand after" let-entry><span class="number">{{ count(entry.onHandAfter) }}</span></ng-template>
+        <ng-template appColumn="user" header="By" let-entry>{{ entry.userEmail ?? 'Unknown' }}</ng-template>
+      </app-data-table>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Close</button>
@@ -91,9 +80,6 @@ type LoadState = 'loading' | 'no-access' | 'failed' | 'ready';
     .product {
       margin-top: 0;
       color: var(--mat-sys-on-surface-variant);
-    }
-    table {
-      width: 100%;
     }
     .number {
       font-variant-numeric: tabular-nums;
@@ -105,58 +91,23 @@ export class StockHistory {
   private readonly lookups = inject(LookupsApi);
   protected readonly data = inject<StockHistoryData>(MAT_DIALOG_DATA);
 
-  protected readonly columns = ['at', 'kind', 'quantity', 'reason', 'onHandAfter', 'user'];
-  protected readonly load = signal<LoadState>('loading');
-  protected readonly entries = signal<StockEntry[]>([]);
-  protected readonly nextCursor = signal<string | null>(null);
-  protected readonly fetching = signal(false);
-  protected readonly moreFailed = signal(false);
-  protected readonly kinds = signal<LookupValue[]>([]);
-  protected readonly reasons = signal<LookupValue[]>([]);
+  protected readonly service = inventoryService;
+  protected readonly kindList = kindList;
+  protected readonly reasonList = reasonList;
+  protected readonly noFilters = noFilters;
+  protected readonly filters = signal(noFilters);
+  protected readonly kinds = this.names(kindList);
+  protected readonly reasons = this.names(reasonList);
+  protected readonly source: DataSource<StockEntryFilters, StockEntry, StockEntryPage> = {
+    load: (request, options) => this.api.entries(this.data.productId, this.data.warehouseId, request, options),
+  };
 
-  constructor() {
-    this.lookups.values(kindList, { background: true }, inventoryService).subscribe({
-      next: (values) => this.kinds.set(values),
-      error: () => this.kinds.set([]),
-    });
-    this.lookups.values(reasonList, { background: true }, inventoryService).subscribe({
-      next: (values) => this.reasons.set(values),
-      error: () => this.reasons.set([]),
-    });
-    this.start();
+  protected single(value: LookupSelectValue): string | null {
+    return typeof value === 'string' ? value : null;
   }
 
-  protected start(): void {
-    this.load.set('loading');
-    this.api.entries(this.data.productId, this.data.warehouseId, { size: pageSize, after: null }).subscribe({
-      next: (page) => {
-        this.entries.set(page.items);
-        this.nextCursor.set(page.nextCursor);
-        this.load.set('ready');
-      },
-      error: (error: unknown) => this.load.set(problemOf(error)?.status === 403 ? 'no-access' : 'failed'),
-    });
-  }
-
-  protected more(): void {
-    const after = this.nextCursor();
-    if (!after || this.fetching()) {
-      return;
-    }
-
-    this.fetching.set(true);
-    this.moreFailed.set(false);
-    this.api.entries(this.data.productId, this.data.warehouseId, { size: pageSize, after }).subscribe({
-      next: (page) => {
-        this.fetching.set(false);
-        this.entries.update((shown) => [...shown, ...page.items]);
-        this.nextCursor.set(page.nextCursor);
-      },
-      error: () => {
-        this.fetching.set(false);
-        this.moreFailed.set(true);
-      },
-    });
+  protected filter(change: Partial<StockEntryFilters>): void {
+    this.filters.update((filters) => ({ ...filters, ...change }));
   }
 
   protected nameOf(values: LookupValue[], code: string | undefined): string {
@@ -169,5 +120,11 @@ export class StockHistory {
 
   protected count(value: number): string {
     return value.toLocaleString('en-US');
+  }
+
+  private names(typeCode: string) {
+    return toSignal(this.lookups.values(typeCode, { background: true }, inventoryService).pipe(catchError(() => of<LookupValue[]>([]))), {
+      initialValue: [],
+    });
   }
 }

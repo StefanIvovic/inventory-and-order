@@ -1,6 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { DataRequest } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 
 export const inventoryService = '/api/inventory';
@@ -35,12 +37,8 @@ export interface WarehouseInput {
 
 export type WarehouseChange = Omit<WarehouseInput, 'code'>;
 
-export interface WarehouseListRequest {
-  q: string;
+export interface WarehouseFilters {
   status: string;
-  size: number;
-  after: string | null;
-  includeTotal: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,27 +47,13 @@ export class WarehousesApi {
 
   private readonly http = inject(HttpClient);
 
-  list(request: WarehouseListRequest, options: RequestOptions = {}): Observable<WarehouseList> {
-    let params = new HttpParams().set('status', request.status).set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    if (request.includeTotal) {
-      params = params.set('includeTotal', true);
-    }
-
-    return this.http.get<WarehouseList>(WarehousesApi.url, { params, context: contextFor(options) });
+  list(request: DataRequest<WarehouseFilters>, options: RequestOptions = {}): Observable<WarehouseList> {
+    return this.http.get<WarehouseList>(WarehousesApi.url, { params: listParams(request), context: contextFor(options) });
   }
 
   all(): Observable<WarehouseItem[]> {
     const page = (after: string | null) =>
-      this.list({ q: '', status: 'all', size: allPageSize, after, includeTotal: false }, { background: true });
+      this.list({ q: '', filters: { status: 'all' }, size: allPageSize, after, includeTotal: false }, { background: true });
     return page(null).pipe(
       expand((list) => (list.nextCursor ? page(list.nextCursor) : EMPTY)),
       map((list) => list.items),

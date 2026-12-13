@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { BACKGROUND } from '../loading/loading.interceptor';
 import { AccessApi } from './access-api';
 import { AccessService } from './access-services';
 
@@ -30,20 +31,23 @@ describe('AccessApi', () => {
   });
 
   it('asks the given service for its staff, leaving out empty parameters', () => {
-    api.staff(service, { q: '  ', role: null, size: 25, after: null }).subscribe();
+    api.staff(service, { q: '  ', filters: { role: null }, size: 25, after: null, includeTotal: false }).subscribe();
     const plain = http.expectOne((request) => request.url === '/api/warehouse/staff');
     expect(plain.request.params.keys()).toEqual(['size']);
+    expect(plain.request.context.get(BACKGROUND)).toBe(false);
     plain.flush({ items: [], nextCursor: null });
 
-    api.staff(service, { q: ' ann ', role: 'warehouse.keeper', size: 10, after: 'c1' }).subscribe();
+    api.staff(service, { q: ' ann ', filters: { role: 'warehouse.keeper' }, size: 10, after: 'c1', includeTotal: true }, { background: true }).subscribe();
     const filtered = http.expectOne((request) => request.url === '/api/warehouse/staff');
     expect(Object.fromEntries(filtered.request.params.keys().map((key) => [key, filtered.request.params.get(key)]))).toEqual({
       size: '10',
       q: 'ann',
       role: 'warehouse.keeper',
       after: 'c1',
+      includeTotal: 'true',
     });
-    filtered.flush({ items: [], nextCursor: null });
+    expect(filtered.request.context.get(BACKGROUND)).toBe(true);
+    filtered.flush({ items: [], nextCursor: null, total: 3 });
   });
 
   it("asks the given service for one person's roles", () => {

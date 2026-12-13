@@ -20,7 +20,7 @@ describe('UsersApi', () => {
   const empty: StaffList = { items: [], nextCursor: null, actions: { canCreate: false } };
 
   it('asks only for the size when no filter is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', status: null, role: null, size: 25, after: null, includeTotal: false }));
+    const answer = firstValueFrom(api.list({ q: '  ', filters: { status: null, role: null }, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === UsersApi.url);
     expect(request.request.method).toBe('GET');
@@ -33,7 +33,7 @@ describe('UsersApi', () => {
 
   it('sends every filter, the cursor and the total request', async () => {
     const answer = firstValueFrom(
-      api.list({ q: ' ann ', status: 'disabled', role: 'identity.viewer', size: 10, after: 'abc', includeTotal: true }),
+      api.list({ q: ' ann ', filters: { status: 'disabled', role: 'identity.viewer' }, size: 10, after: 'abc', includeTotal: true }),
     );
 
     const request = http.expectOne((candidate) => candidate.url === UsersApi.url);
@@ -72,7 +72,7 @@ describe('UsersApi', () => {
   });
 
   it('marks the list as background only when asked', () => {
-    const request = { q: '', status: null, role: null, size: 25, after: null, includeTotal: false };
+    const request = { q: '', filters: { status: null, role: null }, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
     api.list({ ...request, after: 'c2' }, { background: true }).subscribe();
 

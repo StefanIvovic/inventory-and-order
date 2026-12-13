@@ -43,7 +43,7 @@ describe('StockApi', () => {
   }
 
   it('lists with the size only when nothing else is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', warehouseId: null, size: 25, after: null, includeTotal: false }));
+    const answer = firstValueFrom(api.list({ q: '  ', filters: { warehouseId: null }, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === '/api/inventory/stock');
     expect(request.request.method).toBe('GET');
@@ -55,13 +55,13 @@ describe('StockApi', () => {
   });
 
   it('sends the trimmed search, the warehouse, the cursor and the total request', () => {
-    api.list({ q: ' Mug ', warehouseId: 'w-1', size: 10, after: 'c1', includeTotal: true }).subscribe();
+    api.list({ q: ' Mug ', filters: { warehouseId: 'w-1' }, size: 10, after: 'c1', includeTotal: true }).subscribe();
 
     expect(params()).toEqual({ size: '10', q: 'Mug', warehouseId: 'w-1', after: 'c1', includeTotal: 'true' });
   });
 
   it('marks the list as background only when asked', () => {
-    const request = { q: '', warehouseId: null, size: 25, after: null, includeTotal: false };
+    const request = { q: '', filters: { warehouseId: null }, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
     api.list({ ...request, after: 'c2' }, { background: true }).subscribe();
 
@@ -77,7 +77,7 @@ describe('StockApi', () => {
       items: [{ id: 'e-1', at: '2026-12-01T10:00:00Z', kind: 'received', quantity: 5, onHandAfter: 5, userEmail: 'a@acme.test' }],
       nextCursor: null,
     };
-    const answer = firstValueFrom(api.entries('p 1', 'w-1', { size: 25, after: null }));
+    const answer = firstValueFrom(api.entries('p 1', 'w-1', { q: '', filters: { kind: null, reason: null }, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === '/api/inventory/stock/p%201/w-1/entries');
     expect(request.request.method).toBe('GET');
@@ -88,12 +88,19 @@ describe('StockApi', () => {
     expect(await answer).toEqual(page);
   });
 
-  it('sends the history cursor when there is one', () => {
-    api.entries('p-1', 'w-1', { size: 25, after: 'c2' }).subscribe();
+  it('sends the history search, filters, cursor and total when set', () => {
+    api.entries('p-1', 'w-1', { q: ' ann ', filters: { kind: 'adjustment', reason: 'damaged' }, size: 10, after: 'c2', includeTotal: true }).subscribe();
 
     const request = http.expectOne((candidate) => candidate.url === '/api/inventory/stock/p-1/w-1/entries');
-    expect(request.request.params.get('after')).toBe('c2');
-    request.flush({ items: [], nextCursor: null });
+    expect(Object.fromEntries(request.request.params.keys().map((key) => [key, request.request.params.get(key)]))).toEqual({
+      size: '10',
+      q: 'ann',
+      kind: 'adjustment',
+      reason: 'damaged',
+      after: 'c2',
+      includeTotal: 'true',
+    });
+    request.flush({ items: [], nextCursor: null, total: 0 });
   });
 
   it('receives stock with the idempotency key in the header', async () => {

@@ -47,11 +47,11 @@ describe('WarehousesApi', () => {
   });
 
   it('lists with the status and size only when nothing else is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', status: 'active', size: 25, after: null, includeTotal: false }));
+    const answer = firstValueFrom(api.list({ q: '  ', filters: { status: 'active' }, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === '/api/inventory/warehouses');
     expect(request.request.method).toBe('GET');
-    expect(request.request.params.keys()).toEqual(['status', 'size']);
+    expect(request.request.params.keys()).toEqual(['size', 'status']);
     expect(request.request.params.get('status')).toBe('active');
     expect(request.request.params.get('size')).toBe('25');
     request.flush(list);
@@ -60,13 +60,13 @@ describe('WarehousesApi', () => {
   });
 
   it('sends the trimmed search, the cursor and the total request', () => {
-    api.list({ q: ' Main ', status: 'all', size: 10, after: 'c1', includeTotal: true }).subscribe();
+    api.list({ q: ' Main ', filters: { status: 'all' }, size: 10, after: 'c1', includeTotal: true }).subscribe();
 
     expect(params()).toEqual({ status: 'all', size: '10', q: 'Main', after: 'c1', includeTotal: 'true' });
   });
 
   it('marks the list as background only when asked', () => {
-    const request = { q: '', status: 'active', size: 25, after: null, includeTotal: false };
+    const request = { q: '', filters: { status: 'active' }, size: 25, after: null, includeTotal: false };
     api.list(request).subscribe();
     api.list({ ...request, after: 'c2' }, { background: true }).subscribe();
 
@@ -122,7 +122,7 @@ describe('WarehousesApi', () => {
     const answer = firstValueFrom(api.all());
 
     const first = http.expectOne((candidate) => candidate.url === WarehousesApi.url && !candidate.params.has('after'));
-    expect(first.request.params.keys()).toEqual(['status', 'size']);
+    expect(first.request.params.keys()).toEqual(['size', 'status']);
     expect(first.request.params.get('status')).toBe('all');
     expect(first.request.params.get('size')).toBe('100');
     expect(first.request.context.get(BACKGROUND)).toBe(true);

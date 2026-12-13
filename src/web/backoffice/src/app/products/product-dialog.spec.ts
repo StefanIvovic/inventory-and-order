@@ -1,4 +1,7 @@
+import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CurrenciesApi, CurrencyList } from '../currencies/currencies-api';
 import { BACKGROUND } from '../loading/loading.interceptor';
@@ -13,6 +16,8 @@ const currencies: CurrencyList = {
     { code: 'EUR', name: 'Euro', minorUnits: 2, isDefault: false, actions: { canRemove: false, canSetDefault: true } },
     { code: 'USD', name: 'United States dollar', minorUnits: 2, isDefault: true, actions: { canRemove: false, canSetDefault: false } },
   ],
+  nextCursor: null,
+  defaultCurrency: { code: 'USD', name: 'United States dollar' },
   actions: { canAdd: true },
 };
 
@@ -45,6 +50,26 @@ describe('ProductDialog', () => {
 
   afterEach(() => harness.http.verify());
 
+  function currencyPage(match: (params: Record<string, string | null>) => boolean): TestRequest {
+    TestBed.tick();
+    return harness.http.expectOne(
+      (request) => request.url === CurrenciesApi.url && match(Object.fromEntries(request.params.keys().map((key) => [key, request.params.get(key)]))),
+    );
+  }
+
+  function firstCurrencies(): TestRequest {
+    const request = currencyPage((params) => params['size'] === '1');
+    expect(request.request.params.keys()).toEqual(['size']);
+    return request;
+  }
+
+  function answerCurrencyNames(): void {
+    for (const request of harness.http.match((candidate) => candidate.url === CurrenciesApi.url && candidate.params.get('size') === '100')) {
+      expect(request.request.context.get(BACKGROUND)).toBe(true);
+      request.flush(currencies);
+    }
+  }
+
   function render() {
     const fixture = TestBed.createComponent(ProductDialog);
     fixture.detectChanges();
@@ -52,8 +77,8 @@ describe('ProductDialog', () => {
     const settle = async () => {
       for (let tick = 0; tick < 5; tick++) {
         fixture.detectChanges();
-        await fixture.whenStable();
         await new Promise((resolve) => setTimeout(resolve, 0));
+        answerCurrencyNames();
       }
 
       fixture.detectChanges();
@@ -74,16 +99,17 @@ describe('ProductDialog', () => {
       }
       await settle();
     };
-    const currency = () => element.querySelector('mat-select[data-field="currency"] .mat-mdc-select-value')?.textContent?.trim();
+    const currency = () => element.querySelector<HTMLInputElement>('app-lookup-select[data-field="currency"] input')?.value;
     const currencyOptions = async () => {
-      element.querySelector<HTMLElement>('mat-select[data-field="currency"] .mat-mdc-select-trigger')?.click();
+      fixture.debugElement.query(By.directive(MatAutocompleteTrigger)).injector.get(MatAutocompleteTrigger).openPanel();
+      const page = currencyPage((params) => params['size'] === '50');
+      expect(page.request.params.keys()).toEqual(['size']);
+      page.flush(currencies);
       await settle();
-      const texts = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
-      return texts;
+      return Array.from(document.querySelectorAll<HTMLElement>('mat-option')).map((option) => option.textContent?.trim());
     };
     const pickCurrency = async (text: string) => {
-      element.querySelector<HTMLElement>('mat-select[data-field="currency"] .mat-mdc-select-trigger')?.click();
-      await settle();
+      await currencyOptions();
       Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((option) => option.textContent?.trim() === text)?.click();
       await settle();
     };
@@ -119,7 +145,7 @@ describe('ProductDialog', () => {
   async function opened(data: ProductDialogData = { id: null }) {
     await setUp(data);
     const view = render();
-    harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+    firstCurrencies().flush(currencies);
     if (data.id) {
       harness.http.expectOne(`${ProductsApi.url}/${data.id}`).flush(detail);
     } else {
@@ -131,24 +157,43 @@ describe('ProductDialog', () => {
   }
 
   describe('create', () => {
-    it('loads the tenant currencies and preselects the default', async () => {
+    it('starts on the default currency and searches the tenant currencies', async () => {
       const view = await opened();
 
       expect(view.title()).toBe('Create product');
       expect(view.currency()).toBe('USD · United States dollar');
       expect(await view.currencyOptions()).toEqual(['EUR · Euro', 'USD · United States dollar']);
+
+      const input = view.element.querySelector<HTMLInputElement>('app-lookup-select[data-field="currency"] input')!;
+      input.value = 'eu';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      const searched = currencyPage((params) => params['q'] === 'eu');
+      expect(searched.request.params.get('size')).toBe('50');
+      searched.flush({ ...currencies, items: [currencies.items[0]!] });
+      await view.settle();
+    });
+
+    it('starts on the first currency when the tenant has no default', async () => {
+      await setUp({ id: null });
+      const view = render();
+      firstCurrencies().flush({ ...currencies, defaultCurrency: null });
+      harness.http.expectOne((request) => request.url === StockApi.url).flush({ items: [], nextCursor: null, actions: { canReceive: false } });
+      await view.settle();
+
+      expect(view.currency()).toBe('EUR · Euro');
     });
 
     it('says when the currencies cannot be loaded and tries again', async () => {
       await setUp({ id: null });
       const view = render();
-      harness.http.expectOne(CurrenciesApi.url).flush({}, { status: 500, statusText: 'Error' });
+      firstCurrencies().flush({}, { status: 500, statusText: 'Error' });
       harness.http.expectOne((request) => request.url === StockApi.url).flush({ items: [], nextCursor: null, actions: { canReceive: false } });
       await view.settle();
 
       expect(view.element.textContent).toContain('The product form could not be loaded.');
       Array.from(view.element.querySelectorAll<HTMLButtonElement>('button')).find((button) => button.textContent?.trim() === 'Try again')?.click();
-      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      firstCurrencies().flush(currencies);
       await view.settle();
       expect(view.currency()).toBe('USD · United States dollar');
     });
@@ -276,7 +321,7 @@ describe('ProductDialog', () => {
     async function withStock(warehouses: WarehouseItem[] = [main, old, east]) {
       await setUp({ id: null });
       const view = render();
-      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      firstCurrencies().flush(currencies);
       const flag = harness.http.expectOne((request) => request.url === StockApi.url);
       expect(flag.request.params.get('size')).toBe('1');
       expect(flag.request.context.get(BACKGROUND)).toBe(true);
@@ -304,7 +349,7 @@ describe('ProductDialog', () => {
     ])('offers no first stock when Inventory refuses receiving (%s)', async (_, answer) => {
       await setUp({ id: null });
       const view = render();
-      harness.http.expectOne(CurrenciesApi.url).flush(currencies);
+      firstCurrencies().flush(currencies);
       const [body, init] = answer();
       harness.http.expectOne((request) => request.url === StockApi.url).flush(body, init);
       await view.settle();

@@ -1,6 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DataRequest } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
+import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 import { RoleList } from '../roles/roles-api';
 import { AccessService } from './access-services';
 
@@ -18,15 +21,13 @@ export interface StaffMember {
 export interface StaffRoleList {
   items: StaffMember[];
   nextCursor: string | null;
+  total?: number;
 }
 
 export type UserRoles = StaffMember;
 
-export interface StaffRoleRequest {
-  q: string;
+export interface StaffRoleFilters {
   role: string | null;
-  size: number;
-  after: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,22 +38,8 @@ export class AccessApi {
     return this.http.get<RoleList>(`${service.url}/roles`);
   }
 
-  staff(service: AccessService, request: StaffRoleRequest): Observable<StaffRoleList> {
-    let params = new HttpParams().set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.role) {
-      params = params.set('role', request.role);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    return this.http.get<StaffRoleList>(`${service.url}/staff`, { params });
+  staff(service: AccessService, request: DataRequest<StaffRoleFilters>, options: RequestOptions = {}): Observable<StaffRoleList> {
+    return this.http.get<StaffRoleList>(`${service.url}/staff`, { params: listParams(request), context: contextFor(options) });
   }
 
   userRoles(service: AccessService, id: string): Observable<UserRoles> {

@@ -1,6 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DataRequest } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
 import { RequestOptions, contextFor } from '../loading/loading.interceptor';
 
 export const productService = '/api/product';
@@ -34,12 +36,8 @@ export interface ProductDetail extends ProductItem {
   updatedAt: string;
 }
 
-export interface ProductListRequest {
-  q: string;
+export interface ProductFilters {
   status: string;
-  size: number;
-  after: string | null;
-  includeTotal: boolean;
 }
 
 export interface ProductInput {
@@ -58,22 +56,8 @@ export class ProductsApi {
 
   private readonly http = inject(HttpClient);
 
-  list(request: ProductListRequest, options: RequestOptions = {}): Observable<ProductList> {
-    let params = new HttpParams().set('status', request.status).set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    if (request.includeTotal) {
-      params = params.set('includeTotal', true);
-    }
-
-    return this.http.get<ProductList>(ProductsApi.url, { params, context: contextFor(options) });
+  list(request: DataRequest<ProductFilters>, options: RequestOptions = {}): Observable<ProductList> {
+    return this.http.get<ProductList>(ProductsApi.url, { params: listParams(request), context: contextFor(options) });
   }
 
   get(id: string): Observable<ProductDetail> {
