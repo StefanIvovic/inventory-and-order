@@ -114,3 +114,32 @@ The two failing rows are the failing tests that come first in PR 03.
 | 04 | `036-refresh-claim/04-findings` | results (suite runs), tasks marked done |
 
 Each PR passes every check CI runs for it, locally in the pinned SDK image, before it is pushed.
+
+## Findings (2026-12-13)
+
+### Results
+
+| Check | Result |
+|---|---|
+| Store tests (PR 02, T003) | failed to compile before the store existed; 4 of 4 pass after |
+| New refresh tests against today's claim (T012) | exactly the two R7 tests fail, for the reasons R7 gives: the reload test got 400 instead of 200; the claim-to-redemption test found the token `redeemed` instead of `valid`. The other 8 pass |
+| Refresh and store tests after the switch (T013) | 13 of 13 pass |
+| Identity suite, 10 runs in a row (T016, SC-004) | 279 of 279 each. Durations: 09:02, 07:20, 06:25, 06:10, 06:07, 05:58, 06:21, 06:10, 05:59, 06:15 |
+| Identity suite on PR 02 | 275 of 275 |
+| `./scripts/e2e.ps1` | 17 of 17 on PR 02 and on PR 03; nothing left behind |
+| Codegen check, image and package pins, compose config, Identity smoke start, topology | pass on PR 02 and PR 03 |
+| CI on #124 and #125 | build, e2e and smoke pass on both |
+
+### Dev stack (quickstart PR 03 steps 4–6)
+
+- The dev database has migration `20261213145508_RefreshClaims`; `refresh_claims` was empty before any refresh.
+- A session whose access token had expired was refreshed on the first page load: one claim row, one new refresh token.
+- After 16 more minutes signed in, opening Users and Stock refreshed the session again with a 200. Afterwards: 2 claim rows, the used refresh token `redeemed`, the newest `valid`, nothing revoked, no errors in the Identity log.
+
+### Differences from R1–R8
+
+- R4: the store removes expired claims with an EF `ExecuteDeleteAsync` on the same condition, not a raw `DELETE`. The SQL and the index are the same.
+- R8 and T014: the probe file was never committed. It was moved out of the repository before the PR 02 runs, so local runs match CI, instead of being deleted in PR 03.
+- T006: the model snapshot's version stamp moved from 10.0.15 to 10.0.16, the EF version in `Directory.Packages.props`.
+- T007 and T015: Wolverine code did not change, so there is no generated-code commit.
+- `ConcurrentRefreshSucceedsExactlyOnce` was removed in its own commit after the switch.
