@@ -31,7 +31,7 @@ test('an administrator creates, finds, edits and archives a product, and sees th
   await page.getByRole('button', { name: 'Create product' }).click();
   const create = page.locator('mat-dialog-container');
   await expect(create).toContainText('Create product');
-  await expect(create.getByRole('combobox', { name: 'Currency' })).toContainText('EUR');
+  await expect(create.getByRole('combobox', { name: 'Currency' })).toHaveValue(/^EUR/);
   await expect(create.getByLabel('SKU')).toBeFocused();
   await create.getByLabel('SKU').fill(sku);
   await create.getByLabel('Name').fill('End-to-end mug');
