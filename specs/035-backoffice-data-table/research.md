@@ -91,3 +91,54 @@
 | 07 | `035-backoffice-data-table/07-findings` | line counts, findings, tasks marked done |
 
 Each service PR changes only that service's folder, so only its CI runs (principle I). PRs 02–04 are independent; 05 needs none of them; 06 needs all of them.
+
+## Findings
+
+Measured after PR 06 (#121).
+
+**Lines (SC-003).** The eight table files have 1,092 lines, down from 2,527 (target: under 1,264). The shared table (`data-table/`: table, pager, source, columns, `listParams`) adds 480.
+
+| Table | Before | After |
+|---|---|---|
+| `users/users-page.ts` | 414 | 174 |
+| `tenants/tenants-page.ts` | 300 | 69 |
+| `products/products-page.ts` | 414 | 174 |
+| `warehouses/warehouses-page.ts` | 410 | 171 |
+| `stock/stock-page.ts` | 413 | 172 |
+| `currencies/currencies-page.ts` | 184 | 110 |
+| `access/staff-roles-list.ts` | 219 | 92 |
+| `stock/stock-history.ts` | 173 | 130 |
+
+**Build.** The initial bundle is 502.81 kB raw (116.67 kB transferred), under the 530 kB warning.
+
+**Tests.** 528 backoffice unit tests and lint pass in the Node image. `./scripts/e2e.ps1` passes all 17 tests with the current screenshots. The one change was the Create product check, which now reads the currency from the search field's value. No file under `src/app` outside `data-table/` keeps `cursors` or `prefetch`. `generation` remains only in `lookups/lookup-select.ts`, which guards its own option search and is not a table.
+
+**Differences from R1–R8:**
+
+- Validation errors on the list routes are 400 `validation-failed`, not 422; only `invalid-cursor` is 422. `contracts/list-routes.md` is corrected.
+- The table gained four inputs that the contract did not list:
+  - `noneText`: "No X yet." when nothing is filtered, with no Clear filters.
+  - `searchMaxLength`.
+  - `wideSearch`: the Tenants search box is wider.
+  - `searchButtonLabel`: the button's name when it differs from the box's label.
+- The inputs are named `noAccessMessage` and `errorMessage`. The filters marker is `appFilters`. Columns always use templates.
+- `prepare` loads together with the first page instead of before it (fixed on PR 05, test first).
+- `listParams` builds the query for every list client in one place.
+- Behaviour now shared by every table:
+  - Tenants' "Clear search" became "Clear filters".
+  - Access gained rows per page, the total, Clear filters and the no-access state.
+  - The stock history dialog pages with Previous and Next instead of Load more.
+- The product form's currency field is an `app-lookup-select` whose `source` is the Currencies list: search goes through `/currencies?q=`, and names come from the same route.
+- In zoneless unit tests, `fixture.whenStable()` waits on open HTTP requests. The specs instead run change detection and wait one macrotask, and call `TestBed.tick()` before `expectOne`.
+- Open question for the owner: Identity's `ConcurrentRefreshSucceedsExactlyOnce` can fail under load. OpenIddict revokes the whole token chain when a redeemed refresh token is reused. PR 02 made it steady by running the tests on one app. Sign-in behaviour is unchanged.
+
+**Manual check (dev stack).** Users, Products, Currencies, Warehouses and Stock behave the same, as do Tenants (signed in as the platform admin) and each Access tab (Identity, Product, Inventory).
+
+- Nothing is sent while typing; the search runs on Enter.
+- Rows per page offers 10, 25 and 50, and choosing one sends `size`.
+- The range shows the total.
+- A search that matches nothing shows the table's message and Clear filters.
+- "No X yet." shows when the list is empty and nothing is filtered.
+- Create product starts on the default currency (EUR) and offers every currency.
+
+Dev has no stock, so the history dialog was not opened there. The e2e inventory test opens it and checks its rows, and its unit tests cover search and paging.
