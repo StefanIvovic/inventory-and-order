@@ -17,7 +17,7 @@ namespace Identity.Api.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -100,6 +100,22 @@ namespace Identity.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_platform_role_assignments_role", "\"Role\" IN ('identity.platform-administrator')");
                         });
+                });
+
+            modelBuilder.Entity("Identity.Api.Persistence.RefreshClaim", b =>
+                {
+                    b.Property<Guid>("TokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ClaimedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TokenId");
+
+                    b.HasIndex("ClaimedAt")
+                        .HasDatabaseName("ix_refresh_claims_claimed_at");
+
+                    b.ToTable("refresh_claims", (string)null);
                 });
 
             modelBuilder.Entity("Identity.Api.Persistence.RoleAssignment", b =>
