@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
-using OpenIddict.EntityFrameworkCore.Models;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -83,8 +82,7 @@ public static class ConnectEndpoints
         HttpContext context,
         UserManager<AppUser> users,
         PrincipalFactory principals,
-        IdentityDbContext db,
-        TimeProvider clock,
+        RefreshClaims claims,
         CancellationToken cancellationToken)
     {
         var request = context.GetOpenIddictServerRequest()
@@ -109,27 +107,14 @@ public static class ConnectEndpoints
             return Reject(Errors.InvalidGrant, "The token is no longer valid.");
         }
 
-        if (request.IsRefreshTokenGrantType() && !await ClaimRefreshTokenAsync(db, stored.GetTokenId(), clock, cancellationToken))
+        if (request.IsRefreshTokenGrantType()
+            && (!Guid.TryParse(stored.GetTokenId(), out var tokenId) || !await claims.TryClaimAsync(tokenId, cancellationToken)))
         {
             return Reject(Errors.InvalidGrant, "The token is no longer valid.");
         }
 
         var principal = await principals.CreateAsync(user, stored.GetScopes(), cancellationToken);
         return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
-    }
-
-    private static async Task<bool> ClaimRefreshTokenAsync(IdentityDbContext db, string? tokenId, TimeProvider clock, CancellationToken cancellationToken)
-    {
-        if (!Guid.TryParse(tokenId, out var id))
-        {
-            return false;
-        }
-
-        var now = clock.GetUtcNow().UtcDateTime;
-        var claimed = await db.Set<OpenIddictEntityFrameworkCoreToken<Guid>>()
-            .Where(t => t.Id == id && t.Status == Statuses.Valid)
-            .ExecuteUpdateAsync(t => t.SetProperty(x => x.Status, Statuses.Redeemed).SetProperty(x => x.RedemptionDate, now), cancellationToken);
-        return claimed == 1;
     }
 
     private static IResult Reject(string error, string description) =>
