@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, contentChild, contentChildren, effect, input, linkedSignal, model, signal, untracked } from '@angular/core';
+import { Component, booleanAttribute, computed, contentChild, contentChildren, effect, input, linkedSignal, model, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -36,10 +36,18 @@ const invalidCursor = 'invalid-cursor';
     <ng-template #filtersContent>
       <div class="filters">
         @if (searchLabel(); as label) {
-          <mat-form-field>
+          <mat-form-field [class.search]="wideSearch()">
             <mat-label>{{ label }}</mat-label>
-            <input matInput type="search" data-filter="q" [value]="searchText()" (input)="type($event)" (keydown.enter)="applySearch()" />
-            <button matIconButton matSuffix type="button" [attr.aria-label]="label" (click)="applySearch()">
+            <input
+              matInput
+              type="search"
+              data-filter="q"
+              [attr.maxlength]="searchMaxLength()"
+              [value]="searchText()"
+              (input)="type($event)"
+              (keydown.enter)="applySearch()"
+            />
+            <button matIconButton matSuffix type="button" [attr.aria-label]="searchButtonLabel() ?? label" (click)="applySearch()">
               <mat-icon>search</mat-icon>
             </button>
           </mat-form-field>
@@ -67,8 +75,12 @@ const invalidCursor = 'invalid-cursor';
         @default {
           @if (state() === 'empty') {
             <div class="state">
-              <p>{{ emptyMessage() }}</p>
-              @if (hasFilters()) {
+              @if (!filtered() && noneText(); as none) {
+                <p>{{ none }}</p>
+              } @else {
+                <p>{{ emptyMessage() }}</p>
+              }
+              @if (hasFilters() && (filtered() || !noneText())) {
                 <button matButton="outlined" type="button" (click)="clearFilters()"><mat-icon>filter_alt_off</mat-icon>Clear filters</button>
               }
             </div>
@@ -133,6 +145,13 @@ const invalidCursor = 'invalid-cursor';
     :host {
       display: contents;
     }
+    .list table {
+      width: 100%;
+    }
+    .search {
+      width: 20rem;
+      max-width: 100%;
+    }
   `,
 })
 export class DataTable<TFilters extends object, TItem, TPage extends DataPage<TItem> = DataPage<TItem>> {
@@ -145,6 +164,10 @@ export class DataTable<TFilters extends object, TItem, TPage extends DataPage<TI
   readonly prepare = input<Observable<unknown> | null>(null);
   readonly appearance = input<'page' | 'dialog'>('page');
   readonly emptyText = input<string>();
+  readonly noneText = input<string | null>(null);
+  readonly searchMaxLength = input<number | null>(null);
+  readonly searchButtonLabel = input<string | null>(null);
+  readonly wideSearch = input(false, { transform: booleanAttribute });
   readonly loadingLabel = input<string>();
   readonly noAccessMessage = input<string>();
   readonly errorMessage = input<string>();
@@ -220,6 +243,7 @@ export class DataTable<TFilters extends object, TItem, TPage extends DataPage<TI
   protected readonly nextCursor = computed(() => this.shown()?.nextCursor ?? null);
   protected readonly fetching = computed(() => this.page.isLoading());
   protected readonly columnKeys = computed(() => [...this.columns().map((column) => column.key()), ...(this.actions() ? ['actions'] : [])]);
+  protected readonly filtered = computed(() => this.search() !== '' || JSON.stringify(this.filters()) !== JSON.stringify(this.defaults()));
   protected readonly hasFilters = computed(() => this.searchLabel() !== null || this.projectedFilters() !== undefined);
   protected readonly showFilters = computed(() => this.hasFilters() && (this.state() === 'loaded' || this.state() === 'empty'));
   protected readonly loadingText = computed(() => this.loadingLabel() ?? `Loading ${this.noun()}`);

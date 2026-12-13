@@ -54,6 +54,10 @@ const noFilters: Filters = { role: null };
       [(search)]="search"
       [prepare]="prepare"
       [appearance]="appearance"
+      [noneText]="noneText"
+      [searchMaxLength]="searchMaxLength"
+      [wideSearch]="wideSearch"
+      [searchButtonLabel]="searchButtonLabel"
     >
       @if (withFilters) {
         <div appFilters><button type="button" class="viewers" (click)="filters.set({ role: 'viewer' })">Viewers</button></div>
@@ -73,6 +77,10 @@ class Host {
   search = signal('');
   prepare: Observable<unknown> | null = null;
   appearance: 'page' | 'dialog' = 'page';
+  noneText: string | null = null;
+  searchMaxLength: number | null = null;
+  wideSearch = false;
+  searchButtonLabel: string | null = null;
   readonly table = viewChild.required(DataTable);
 }
 
@@ -384,6 +392,35 @@ describe('DataTable', () => {
       expect(element.querySelector('mat-card.filters-card .filters input[data-filter="q"]')).not.toBeNull();
       expect(element.querySelector('mat-card.list-card table')).not.toBeNull();
       expect(element.querySelector('mat-card.list-card .paging mat-select[data-filter="size"]')).not.toBeNull();
+    });
+
+    it('says the list has nothing yet, without Clear filters, when nothing is filtered', async () => {
+      create((h) => (h.noneText = 'No people yet.'));
+      await settle();
+      await reply(host.source.calls[0], { items: [], nextCursor: null, total: 0 });
+
+      expect(element.textContent).toContain('No people yet.');
+      expect(button('Clear filters')).toBeUndefined();
+
+      element.querySelector<HTMLButtonElement>('button.viewers')!.click();
+      await settle();
+      await reply(host.source.foreground().at(-1)!, { items: [], nextCursor: null, total: 0 });
+      expect(element.textContent).toContain('No people match these filters.');
+      expect(button('Clear filters')).toBeDefined();
+    });
+
+    it('limits the search length and widens the search box when asked', async () => {
+      create((h) => {
+        h.searchMaxLength = 200;
+        h.wideSearch = true;
+        h.searchButtonLabel = 'Search people';
+      });
+      await settle();
+      await reply(host.source.calls[0], { items: people(1), nextCursor: null, total: 1 });
+
+      expect(searchBox().maxLength).toBe(200);
+      expect(element.querySelector('mat-form-field.search input[data-filter="q"]')).not.toBeNull();
+      expect(element.querySelector('button[aria-label="Search people"]')).not.toBeNull();
     });
 
     it('shows no filters card without a search box or filters', async () => {
