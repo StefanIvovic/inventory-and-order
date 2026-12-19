@@ -1,10 +1,16 @@
 import { Component } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
 
 @Component({
   selector: 'app-shop-not-found',
+  imports: [MatCardModule],
   template: `
     <main class="center">
-      <h1>This shop doesn't exist.</h1>
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <h1>This shop doesn't exist.</h1>
+        </mat-card-content>
+      </mat-card>
     </main>
   `,
   styles: `
@@ -13,8 +19,14 @@ import { Component } from '@angular/core';
       place-items: center;
       min-height: 100vh;
     }
+
+    mat-card {
+      width: min(24rem, 90vw);
+    }
+
     h1 {
-      font: var(--mat-sys-headline-small);
+      margin: 0;
+      font: var(--mat-sys-title-large);
     }
   `,
 })

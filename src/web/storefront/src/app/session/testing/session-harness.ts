@@ -11,6 +11,7 @@ export const customer: SessionUser = {
   userId: 'c-1',
   userType: 'customer',
   tenantId: 't-1',
+  tenantName: 'Demo Shop',
   email: 'shopper@mail.test',
   logoutUrl: '/bff/shop/demo/logout?sid=abc',
   slug: 'demo',
