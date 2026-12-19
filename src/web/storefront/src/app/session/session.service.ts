@@ -8,6 +8,7 @@ export interface SessionUser {
   userId: string;
   userType: 'customer';
   tenantId: string;
+  tenantName: string | null;
   email: string | null;
   logoutUrl: string;
   slug: string;

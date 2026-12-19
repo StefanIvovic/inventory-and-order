@@ -1,5 +1,7 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { SessionHarness, customer, loadAs, setUpSession } from '../session/testing/session-harness';
 import { Frame } from './frame';
 
@@ -29,7 +31,7 @@ describe('Frame', () => {
     await loadAs(harness, null);
     const visitor = render();
     expect(visitor.element.querySelector<HTMLAnchorElement>('a[data-nav="products"]')?.getAttribute('href')).toBe('/demo/products');
-    expect(visitor.element.querySelector('a[data-nav="products"]')?.textContent?.trim()).toBe('Products');
+    expect(visitor.element.querySelector('a[data-nav="products"] .label')?.textContent?.trim()).toBe('Products');
 
     await loadAs(harness, customer);
     const signedIn = render();
@@ -117,5 +119,86 @@ describe('Frame', () => {
 
     expect(element.querySelector('mat-toolbar')?.textContent).toContain('Sign in');
     expect(element.querySelector('[aria-label="Account menu"]')).toBeNull();
+  });
+
+  function title(element: HTMLElement): HTMLElement {
+    return element.querySelector<HTMLElement>('mat-toolbar .title')!;
+  }
+
+  it("names the customer's shop in the top bar and links it to Home", async () => {
+    harness = setUpSession();
+    await loadAs(harness, customer);
+    const { element } = render();
+
+    expect(title(element).textContent?.trim()).toBe('Demo Shop');
+    expect(title(element).getAttribute('title')).toBe('Demo Shop');
+    expect(title(element).getAttribute('href')).toBe('/demo');
+  });
+
+  it("shows the shop's address name to a visitor", async () => {
+    harness = setUpSession();
+    await loadAs(harness, null);
+
+    expect(title(render().element).textContent?.trim()).toBe('demo');
+  });
+
+  it("shows the shop's address name when the session does not name the shop", async () => {
+    harness = setUpSession();
+    await loadAs(harness, { ...customer, tenantName: null });
+
+    expect(title(render().element).textContent?.trim()).toBe('demo');
+  });
+
+  it('frames the page with breadcrumbs and a footer that names the shop', async () => {
+    harness = setUpSession();
+    await loadAs(harness, customer);
+    const { element } = render();
+
+    expect(element.querySelector('app-breadcrumbs nav[aria-label="Breadcrumb"]')).not.toBeNull();
+    expect(element.querySelector('app-footer footer')?.textContent).toContain('Demo Shop');
+  });
+
+  it('gives the Products link its icon', async () => {
+    harness = setUpSession();
+    await loadAs(harness, customer);
+    const link = render().element.querySelector('a[data-nav="products"]');
+
+    expect(link?.querySelector('mat-icon')?.textContent?.trim()).toBe('storefront');
+  });
+
+  it('signs a visitor in with a filled button', async () => {
+    harness = setUpSession();
+    await loadAs(harness, null);
+    const button = render().element.querySelector('button[data-action="sign-in"]');
+
+    expect(button?.textContent?.trim()).toBe('Sign in');
+    expect(button?.classList.contains('mat-mdc-unelevated-button')).toBe(true);
+  });
+
+  it('has no menu button on wide windows', async () => {
+    harness = setUpSession();
+    await loadAs(harness, customer);
+
+    expect(render().element.querySelector('[aria-label="Menu"]')).toBeNull();
+  });
+
+  it('moves Products behind a menu button and the account behind an icon on narrow windows', async () => {
+    TestBed.overrideProvider(BreakpointObserver, {
+      useValue: { observe: () => of<BreakpointState>({ matches: true, breakpoints: {} }) },
+    });
+    harness = setUpSession();
+    await loadAs(harness, customer);
+    const { element, detect } = render();
+
+    expect(element.querySelector('mat-toolbar a[data-nav="products"]')).toBeNull();
+    const menu = element.querySelector<HTMLButtonElement>('[aria-label="Menu"]');
+    expect(menu?.querySelector('mat-icon')?.textContent?.trim()).toBe('menu');
+    menu?.click();
+    detect();
+    expect(document.querySelector<HTMLAnchorElement>('[mat-menu-item][data-nav="products"]')?.getAttribute('href')).toBe('/demo/products');
+
+    const account = element.querySelector<HTMLButtonElement>('[aria-label="Account menu"]');
+    expect(account?.querySelector('mat-icon')?.textContent?.trim()).toBe('account_circle');
+    expect(element.querySelector('mat-toolbar')?.textContent).not.toContain('shopper@mail.test');
   });
 });
