@@ -234,6 +234,12 @@ describe('CatalogPage', () => {
       expect(view.search().value).toBe('');
     });
 
+    it('shows the search icon on the search button', async () => {
+      const view = await loaded();
+
+      expect(view.element.querySelector('button[aria-label="Search products"] mat-icon')?.textContent?.trim()).toBe('search');
+    });
+
     it('accepts at most 200 characters', async () => {
       const view = await loaded();
 
