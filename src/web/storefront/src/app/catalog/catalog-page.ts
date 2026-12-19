@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -18,7 +19,7 @@ type PageState = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded' };
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [MatTableModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule, RouterLink],
+  imports: [MatTableModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatProgressBarModule, RouterLink],
   template: `
     @if (!signedIn()) {
       <p>Sign in to see the products.</p>
@@ -46,9 +47,7 @@ type PageState = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded' };
               (keydown.enter)="applySearch()"
             />
             <button matIconButton matSuffix type="button" aria-label="Search products" (click)="applySearch()">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path fill="currentColor" d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14Z" />
-              </svg>
+              <mat-icon>search</mat-icon>
             </button>
           </mat-form-field>
           @if (items().length === 0) {
