@@ -19,7 +19,7 @@ describe('Frame', () => {
     await loadAs(harness, null);
     const { element } = render();
 
-    element.querySelector<HTMLButtonElement>('mat-toolbar button')?.click();
+    Array.from(element.querySelectorAll<HTMLButtonElement>('mat-toolbar button')).find((button) => button.textContent?.trim() === 'Sign in')?.click();
 
     expect(harness.location.assigned).toEqual(['/bff/shop/demo/login?returnUrl=' + encodeURIComponent('/shop/demo/some/page')]);
   });
@@ -34,6 +34,15 @@ describe('Frame', () => {
     await loadAs(harness, customer);
     const signedIn = render();
     expect(signedIn.element.querySelector<HTMLAnchorElement>('a[data-nav="products"]')?.getAttribute('href')).toBe('/demo/products');
+  });
+
+  it('offers the theme menu in the top bar to visitors and customers', async () => {
+    harness = setUpSession();
+    await loadAs(harness, null);
+    expect(render().element.querySelector('mat-toolbar app-theme-menu button[aria-label="Theme"]')).not.toBeNull();
+
+    await loadAs(harness, customer);
+    expect(render().element.querySelector('mat-toolbar app-theme-menu button[aria-label="Theme"]')).not.toBeNull();
   });
 
   it('shows the sign-in error message', async () => {
