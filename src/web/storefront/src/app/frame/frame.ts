@@ -5,15 +5,17 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { SessionService } from '../session/session.service';
 import { signInErrorMessage } from '../session/sign-in-errors';
+import { ThemeMenu } from '../theme/theme-menu';
 
 @Component({
   selector: 'app-frame',
-  imports: [MatToolbarModule, MatButtonModule, MatMenuModule, RouterOutlet, RouterLink],
+  imports: [MatToolbarModule, MatButtonModule, MatMenuModule, RouterOutlet, RouterLink, ThemeMenu],
   template: `
     <mat-toolbar>
       <a class="title" [routerLink]="['/', session.shop]">{{ session.shop }}</a>
       <a mat-button class="nav" data-nav="products" [routerLink]="['/', session.shop, 'products']">Products</a>
       <span class="spacer"></span>
+      <app-theme-menu />
       @if (user(); as current) {
         <button mat-button type="button" aria-label="Account menu" [matMenuTriggerFor]="menu">
           {{ current.email ?? current.userId }}
