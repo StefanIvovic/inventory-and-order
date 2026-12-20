@@ -28,11 +28,11 @@
 
 **Independent test**: the catalog's search box is outlined; text is in Roboto; the search button shows the icon; the page makes no requests to outside hosts.
 
-- [ ] T002 [US1] Tests first: `src/app/app.config.spec.ts` (new): the icon registry's default font set class is `material-symbols-outlined`; `src/app/app.routes.spec.ts` (new): the shop route provides the form field default `outline` with dynamic subscript. See them fail
-- [ ] T003 [US1] `package.json` and `package-lock.json` (installed in the Node image): `@fontsource/roboto` 5.3.1 and `@material-symbols/font-400` 0.51.0, exact versions; `angular.json` styles list as the backoffice's
-- [ ] T004 [US1] `src/styles.scss`: the backoffice's base (Roboto typography, `color-scheme`, spacing variables, content width, `filters-card`, `list-card`, `filters`, `paging`, `state`, `danger`), without the palettes yet
-- [ ] T005 [US1] `src/app/app.config.ts`: `materialDefaults` initializer for the icon font set; `src/app/app.routes.ts`: `MAT_FORM_FIELD_DEFAULT_OPTIONS` on the shop route. T002 green
-- [ ] T006 [US1] `src/app/catalog/catalog-page.ts`: `<mat-icon>search</mat-icon>` in place of the hand-drawn SVG; its test checks the icon
+- [x] T002 [US1] Tests first: `src/app/app.config.spec.ts` (new): the icon registry's default font set class is `material-symbols-outlined`; `src/app/app.routes.spec.ts` (new): the shop route provides the form field default `outline` with dynamic subscript. See them fail
+- [x] T003 [US1] `package.json` and `package-lock.json` (installed in the Node image): `@fontsource/roboto` 5.3.1 and `@material-symbols/font-400` 0.51.0, exact versions; `angular.json` styles list as the backoffice's
+- [x] T004 [US1] `src/styles.scss`: the backoffice's base (Roboto typography, `color-scheme`, spacing variables, content width, `filters-card`, `list-card`, `filters`, `paging`, `state`, `danger`), without the palettes yet
+- [x] T005 [US1] `src/app/app.config.ts`: `materialDefaults` initializer for the icon font set; `src/app/app.routes.ts`: `MAT_FORM_FIELD_DEFAULT_OPTIONS` on the shop route. T002 green
+- [x] T006 [US1] `src/app/catalog/catalog-page.ts`: `<mat-icon>search</mat-icon>` in place of the hand-drawn SVG; its test checks the icon
 
 ---
 
@@ -42,10 +42,10 @@
 
 **Independent test**: pick Dark and Green, reload: both stay and the first paint is dark and green; the backoffice's choice is unaffected.
 
-- [ ] T007 [P] [US5] Copy `src/app/theme/palettes.ts`, `theme.service.ts`, `theme-menu.ts` and their specs from the backoffice; key `storefront.theme`; the service spec checks the key. See the specs fail before the files exist
-- [ ] T008 [US5] `public/theme-boot.js` (copied, key `storefront.theme`) and its `<script src>` in `src/index.html`
-- [ ] T009 [US5] `src/styles.scss`: `color-scheme: light dark` on `html` and the eight `[data-palette]` rules, as the backoffice's
-- [ ] T010 [US5] `src/app/frame/frame.ts`: `app-theme-menu` in the top bar; frame spec checks it
+- [x] T007 [P] [US5] Copy `src/app/theme/palettes.ts`, `theme.service.ts`, `theme-menu.ts` and their specs from the backoffice; key `storefront.theme`; the service spec checks the key. See the specs fail before the files exist
+- [x] T008 [US5] `public/theme-boot.js` (copied, key `storefront.theme`) and its `<script src>` in `src/index.html`
+- [x] T009 [US5] `src/styles.scss`: `color-scheme: light dark` on `html` and the eight `[data-palette]` rules, as the backoffice's
+- [x] T010 [US5] `src/app/frame/frame.ts`: `app-theme-menu` in the top bar; frame spec checks it
 
 ---
 
@@ -55,12 +55,12 @@
 
 **Independent test**: as a customer the top bar shows the shop's name, as a visitor the slug; every page has breadcrumbs and the footer; at phone width Products is behind the menu button.
 
-- [ ] T011 [US2] Tests first: `src/app/frame/frame.spec.ts`: title is `tenantName` signed in and the slug as a visitor; Products link with icon; account button and menu; Sign in for visitors; breadcrumbs and footer present; handset layout. `src/app/layout/breadcrumbs.spec.ts`: Home on Home and unknown addresses; Home › Products; Home › Account; Home › Products › {name} from `BreadcrumbService`. `src/app/layout/app-footer.spec.ts`: shop name, version, copyright. `src/app/layout/page-header.spec.ts` copied. See them fail
-- [ ] T012 [US2] `src/app/session/session.service.ts`: `tenantName: string | null` on `SessionUser`; the harness's customer has one
-- [ ] T013 [US2] `src/app/navigation.ts` (new): Home, Products, Account entries with icons and descriptions, paths relative to the shop
-- [ ] T014 [US2] `src/app/layout/`: `breadcrumb.service.ts`, `page-header.ts` copied; `breadcrumbs.ts` copied with the trail from `navigation.ts` under the shop's slug; `app-footer.ts` with the shop's name. `package.json` version `0.37.0`
-- [ ] T015 [US2] `src/app/frame/frame.ts`: the backoffice shell's toolbar, banners, page width and footer layout, without the side menu; T011 green
-- [ ] T016 [US2] `src/app/shop-not-found/shop-not-found.ts`: centered outlined card
+- [x] T011 [US2] Tests first: `src/app/frame/frame.spec.ts`: title is `tenantName` signed in and the slug as a visitor; Products link with icon; account button and menu; Sign in for visitors; breadcrumbs and footer present; handset layout. `src/app/layout/breadcrumbs.spec.ts`: Home on Home and unknown addresses; Home › Products; Home › Account; Home › Products › {name} from `BreadcrumbService`. `src/app/layout/app-footer.spec.ts`: shop name, version, copyright. `src/app/layout/page-header.spec.ts` copied. See them fail
+- [x] T012 [US2] `src/app/session/session.service.ts`: `tenantName: string | null` on `SessionUser`; the harness's customer has one
+- [x] T013 [US2] `src/app/navigation.ts` (new): Home, Products, Account entries with icons and descriptions, paths relative to the shop
+- [x] T014 [US2] `src/app/layout/`: `breadcrumb.service.ts`, `page-header.ts` copied; `breadcrumbs.ts` copied with the trail from `navigation.ts` under the shop's slug; `app-footer.ts` with the shop's name. `package.json` version `0.37.0`
+- [x] T015 [US2] `src/app/frame/frame.ts`: the backoffice shell's toolbar, banners, page width and footer layout, without the side menu; T011 green
+- [x] T016 [US2] `src/app/shop-not-found/shop-not-found.ts`: centered outlined card
 
 ---
 
@@ -70,7 +70,7 @@
 
 **Independent test**: the copied table and pager tests pass in the storefront.
 
-- [ ] T017 [US3] Copy `src/app/data-table/` (`column.ts`, `data-source.ts`, `list-params.ts`, `keyset-pager.ts`, `data-table.ts` and their specs) from the backoffice unchanged; all green
+- [x] T017 [US3] Copy `src/app/data-table/` (`column.ts`, `data-source.ts`, `list-params.ts`, `keyset-pager.ts`, `data-table.ts` and their specs) from the backoffice unchanged; all green
 
 ---
 
@@ -80,11 +80,11 @@
 
 **Independent test**: quickstart.md "Table and pages".
 
-- [ ] T018 [US3] Tests first: `catalog-api.spec.ts`: `load` sends `size`, `q`, `after`, `includeTotal` through `listParams`. `catalog-page.spec.ts`: page header "Products"; the table's search label, columns, link to the product, texts; sign-in prompt card for visitors. See them fail
-- [ ] T019 [US3] `src/app/catalog/catalog-api.ts`: `DataSource` `load`; `src/app/catalog/catalog-page.ts` on `app-data-table`, its own paging removed. T018 green
-- [ ] T020 [US4] Tests first, then code: `product-page.ts` with page header (product name), Back to products, details card, states inside the card, crumb set through `BreadcrumbService` and cleared on leave
-- [ ] T021 [US4] Tests first, then code: `home/home.ts` (new spec): visitor welcome card with Sign in; customer area cards from `navigation.ts`; `account/account.ts` on a card with page header
-- [ ] T022 [US3] `./scripts/e2e.ps1`: `storefront-catalog.spec.ts` passes, updated only where it checks text the frame replaces
+- [x] T018 [US3] Tests first: `catalog-api.spec.ts`: `load` sends `size`, `q`, `after`, `includeTotal` through `listParams`. `catalog-page.spec.ts`: page header "Products"; the table's search label, columns, link to the product, texts; sign-in prompt card for visitors. See them fail
+- [x] T019 [US3] `src/app/catalog/catalog-api.ts`: `DataSource` `load`; `src/app/catalog/catalog-page.ts` on `app-data-table`, its own paging removed. T018 green
+- [x] T020 [US4] Tests first, then code: `product-page.ts` with page header (product name), Back to products, details card, states inside the card, crumb set through `BreadcrumbService` and cleared on leave
+- [x] T021 [US4] Tests first, then code: `home/home.ts` (new spec): visitor welcome card with Sign in; customer area cards from `navigation.ts`; `account/account.ts` on a card with page header
+- [x] T022 [US3] `./scripts/e2e.ps1`: `storefront-catalog.spec.ts` passes, updated only where it checks text the frame replaces
 
 ---
 
@@ -94,16 +94,16 @@
 
 **Independent test**: switching the catalog's search field to `fill` fails the outlined check.
 
-- [ ] T023 [US6] `tests/e2e/specs/storefront-design.spec.ts`: own shop, product with stock, customer; layout checks of Home (visitor and signed in), Products, product page and Account; contrast of every palette on them
-- [ ] T024 [US6] `./scripts/e2e.ps1` passes; no pictures are taken or committed (owner decision 2026-12-19)
-- [ ] T025 [US6] Guard: switch the catalog's fields to `fill` locally and see the outlined check fail; revert, not committed
-- [ ] T026 README: storefront in the address table, storefront checks and unit tests in "Tests" (docs commit)
+- [x] T023 [US6] `tests/e2e/specs/storefront-design.spec.ts`: own shop, product with stock, customer; layout checks of Home (visitor and signed in), Products, product page and Account; contrast of every palette on them
+- [x] T024 [US6] `./scripts/e2e.ps1` passes; no pictures are taken or committed (owner decision 2026-12-19)
+- [x] T025 [US6] Guard: switch the catalog's fields to `fill` locally and see the outlined check fail; revert, not committed
+- [x] T026 README: storefront in the address table, storefront checks and unit tests in "Tests" (docs commit)
 
 ---
 
 ## Phase 8 — PR 08 `08-findings` (docs)
 
-- [ ] T027 Findings in research.md (bundle sizes, differences from the backoffice, anything that changed from the decisions); mark tasks done
+- [x] T027 Findings in research.md (bundle sizes, differences from the backoffice, anything that changed from the decisions); mark tasks done
 
 ---
 
