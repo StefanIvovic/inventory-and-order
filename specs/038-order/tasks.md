@@ -98,9 +98,9 @@
 
 ## Phase 11 — PR 11 `11-lookup-tables` (database)
 
-- [ ] T030 Tests first: `order-status` is seeded with four values at fixed ids, seeding is repeatable, and startup fails on a missing value
-- [ ] T031 `Ordering/OrderLookups.cs`, and seeding in `StartupTasks`
-- [ ] T032 `migration` commit: `<ts>_Lookups`
+- [x] T030 Tests first: `order-status` is seeded with four values at fixed ids, seeding is repeatable, and startup fails on a missing value
+- [x] T031 `Ordering/OrderLookups.cs`, and seeding in `StartupTasks`
+- [x] T032 `migration` commit: `<ts>_Lookups`
 
 ## Phase 12 — PR 12 `12-lookups-route` (route)
 

@@ -1,5 +1,6 @@
 using BuildingBlocks.Core.Tenancy;
 using BuildingBlocks.EntityFrameworkCore;
+using BuildingBlocks.Lookups;
 using Microsoft.EntityFrameworkCore;
 using Order.Api.Authorization;
 
@@ -20,6 +21,8 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.ApplyLookups();
 
         modelBuilder.Entity<LocalUser>(entity =>
         {

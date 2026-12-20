@@ -1,4 +1,6 @@
+using BuildingBlocks.Lookups;
 using Microsoft.EntityFrameworkCore;
+using Order.Api.Ordering;
 
 namespace Order.Api.Persistence;
 
@@ -20,6 +22,7 @@ public sealed partial class StartupTasks(IServiceScopeFactory scopes, ILogger<St
     {
         await using var scope = scopes.CreateAsyncScope();
         await MigrateAsync(scope.ServiceProvider.GetRequiredService<OrderDbContext>(), cancellationToken);
+        await LookupSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<OrderDbContext>(), OrderLookups.Catalog, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
