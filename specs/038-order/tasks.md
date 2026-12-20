@@ -93,8 +93,8 @@
 
 ## Phase 10 — PR 10 `10-access-tab` (UI, backoffice)
 
-- [ ] T028 Test first in `access/access-services.spec.ts`: the services list has Order at `/api/order`
-- [ ] T029 Add `{ label: 'Order', url: '/api/order' }` to `access/access-services.ts`. Extend `tests/e2e/specs` access coverage with the Order tab. Run lint, tests and build in the Node image, then `./scripts/e2e.ps1`
+- [x] T028 Test first in `access/access-services.spec.ts`: the services list has Order at `/api/order`
+- [x] T029 Add `{ label: 'Order', url: '/api/order' }` to `access/access-services.ts`. Extend `tests/e2e/specs` access coverage with the Order tab. Run lint, tests and build in the Node image, then `./scripts/e2e.ps1`
 
 ## Phase 11 — PR 11 `11-lookup-tables` (database)
 
