@@ -47,6 +47,14 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "order.dead-letters",
+      "vhost": "/",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -70,6 +78,15 @@
     },
     {
       "name": "inventory.dead-letters",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "order.dead-letters",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
@@ -121,6 +138,14 @@
       "destination": "inventory.dead-letters",
       "destination_type": "queue",
       "routing_key": "inventory.dead-letters",
+      "arguments": {}
+    },
+    {
+      "source": "order.dead-letters",
+      "vhost": "/",
+      "destination": "order.dead-letters",
+      "destination_type": "queue",
+      "routing_key": "order.dead-letters",
       "arguments": {}
     },
     {

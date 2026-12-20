@@ -1,0 +1,55 @@
+services:
+  order-db:
+    image: ${POSTGRES_IMAGE}
+    profiles:
+      - infra
+    environment:
+      POSTGRES_DB: order
+      POSTGRES_USER: ${ORDER_DB_USER}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${ORDER_DB_PORT}:5432"
+    volumes:
+      - order-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  order-api:
+    build:
+      context: .
+      additional_contexts:
+        packages: ../../../artifacts/packages
+      args:
+        DOTNET_SDK_IMAGE: ${DOTNET_SDK_IMAGE}
+        DOTNET_ASPNET_IMAGE: ${DOTNET_ASPNET_IMAGE}
+    profiles:
+      - apps
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Order: "Host=order-db;Port=5432;Database=order;Username=${ORDER_DB_USER};Password=${ORDER_DB_PASSWORD};GSS Encryption Mode=Disable"
+      RabbitMq__Uri: "amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672"
+      Authentication__Authority: "${IDENTITY_ISSUER}"
+      Authentication__Audience: order
+      Authentication__RequireHttpsMetadata: "${IDENTITY_REQUIRE_HTTPS}"
+      Authentication__InternalAddress: "http://identity-api:8080"
+    depends_on:
+      order-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/ready > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+
+volumes:
+  order-db-data:
