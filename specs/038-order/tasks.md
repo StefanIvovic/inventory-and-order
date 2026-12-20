@@ -45,8 +45,8 @@
 
 ## Phase 4 — PR 04 `04-ci` (ci)
 
-- [ ] T011 `.github/workflows/order.yml`, as `inventory.yml`: pack, build, test, codegen guard, smoke start in Static mode
-- [ ] T012 Add `src/services/order/**` to the paths of `deploy.yml` and `e2e.yml`, and add the suite `Order` to `scripts/test.ps1`
+- [x] T011 `.github/workflows/order.yml`, as `inventory.yml`: pack, build, test, codegen guard, smoke start in Static mode
+- [x] T012 Add `src/services/order/**` to the paths of `deploy.yml` and `e2e.yml`, and add the suite `Order` to `scripts/test.ps1`
 
 ## Phase 5 — PR 05 `05-gateway-route` (gateway)
 
