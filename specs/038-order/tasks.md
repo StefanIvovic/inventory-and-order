@@ -70,14 +70,14 @@
 
 ## Phase 8 — PR 08 `08-identity-events` (messaging)
 
-- [ ] T021 Tests first:
+- [x] T021 Tests first:
   - `TenantCreated` gives the admin Manager;
   - `UserRegistered` stores staff and customers with email;
   - `UserDisabled` marks the user;
   - repeats are no-ops, and a tenant mismatch is refused.
-- [ ] T022 `Features/LocalUsers` handlers. Subscribe to the three events in `Program.cs` and listen to the `order` queue
-- [ ] T023 Topology: the `order` queue with its dead-letter argument, and the three Identity bindings. Run `scripts/check-topology.ps1`
-- [ ] T024 `codegen` commit
+- [x] T022 `Features/LocalUsers` handlers. Subscribe to the three events in `Program.cs` and listen to the `order` queue
+- [x] T023 Topology: the `order` queue with its dead-letter argument, and the three Identity bindings. Run `scripts/check-topology.ps1`
+- [x] T024 `codegen` commit
 
 ## Phase 9 — PR 09 `09-role-assignment` (command)
 
