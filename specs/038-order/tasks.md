@@ -110,8 +110,8 @@
 
 ## Phase 13 — PR 13 `13-inventory-contracts` (package, Inventory)
 
-- [ ] T036 Tests first in Inventory's contracts package test: the five records have the identities in contracts/events.md and their properties
-- [ ] T037 `Inventory.Contracts`: `ReserveStock`, `ReservationLine`, `ReleaseReservation`, `StockReserved`, `StockReservationRejected`, `ReservationShortage`, `ProductAvailabilityChanged`
+- [x] T036 Tests first in Inventory's contracts package test: the five records have the identities in contracts/events.md and their properties
+- [x] T037 `Inventory.Contracts`: `ReserveStock`, `ReservationLine`, `ReleaseReservation`, `StockReserved`, `StockReservationRejected`, `ReservationShortage`, `ProductAvailabilityChanged`
 - [ ] T038 After the merge, and with the owner's approval, tag `inventory-contracts/v0.2.0`. Pin 0.2.0 in Inventory's, Product's and Order's `Directory.Packages.props` in the next pull request that uses the records
 
 ## Phase 14 — PR 14 `14-inventory-reservation-tables` (database, Inventory)
