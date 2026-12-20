@@ -9,6 +9,7 @@ on:
       - 'src/services/identity/**'
       - 'src/services/product/**'
       - 'src/services/inventory/**'
+      - 'src/services/order/**'
       - 'scripts/smoke-signin.ps1'
       - 'scripts/dev.ps1'
       - 'scripts/check-topology.ps1'
@@ -25,6 +26,7 @@ on:
       - 'src/services/identity/**'
       - 'src/services/product/**'
       - 'src/services/inventory/**'
+      - 'src/services/order/**'
       - 'scripts/smoke-signin.ps1'
       - 'scripts/dev.ps1'
       - 'scripts/check-topology.ps1'
@@ -78,6 +80,10 @@ jobs:
       - name: Restore Inventory package feed from tag
         shell: pwsh
         run: ./scripts/restore-feed.ps1 -Service inventory
+
+      - name: Restore Order package feed from tag
+        shell: pwsh
+        run: ./scripts/restore-feed.ps1 -Service order
 
       - name: Dev stack up
         shell: pwsh

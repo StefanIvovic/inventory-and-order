@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 [CmdletBinding()]
 param(
-    [ValidateSet('All', 'BuildingBlocks', 'RepoChecks', 'Identity', 'Product', 'Inventory', 'Gateway')]
+    [ValidateSet('All', 'BuildingBlocks', 'RepoChecks', 'Identity', 'Product', 'Inventory', 'Order', 'Gateway')]
     [string]$Suite = 'All'
 )
 
@@ -16,6 +16,7 @@ $suites = [ordered]@{
     Identity       = @{ Feed = 'identity'; Solution = 'src/services/identity/Identity.slnx' }
     Product        = @{ Feed = 'product'; Solution = 'src/services/product/Product.slnx' }
     Inventory      = @{ Feed = 'inventory'; Solution = 'src/services/inventory/Inventory.slnx' }
+    Order          = @{ Feed = 'order'; Solution = 'src/services/order/Order.slnx' }
     Gateway        = @{ Feed = $null; Solution = 'src/gateway/Gateway.slnx' }
 }
 
