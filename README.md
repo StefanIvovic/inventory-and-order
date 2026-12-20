@@ -126,7 +126,7 @@ The first command builds the shared packages Identity depends on into the local 
 | What | Where |
 |---|---|
 | Backoffice | http://localhost:8080/backoffice/ (the platform admin manages tenants under Tenants; tenant staff manage staff users under Users, and give and remove roles in every service under Access, which shows what each role allows; the theme menu in the top bar chooses light, dark or system mode and the color, saved in the browser) |
-| Storefront of the demo shop | http://localhost:8080/shop/demo/ |
+| Storefront of the demo shop | http://localhost:8080/shop/demo/ (the same look as the backoffice; its theme menu is saved apart from the backoffice's) |
 | Backoffice sign-in (through the gateway) | http://localhost:8080/bff/backoffice/login |
 | Storefront sign-in for the demo shop | http://localhost:8080/bff/shop/demo/login |
 | Signed-in user | http://localhost:8080/bff/backoffice/user |
@@ -163,7 +163,7 @@ dotnet test --solution src/gateway/Gateway.slnx
 
 The `dotnet test` lines run on your machine. To run the .NET suites on Linux in the pinned SDK image, the same way CI does, use `./scripts/test.ps1` (all suites) or `./scripts/test.ps1 -Suite Identity` (one of `BuildingBlocks`, `RepoChecks`, `Identity`, `Product`, `Inventory`, `Gateway`). It tests a copy of your working tree, uncommitted files included, prints `PASS` or `FAIL` per suite, and leaves your build output and the dev stack alone.
 
-Tests start their own throwaway containers and never touch the dev stack. Docker must be running. `scripts/e2e.ps1` runs the browser tests against a full copy of the system in the compose project `e2e-test`, then always removes it. It includes screenshot and contrast checks of the backoffice; after an intended change to its look, run `./scripts/e2e.ps1 -UpdateSnapshots` to take new pictures in the same container and commit them with the change. Backoffice unit tests run in the Node image:
+Tests start their own throwaway containers and never touch the dev stack. Docker must be running. `scripts/e2e.ps1` runs the browser tests against a full copy of the system in the compose project `e2e-test`, then always removes it. It includes screenshot and contrast checks of the backoffice, and layout and contrast checks of the storefront (no pictures). After an intended change to the backoffice's look, `./scripts/e2e.ps1 -UpdateSnapshots` takes new pictures in the same container; pictures are committed only when the owner asks for it. Backoffice and storefront unit tests run in the Node image (shown for the backoffice; use `src/web/storefront` for the storefront):
 
 ```powershell
 $node = (Select-String -Path deploy/versions.env -Pattern '^NODE_IMAGE=(.+)$').Matches[0].Groups[1].Value

@@ -92,12 +92,12 @@
 
 **Goal**: the storefront's look cannot drift silently (research.md R6).
 
-**Independent test**: switching the catalog's search field to `fill` fails the picture.
+**Independent test**: switching the catalog's search field to `fill` fails the outlined check.
 
-- [ ] T023 [US6] `tests/e2e/specs/storefront-design.spec.ts`: own shop, product with stock, customer; pictures of Home (visitor and signed in), Products, product page and Account in light and dark; contrast of every palette on Home, Products and the product page
-- [ ] T024 [US6] `./scripts/e2e.ps1 -UpdateSnapshots` to take the pictures in the container; commit them; then `./scripts/e2e.ps1` passes without the switch
-- [ ] T025 [US6] Guard: switch the catalog's fields to `fill` locally and see the picture fail; revert, not committed
-- [ ] T026 README: storefront theme menu in the address table, storefront screenshots in "Tests" (docs commit)
+- [ ] T023 [US6] `tests/e2e/specs/storefront-design.spec.ts`: own shop, product with stock, customer; layout checks of Home (visitor and signed in), Products, product page and Account; contrast of every palette on them
+- [ ] T024 [US6] `./scripts/e2e.ps1` passes; no pictures are taken or committed (owner decision 2026-12-19)
+- [ ] T025 [US6] Guard: switch the catalog's fields to `fill` locally and see the outlined check fail; revert, not committed
+- [ ] T026 README: storefront in the address table, storefront checks and unit tests in "Tests" (docs commit)
 
 ---
 

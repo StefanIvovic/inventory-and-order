@@ -117,16 +117,16 @@ A customer browsing at night opens the theme menu in the top bar and picks Dark,
 
 ### User Story 6 - The look cannot drift silently (Priority: P3)
 
-A developer changes a storefront page. The automated checks compare key storefront pages with approved pictures in light and dark, and fail when the look changes without the pictures being approved again.
+A developer changes a storefront page. The automated checks look at the key storefront pages in every mode and color and fail when the controls, frame, cards or contrast drift from the design. Owner decision 2026-12-19: no screenshot pictures are committed unless the owner asks, so these checks use no pictures.
 
 **Why this priority**: It keeps the storefront and the backoffice from drifting apart again.
 
-**Independent Test**: Change the catalog's search field back to the filled style: the visual check fails and names the page.
+**Independent Test**: Change the catalog's search field back to the filled style: the check fails and names the field.
 
 **Acceptance Scenarios**:
 
-1. **Given** the key pages (Home as a visitor, Home signed in, Products, a product page, Account), **When** the end-to-end checks run, **Then** each is compared with an approved picture in light and in dark, and checked for contrast.
-2. **Given** a change to how a key page looks, **When** the checks run, **Then** they fail and show the difference until new pictures are approved in the same pull request.
+1. **Given** the key pages (Home as a visitor, Home signed in, Products, a product page, Account), **When** the end-to-end checks run, **Then** each is checked for the frame, the shop's name, cards, outlined fields, the typeface and icon font, and contrast in every mode and color.
+2. **Given** a change that breaks one of these, **When** the checks run, **Then** they fail and name what changed.
 
 ### Edge Cases
 
@@ -190,7 +190,7 @@ A developer changes a storefront page. The automated checks compare key storefro
 
 **Visual checks**
 
-- **FR-027**: The end-to-end checks MUST compare the key storefront pages (Home as a visitor, Home signed in, Products, a product page, Account) with approved pictures in light and dark, check their contrast, and fail on any difference beyond a small tolerance.
+- **FR-027**: The end-to-end checks MUST check the key storefront pages (Home as a visitor, Home signed in, Products, a product page, Account) for the frame, cards, outlined fields, typeface, icon font and requests to outside services, and their contrast in every mode and color. They MUST NOT rely on committed pictures (owner decision 2026-12-19).
 
 ### Key Entities
 
@@ -208,7 +208,7 @@ A developer changes a storefront page. The automated checks compare key storefro
 - **SC-004**: Loading any storefront page makes no requests to outside services.
 - **SC-005**: A theme choice is still applied after a reload and after signing out and in, in 100% of checks, with no flash of the other mode.
 - **SC-006**: Every mode and color combination passes an automated WCAG 2.1 AA contrast check on the key storefront pages.
-- **SC-007**: The visual checks of the key storefront pages fail when the catalog's search field is switched back to the filled style.
+- **SC-007**: The storefront checks fail when the catalog's search field is switched back to the filled style.
 - **SC-008**: The catalog passes the same paging, search and state checks as the backoffice's shared table, and going back to a page already seen or pressing Next after the background fetch shows the page without waiting on the network.
 - **SC-009**: No storefront page's behavior changes: every existing storefront unit and end-to-end test passes, changed only where it checks text or structure the frame replaces, and every backoffice test and screenshot check passes unchanged.
 
@@ -222,5 +222,5 @@ A developer changes a storefront page. The automated checks compare key storefro
 - The footer's owner name is the same as the backoffice's ("Inventory and Order"); the version is the storefront's build version.
 - Identity's own sign-in and register pages are not part of this feature; they keep their current look in both apps.
 - Theme choices are kept per browser, so they do not follow a person to another computer and need no server changes.
-- The approved pictures are taken in the e2e environment, which runs in containers, as the backoffice's are.
+- No storefront pictures are committed (owner decision 2026-12-19); the backoffice keeps its approved pictures unchanged.
 - Page behavior, message texts and routes stay as they are; only the frame, layout, controls' look and the catalog's table change.
