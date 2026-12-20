@@ -39,9 +39,9 @@
 
 ## Phase 3 — PR 03 `03-container` (deploy)
 
-- [ ] T008 `Dockerfile` and `.dockerignore`, as Inventory's
-- [ ] T009 `compose.yaml` with `order-api` and `order-db` on `ORDER_DB_PORT`; the `deploy/compose.yaml` include; `ORDER_DB_USER` and `ORDER_DB_PASSWORD` in `deploy/dev.env`
-- [ ] T010 `tests/e2e/compose.e2e.yaml` with `order-db` on tmpfs. Add `order.dead-letters` to `deploy/infra/rabbitmq/topology.json`. Check the image-pin check, `scripts/check-topology.ps1`, and that `./scripts/dev.ps1 up -Profile infra,apps` starts the service healthy
+- [x] T008 `Dockerfile` and `.dockerignore`, as Inventory's
+- [x] T009 `compose.yaml` with `order-api` and `order-db` on `ORDER_DB_PORT`; the `deploy/compose.yaml` include; `ORDER_DB_USER` and `ORDER_DB_PASSWORD` in `deploy/dev.env`
+- [x] T010 `tests/e2e/compose.e2e.yaml` with `order-db` on tmpfs. Add `order.dead-letters` to `deploy/infra/rabbitmq/topology.json`. Check the image-pin check, `scripts/check-topology.ps1`, and that `./scripts/dev.ps1 up -Profile infra,apps` starts the service healthy
 
 ## Phase 4 — PR 04 `04-ci` (ci)
 
