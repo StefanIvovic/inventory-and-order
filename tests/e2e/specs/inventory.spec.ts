@@ -30,7 +30,7 @@ async function signInToBackoffice(page: Page): Promise<void> {
 async function registerCustomer(page: Page, email: string): Promise<void> {
   const password = 'Shopper#Pass1';
   await page.goto(`/shop/${slug}/`);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/account\/login/);
   await page.getByRole('link', { name: 'Create an account' }).click();
   await page.getByLabel('Email').fill(email);

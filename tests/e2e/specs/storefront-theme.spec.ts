@@ -11,7 +11,7 @@ test('a theme chosen in the storefront is applied before the page starts and kep
   expect(slug, 'DEMO_TENANT_SLUG must be set').not.toBe('');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(`/shop/${slug}/`);
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' })).toBeVisible();
 
   await choose(page, 'Dark');
   await choose(page, 'Green');
@@ -29,7 +29,7 @@ test('a theme chosen in the storefront is applied before the page starts and kep
     });
   });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' })).toBeVisible();
   expect(firstPaint).toEqual(['dark/green']);
 
   const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

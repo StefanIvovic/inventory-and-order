@@ -31,6 +31,18 @@ describe('SessionService', () => {
     expect(harness.session().state()).toEqual({ kind: 'signed-in', user: customer });
   });
 
+  it("names the shop by the customer's shop name, or by its address name when there is none", async () => {
+    harness = setUpSession();
+    const session = harness.session();
+    expect(session.shopName()).toBe('demo');
+
+    await loadAs(harness, customer);
+    expect(session.shopName()).toBe('Demo Shop');
+
+    await loadAs(harness, { ...customer, tenantName: null });
+    expect(session.shopName()).toBe('demo');
+  });
+
   it('is a visitor on 401', async () => {
     harness = setUpSession();
     await loadAs(harness, null);

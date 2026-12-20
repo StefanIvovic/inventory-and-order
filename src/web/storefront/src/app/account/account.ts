@@ -1,23 +1,35 @@
 import { Component, computed, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { PageHeader } from '../layout/page-header';
 import { SessionService } from '../session/session.service';
+import { SignInPrompt } from '../session/sign-in-prompt';
 
 @Component({
   selector: 'app-account',
-  imports: [MatButtonModule],
+  imports: [MatCardModule, PageHeader, SignInPrompt],
   template: `
+    <app-page-header title="Your account" />
     @if (user(); as current) {
-      <h1>Your account</h1>
-      <p>Email: {{ current.email ?? current.userId }}</p>
-      <p>Shop: {{ session.shop }}</p>
+      <mat-card appearance="outlined">
+        <div class="details">
+          <p data-field="email">Email: {{ current.email ?? current.userId }}</p>
+          <p data-field="shop">Shop: {{ session.shopName() }}</p>
+        </div>
+      </mat-card>
     } @else {
-      <p>Sign in to see your account.</p>
-      <button mat-flat-button type="button" (click)="session.signIn()">Sign in</button>
+      <app-sign-in-prompt message="Sign in to see your account." />
     }
   `,
   styles: `
-    h1 {
-      font: var(--mat-sys-headline-small);
+    .details {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding: var(--space-5);
+    }
+
+    .details p {
+      margin: 0;
     }
   `,
 })

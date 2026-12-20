@@ -1,6 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { DataRequest, DataSource } from '../data-table/data-source';
+import { listParams } from '../data-table/list-params';
 
 export interface CatalogItem {
   id: string;
@@ -20,35 +22,16 @@ export interface CatalogDetail extends CatalogItem {
   description: string | null;
 }
 
-export interface CatalogListRequest {
-  q: string;
-  size: number;
-  after: string | null;
-  includeTotal: boolean;
-}
+export type CatalogFilters = Record<string, never>;
 
 @Injectable({ providedIn: 'root' })
-export class CatalogApi {
+export class CatalogApi implements DataSource<CatalogFilters, CatalogItem, CatalogList> {
   static readonly url = '/api/product/catalog/products';
 
   private readonly http = inject(HttpClient);
 
-  list(request: CatalogListRequest): Observable<CatalogList> {
-    let params = new HttpParams().set('size', request.size);
-    const q = request.q.trim();
-    if (q !== '') {
-      params = params.set('q', q);
-    }
-
-    if (request.after) {
-      params = params.set('after', request.after);
-    }
-
-    if (request.includeTotal) {
-      params = params.set('includeTotal', true);
-    }
-
-    return this.http.get<CatalogList>(CatalogApi.url, { params });
+  load(request: DataRequest<CatalogFilters>): Observable<CatalogList> {
+    return this.http.get<CatalogList>(CatalogApi.url, { params: listParams(request) });
   }
 
   get(id: string): Observable<CatalogDetail> {

@@ -157,7 +157,7 @@ export class Frame {
     return state.kind === 'signed-in' ? state.user : null;
   });
 
-  protected readonly title = computed(() => this.user()?.tenantName || this.session.shop || '');
+  protected readonly title = this.session.shopName;
 
   protected readonly error = computed(() => {
     const state = this.session.state();
