@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using BuildingBlocks.Lookups;
 using BuildingBlocks.Testing;
 using Order.Api.Ordering;
@@ -63,6 +67,76 @@ public sealed class LookupTests(ContainersFixture containers)
         var failure = await Assert.ThrowsAnyAsync<Exception>(async () => await OrderApp.StartAsync(containers, database));
 
         Assert.Contains(Chain(failure), e => e is LookupSeedException);
+    }
+
+    public static TheoryData<string> Callers => ["staff", "customer", "platform"];
+
+    [Fact]
+    public async Task TheOrderStatusesAreListedByName()
+    {
+        await using var app = await MigratedAsync();
+
+        var response = await GetAsync(app, OrderStatuses.TypeCode, OrderApp.StaffToken(Guid.NewGuid(), "acme"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(["cancelled|Cancelled", "confirmed|Confirmed", "rejected|Rejected", "waiting-for-stock|Waiting for stock"], await ItemsAsync(response));
+    }
+
+    [Theory]
+    [MemberData(nameof(Callers))]
+    public async Task EverySignedInUserReadsTheValues(string caller)
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        var token = caller switch
+        {
+            "staff" => OrderApp.StaffToken(user, "acme"),
+            "customer" => OrderApp.CustomerToken(user, "acme"),
+            _ => TestTokens.Platform(user, OrderApp.Audience),
+        };
+
+        var response = await GetAsync(app, OrderStatuses.TypeCode, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(4, (await ItemsAsync(response)).Count);
+    }
+
+    [Fact]
+    public async Task AnUnknownTypeIs404()
+    {
+        await using var app = await MigratedAsync();
+
+        var response = await GetAsync(app, "warehouse-status", OrderApp.StaffToken(Guid.NewGuid(), "acme"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        Assert.Equal(LookupReader.TypeNotFoundCode, problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task AnonymousCallerIs401()
+    {
+        await using var app = await MigratedAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(app, OrderStatuses.TypeCode, null)).StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(OrderApp app, string typeCode, string? token)
+    {
+        using var client = app.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/lookups/{typeCode}/values");
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return await client.SendAsync(request, Cancellation);
+    }
+
+    private static async Task<List<string>> ItemsAsync(HttpResponseMessage response)
+    {
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        return [.. page.GetProperty("items").EnumerateArray().Select(i => $"{i.GetProperty("code").GetString()}|{i.GetProperty("name").GetString()}")];
     }
 
     private static IEnumerable<Exception> Chain(Exception exception)

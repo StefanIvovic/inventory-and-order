@@ -9,7 +9,7 @@ namespace Internal.Generated.WolverineHandlers
     {
         public override System.Type[] HandlerTypes()
         {
-            return new System.Type[] { typeof(BuildingBlocks.Messaging.PermissionAssignmentsChangedHandler), typeof(Order.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler), typeof(Order.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler), typeof(Order.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler), typeof(Order.Api.Features.Roles.AssignRole.AssignRoleHandler), typeof(Order.Api.Features.Roles.GetRoles.GetRolesHandler), typeof(Order.Api.Features.Roles.GetUserRoles.GetUserRolesHandler), typeof(Order.Api.Features.Roles.ListStaff.ListStaffHandler), typeof(Order.Api.Features.Roles.UnassignRole.UnassignRoleHandler) };
+            return new System.Type[] { typeof(BuildingBlocks.Messaging.PermissionAssignmentsChangedHandler), typeof(Order.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler), typeof(Order.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler), typeof(Order.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler), typeof(Order.Api.Features.Lookups.ListLookupValues.ListLookupValuesHandler), typeof(Order.Api.Features.Roles.AssignRole.AssignRoleHandler), typeof(Order.Api.Features.Roles.GetRoles.GetRolesHandler), typeof(Order.Api.Features.Roles.GetUserRoles.GetUserRolesHandler), typeof(Order.Api.Features.Roles.ListStaff.ListStaffHandler), typeof(Order.Api.Features.Roles.UnassignRole.UnassignRoleHandler) };
         }
 
         public override System.Type[] MessageTypes()
@@ -31,6 +31,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.AssignRoleHandler737970128))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GetRolesHandler1983624648))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GetUserRolesHandler1098256770))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.ListLookupValuesHandler1594312116))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.ListStaffHandler419005250))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.PermissionAssignmentsChangedHandler1254324437))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.TenantCreatedHandler2032772293))]
@@ -41,6 +42,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.LocalUsers.OnTenantCreated.TenantCreatedHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.LocalUsers.OnUserDisabled.UserDisabledHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.LocalUsers.OnUserRegistered.UserRegisteredHandler))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Lookups.ListLookupValues.ListLookupValuesHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.AssignRole.AssignRoleHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetRoles.GetRolesHandler))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetUserRoles.GetUserRolesHandler))]
@@ -50,6 +52,7 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Identity.Contracts.TenantCreated))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Identity.Contracts.UserDisabled))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Identity.Contracts.UserRegistered))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Lookups.ListLookupValues.ListLookupValues))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.AssignRole.AssignRole))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetRoles.GetRoles))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetUserRoles.GetUserRoles))]

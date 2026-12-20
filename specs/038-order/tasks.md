@@ -104,9 +104,9 @@
 
 ## Phase 12 — PR 12 `12-lookups-route` (route)
 
-- [ ] T033 Tests first: `GET /lookups/order-status/values` for any signed-in user, 401 without a token, 404 for an unknown type
-- [ ] T034 `Features/Lookups`, copied from Inventory
-- [ ] T035 `codegen` commit
+- [x] T033 Tests first: `GET /lookups/order-status/values` for any signed-in user, 401 without a token, 404 for an unknown type
+- [x] T034 `Features/Lookups`, copied from Inventory
+- [x] T035 `codegen` commit
 
 ## Phase 13 — PR 13 `13-inventory-contracts` (package, Inventory)
 
