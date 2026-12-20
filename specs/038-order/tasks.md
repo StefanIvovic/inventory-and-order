@@ -55,9 +55,9 @@
 
 ## Phase 6 — PR 06 `06-user-tables` (database)
 
-- [ ] T015 Table tests first: users keyed by tenant and user, with the user type and email stored
-- [ ] T016 `Persistence/LocalUser.cs` and `RoleAssignment.cs`, in the context
-- [ ] T017 `migration` commit: `<ts>_LocalUsers`
+- [x] T015 Table tests first: users keyed by tenant and user, with the user type and email stored
+- [x] T016 `Persistence/LocalUser.cs` and `RoleAssignment.cs`, in the context
+- [x] T017 `migration` commit: `<ts>_LocalUsers`
 
 ## Phase 7 — PR 07 `07-roles-route` (route)
 
