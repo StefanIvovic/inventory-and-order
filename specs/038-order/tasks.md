@@ -22,20 +22,20 @@
 
 ## Phase 1 — PR 01 `01-spec` (docs)
 
-- [ ] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/038-order/`, docs only, and open the pull request
+- [x] T001 Commit spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md, checklists/ and tasks.md in `specs/038-order/`, docs only, and open the pull request
 
 ## Phase 2 — PR 02 `02-service-project` (setup)
 
 **Goal**: an Order service that starts, answers health and validates tokens (R1).
 
-- [ ] T002 Tests first: copy Inventory's `Order.Tests/OrderAppFixture.cs` and `ContainersFixture.cs`, and adapt `HealthTests.cs` and `AuthenticationTests.cs`. See them fail
-- [ ] T003 Create:
+- [x] T002 Tests first: copy Inventory's `Order.Tests/OrderAppFixture.cs` and `ContainersFixture.cs`, and adapt `HealthTests.cs` and `AuthenticationTests.cs`. See them fail
+- [x] T003 Create:
   - `Order.slnx`, `Directory.Build.props`, `Directory.Packages.props` (as Inventory's, without the Product and Inventory contracts for now), `nuget.config`, `codegen.env`;
   - `Order.Api/Order.Api.csproj`, `Order.Tests/Order.Tests.csproj`.
-- [ ] T004 Create `Order.Api/Program.cs` (as Inventory's, with no subscriptions or publishing), `Health/ReadinessCheck.cs`, `Persistence/OrderDbContext.cs`, `DesignTimeDbContextFactory.cs`, `StartupTasks.cs` and `StartupCompletion.cs`. T002 green
-- [ ] T005 `migration` commit: `Persistence/Migrations/<ts>_Initial`
-- [ ] T006 `codegen` commit: `Order.Api/Internal/Generated/`
-- [ ] T007 Add the Order projects to the root `InventoryAndOrder.slnx`
+- [x] T004 Create `Order.Api/Program.cs` (as Inventory's, with no subscriptions or publishing), `Health/ReadinessCheck.cs`, `Persistence/OrderDbContext.cs`, `DesignTimeDbContextFactory.cs`, `StartupTasks.cs` and `StartupCompletion.cs`. T002 green
+- [x] T005 `migration` commit: `Persistence/Migrations/<ts>_Initial`
+- [x] T006 `codegen` commit: `Order.Api/Internal/Generated/`
+- [x] T007 Add the Order projects to the root `InventoryAndOrder.slnx`
 
 ## Phase 3 — PR 03 `03-container` (deploy)
 
