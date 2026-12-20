@@ -1,6 +1,7 @@
 using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
+using Order.Api.Authorization;
 using Order.Api.Health;
 using Order.Api.Persistence;
 using JasperFx;
@@ -18,6 +19,7 @@ var rabbitMqUri = new Uri(builder.Configuration["RabbitMq:Uri"]
     ?? throw new InvalidOperationException("RabbitMq:Uri is required."));
 
 builder.Services.AddBuildingBlocks();
+builder.Services.AddBuildingBlocksPermissions<OrderPermissionProvider>();
 builder.Services.AddDbContextWithWolverineIntegration<OrderDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<MigrationState>();
 builder.Services.AddHostedService<StartupTasks>();
