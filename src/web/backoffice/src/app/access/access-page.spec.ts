@@ -19,7 +19,7 @@ describe('AccessPage', () => {
   let harness: SessionHarness;
 
   beforeEach(() => {
-    harness = setUpSession();
+    use([identity, product, inventory]);
   });
 
   afterEach(() => harness.http.verify());
