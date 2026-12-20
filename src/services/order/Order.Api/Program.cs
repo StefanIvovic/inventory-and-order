@@ -1,6 +1,7 @@
 using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
+using Identity.Contracts;
 using Order.Api.Authorization;
 using Order.Api.Health;
 using Order.Api.Persistence;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Http;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +33,13 @@ builder.Host.UseWolverine(options =>
 {
     options.ApplicationAssembly = typeof(Program).Assembly;
     options.UseBuildingBlocksMessaging(new MessagingSettings("order", connectionString, rabbitMqUri));
+    options.UseBuildingBlocksPermissionInvalidation();
+    options.SubscribeToEvent<TenantCreated>();
+    options.SubscribeToEvent<UserRegistered>();
+    options.SubscribeToEvent<UserDisabled>();
+    options.Policies.OnException<DbUpdateException>()
+        .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
+    options.ListenToServiceQueue();
 #if DEBUG
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
 #else

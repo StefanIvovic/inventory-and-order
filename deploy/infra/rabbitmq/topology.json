@@ -113,6 +113,16 @@
         "x-dead-letter-exchange": "inventory.dead-letters",
         "x-queue-type": "classic"
       }
+    },
+    {
+      "name": "order",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "order.dead-letters",
+        "x-queue-type": "classic"
+      }
     }
   ],
   "bindings": [
@@ -234,6 +244,30 @@
       "destination": "inventory",
       "destination_type": "queue",
       "routing_key": "product.product-restored.v1",
+      "arguments": {}
+    },
+    {
+      "source": "identity.events",
+      "vhost": "/",
+      "destination": "order",
+      "destination_type": "queue",
+      "routing_key": "identity.tenant-created.v1",
+      "arguments": {}
+    },
+    {
+      "source": "identity.events",
+      "vhost": "/",
+      "destination": "order",
+      "destination_type": "queue",
+      "routing_key": "identity.user-registered.v1",
+      "arguments": {}
+    },
+    {
+      "source": "identity.events",
+      "vhost": "/",
+      "destination": "order",
+      "destination_type": "queue",
+      "routing_key": "identity.user-disabled.v1",
       "arguments": {}
     }
   ]

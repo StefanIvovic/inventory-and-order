@@ -1,4 +1,5 @@
 using BuildingBlocks.Core.Tenancy;
+using Identity.Contracts;
 using Order.Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -58,6 +59,34 @@ public sealed class LocalUserTableTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task RegisteringStoresTheNormalizedEmailAndAnotherRegistrationUpdatesIt()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+
+        await app.InvokeAsync("acme", new UserRegistered(user, "acme", "staff", "Ann@Acme.test"));
+        var first = await NormalizedEmailOfAsync(app, "acme", user);
+        await app.InvokeAsync("acme", new UserRegistered(user, "acme", "staff", "ann.b@acme.test"));
+
+        Assert.Equal("ANN@ACME.TEST", first);
+        Assert.Equal("ANN.B@ACME.TEST", await NormalizedEmailOfAsync(app, "acme", user));
+    }
+
+    [Fact]
+    public async Task AUserKnownOnlyFromTenantCreatedOrUserDisabledHasNoNormalizedEmail()
+    {
+        await using var app = await MigratedAsync();
+        var admin = Guid.NewGuid();
+        var disabled = Guid.NewGuid();
+
+        await app.InvokeAsync("acme", new TenantCreated("acme", admin));
+        await app.InvokeAsync("acme", new UserDisabled(disabled, "acme"));
+
+        Assert.Null(await NormalizedEmailOfAsync(app, "acme", admin));
+        Assert.Null(await NormalizedEmailOfAsync(app, "acme", disabled));
+    }
+
+    [Fact]
     public void NormalizeTrimsAndUpperCases()
     {
         Assert.Equal("ANN@ACME.TEST", LocalUser.Normalize(" Ann@Acme.test "));
@@ -86,6 +115,11 @@ public sealed class LocalUserTableTests(ContainersFixture containers)
 
         Assert.Equal(definition, await app.ScalarAsync<string>("SELECT indexdef FROM pg_indexes WHERE indexname = @name", ("name", name)));
     }
+
+    private static Task<string?> NormalizedEmailOfAsync(OrderApp app, string tenant, Guid user) =>
+        app.ScalarAsync<string>(
+            "SELECT \"NormalizedEmail\" FROM local_users WHERE \"TenantId\" = @tenant AND \"UserId\" = @user",
+            ("tenant", tenant), ("user", user));
 
     private async Task<OrderApp> MigratedAsync()
     {
