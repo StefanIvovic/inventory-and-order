@@ -91,3 +91,38 @@ The owner approved the backoffice design on 2026-12-19 and asked for the storefr
 - **Budget**: the storefront's first load must stay under its 500 kB warning.
 - **What adds to it**: fonts are separate files. The table, cards and form field load with the catalog route (lazy). The toolbar's menu, tooltip and icon modules are in the first load.
 - **Measuring**: in each UI pull request, with the result recorded in findings.
+
+## Findings
+
+What building it showed, where it differs from the decisions above:
+
+- **Copies (R1)**: these files are byte-for-byte the backoffice's:
+  - `theme/palettes.ts`, `theme/theme-menu.ts` and their specs;
+  - `layout/breadcrumb.service.ts`, `layout/page-header.ts` and its spec;
+  - all of `data-table/` with its specs;
+  - `testing/text.ts`, `testing/table-view.ts`.
+
+  The only differences are the ones R1 allows:
+  - the theme key (`theme.service.ts`, `public/theme-boot.js`);
+  - the footer, which takes the shop's name as an input;
+  - breadcrumbs from the storefront's own navigation, with the product's name as the last crumb;
+  - `styles.scss` without the backoffice's dialog rule (the storefront has no dialogs).
+- **Outlined fields (R2)**: providing the form-field default on the shop route pulled the form field into the first load (+112 kB), as 033 found for the backoffice. The shop's routes now load lazily from `shop.routes.ts`, as the backoffice's `pages.routes.ts` does, which brought it back to +17 kB.
+- **Bundle (R7)**: the first load went:
+  - 474 kB on master;
+  - 492 kB after the fonts and icon registry;
+  - 550 kB after the theme (main +24 kB; palette rules +34 kB raw, about 2 kB gzipped);
+  - 565 kB after the frame;
+  - 565 kB after the table, which loads with the catalog route;
+  - 570 kB after the pages (128.5 kB gzipped).
+
+  That is over the storefront's 500 kB warning and under its 1 MB error, the same cost the backoffice took in 033. **Open for the owner**: raise the warning the way 034 did for the backoffice, or trim the first load (for example, defer the theme menu).
+- **Two Sign in buttons**: Home's welcome card and the sign-in prompts have their own filled Sign in, next to the one in the top bar. The storefront's e2e specs (`storefront-catalog`, `storefront-register`, `storefront-theme`, `inventory`) now click the top bar's.
+- **Catalog states (R5)**: a 403 from the catalog route now reads "You don't have access to products." (the table's no-access state) instead of the general error, and the empty-search button reads Clear filters.
+- **Product page**: the title row reads "Product" until the product has loaded, then the product's name. Back to products sits in the title row for every state once signed in.
+- **Account**: the title row keeps "Your account"; the card shows the shop's name rather than its address name.
+- **Checks without pictures (R6)**: the owner decided on 2026-12-19 that no screenshots are committed, so `storefront-design.spec.ts` checks layout and contrast instead.
+  - All eight colors pass contrast in both modes on Home (visitor and signed in), Products, the product page and Account.
+  - Guard: with fields switched to `fill`, only the outlined check failed, naming the field. Reverted, not committed.
+- **JSON import**: the storefront's `tsconfig.json` gained `resolveJsonModule`, as the backoffice's has, so the footer can read the version (now `0.37.0`).
+- **Follow-up**: a shared web package for the copied files (R1), when Order's pages arrive or a copied file has to change.
