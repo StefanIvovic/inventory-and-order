@@ -16,10 +16,11 @@ public sealed class GatewayApp : WebApplicationFactory<Program>
 
     private readonly Dictionary<string, string?> settings;
 
-    private GatewayApp(Uri origin, FakeIdentity identity, SpaStub backoffice, SpaStub storefront, SpaStub product, SpaStub inventory, Dictionary<string, string?> settings)
+    private GatewayApp(Uri origin, FakeIdentity identity, SpaStub backoffice, SpaStub storefront, SpaStub product, SpaStub inventory, SpaStub order, Dictionary<string, string?> settings)
     {
         ProductApi = product;
         InventoryApi = inventory;
+        OrderApi = order;
         Origin = origin;
         Identity = identity;
         BackofficeSpa = backoffice;
@@ -39,6 +40,8 @@ public sealed class GatewayApp : WebApplicationFactory<Program>
 
     public SpaStub InventoryApi { get; }
 
+    public SpaStub OrderApi { get; }
+
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
     public static async Task<GatewayApp> StartAsync(string origin = HttpsOrigin, IReadOnlyDictionary<string, string?>? overrides = null)
@@ -55,11 +58,13 @@ public sealed class GatewayApp : WebApplicationFactory<Program>
         var storefront = new SpaStub();
         var product = new SpaStub();
         var inventory = new SpaStub();
+        var order = new SpaStub();
         await identity.StartAsync();
         await backoffice.StartAsync();
         await storefront.StartAsync();
         await product.StartAsync();
         await inventory.StartAsync();
+        await order.StartAsync();
 
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -72,13 +77,14 @@ public sealed class GatewayApp : WebApplicationFactory<Program>
             ["ReverseProxy:Clusters:storefront-spa:Destinations:main:Address"] = storefront.Address.ToString(),
             ["ReverseProxy:Clusters:product:Destinations:main:Address"] = product.Address.ToString(),
             ["ReverseProxy:Clusters:inventory:Destinations:main:Address"] = inventory.Address.ToString(),
+            ["ReverseProxy:Clusters:order:Destinations:main:Address"] = order.Address.ToString(),
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
             values[key] = value;
         }
 
-        var app = new GatewayApp(publicOrigin, identity, backoffice, storefront, product, inventory, values);
+        var app = new GatewayApp(publicOrigin, identity, backoffice, storefront, product, inventory, order, values);
         _ = app.Server;
         return app;
     }
@@ -110,6 +116,7 @@ public sealed class GatewayApp : WebApplicationFactory<Program>
         await StorefrontSpa.DisposeAsync();
         await ProductApi.DisposeAsync();
         await InventoryApi.DisposeAsync();
+        await OrderApi.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

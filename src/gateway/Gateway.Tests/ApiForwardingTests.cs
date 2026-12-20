@@ -230,4 +230,48 @@ public sealed class ApiForwardingTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.Status);
         Assert.Empty(app.InventoryApi.RequestsTo("/roles"));
     }
+
+    [Fact]
+    public async Task OrderCallsFromTheBackofficeReachTheOrderServiceWithTheBearerTokenAndWithoutThePrefix()
+    {
+        await using var app = await GatewayApp.StartAsync();
+        using var browser = await app.SignedInBackofficeAsync();
+
+        var response = await browser.GetAsync("/api/order/orders?x=1", request => request.Headers.Add("X-Bff-App", "backoffice"));
+
+        Assert.Equal(HttpStatusCode.OK, response.Status);
+        var echo = JsonSerializer.Deserialize<EchoBody>(response.Body, JsonSerializerOptions.Web)!;
+        Assert.Equal("/orders", echo.Path);
+        Assert.Equal("?x=1", echo.Query);
+        Assert.Equal("Bearer " + app.Identity.IssuedAccessTokens.Single(), echo.Headers["Authorization"]);
+        Assert.False(echo.Headers.ContainsKey("Cookie"));
+        Assert.Single(app.OrderApi.RequestsTo("/orders"));
+    }
+
+    [Fact]
+    public async Task OrderCallsFromTheStorefrontReachTheOrderServiceWithTheCustomersToken()
+    {
+        await using var app = await GatewayApp.StartAsync();
+        using var browser = await app.SignedInStorefrontAsync("acme");
+
+        var response = await browser.GetAsync("/api/order/cart", request => request.Headers.Add("X-Bff-App", "storefront"));
+
+        Assert.Equal(HttpStatusCode.OK, response.Status);
+        var echo = JsonSerializer.Deserialize<EchoBody>(response.Body, JsonSerializerOptions.Web)!;
+        Assert.Equal("/cart", echo.Path);
+        Assert.Equal("Bearer " + app.Identity.IssuedAccessTokens.Last(), echo.Headers["Authorization"]);
+        Assert.Single(app.OrderApi.RequestsTo("/cart"));
+    }
+
+    [Fact]
+    public async Task OrderCallsWithoutASessionAre401AndNotForwarded()
+    {
+        await using var app = await GatewayApp.StartAsync();
+        using var browser = app.CreateBrowser();
+
+        var response = await browser.GetAsync("/api/order/cart", request => request.Headers.Add("X-Bff-App", "storefront"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.Status);
+        Assert.Empty(app.OrderApi.RequestsTo("/cart"));
+    }
 }
