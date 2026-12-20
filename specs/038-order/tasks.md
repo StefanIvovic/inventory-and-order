@@ -81,15 +81,15 @@
 
 ## Phase 9 — PR 09 `09-role-assignment` (command)
 
-- [ ] T025 Tests first, as Inventory's role assignment tests:
+- [x] T025 Tests first, as Inventory's role assignment tests:
   - assign and remove, both idempotent;
   - an unknown role is 400;
   - a customer, or a user of another tenant, is 404;
   - a disabled user is 409;
   - removing one's own Manager role is 409;
   - permission invalidation is published after commit.
-- [ ] T026 `Features/Roles/AssignRole`, `RemoveRole`
-- [ ] T027 `codegen` commit
+- [x] T026 `Features/Roles/AssignRole`, `RemoveRole`
+- [x] T027 `codegen` commit
 
 ## Phase 10 — PR 10 `10-access-tab` (UI, backoffice)
 
