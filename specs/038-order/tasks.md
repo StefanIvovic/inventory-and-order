@@ -50,8 +50,8 @@
 
 ## Phase 5 — PR 05 `05-gateway-route` (gateway)
 
-- [ ] T013 Tests first in `src/gateway/Gateway.Tests`: the route table has `api-order` with a session required, and requests are forwarded with the prefix removed. See them fail
-- [ ] T014 Add the `api-order` route and the `order` cluster to `src/gateway/Gateway.Api/appsettings.json`. T013 green
+- [x] T013 Tests first in `src/gateway/Gateway.Tests`: the route table has `api-order` with a session required, and requests are forwarded with the prefix removed. See them fail
+- [x] T014 Add the `api-order` route and the `order` cluster to `src/gateway/Gateway.Api/appsettings.json`. T013 green
 
 ## Phase 6 — PR 06 `06-user-tables` (database)
 
