@@ -9,7 +9,7 @@ namespace Internal.Generated.WolverineHandlers
     {
         public override System.Type[] EndpointTypes()
         {
-            return new System.Type[] { typeof(Order.Api.Features.Roles.AssignRole.AssignRoleEndpoint), typeof(Order.Api.Features.Roles.GetRoles.RolesEndpoint), typeof(Order.Api.Features.Roles.GetUserRoles.GetUserRolesEndpoint), typeof(Order.Api.Features.Roles.ListStaff.ListStaffEndpoint), typeof(Order.Api.Features.Roles.UnassignRole.UnassignRoleEndpoint) };
+            return new System.Type[] { typeof(Order.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint), typeof(Order.Api.Features.Roles.AssignRole.AssignRoleEndpoint), typeof(Order.Api.Features.Roles.GetRoles.RolesEndpoint), typeof(Order.Api.Features.Roles.GetUserRoles.GetUserRolesEndpoint), typeof(Order.Api.Features.Roles.ListStaff.ListStaffEndpoint), typeof(Order.Api.Features.Roles.UnassignRole.UnassignRoleEndpoint) };
         }
     }
 
@@ -24,10 +24,12 @@ namespace Internal.Generated.WolverineHandlers
         [global::System.Runtime.CompilerServices.ModuleInitializer]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GeneratedHttpEndpointRegistry))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.DELETE_users_id_roles_role))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GET_lookups_typeCode_values))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GET_roles))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GET_staff))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.GET_users_id_roles))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Internal.Generated.WolverineHandlers.PUT_users_id_roles_role))]
+        [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Lookups.ListLookupValues.ListLookupValuesEndpoint))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.AssignRole.AssignRoleEndpoint))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetRoles.RolesEndpoint))]
         [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.All, typeof(global::Order.Api.Features.Roles.GetUserRoles.GetUserRolesEndpoint))]
