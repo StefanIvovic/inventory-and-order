@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using BuildingBlocks.Testing;
+using Identity.Contracts;
 using Order.Api.Authorization;
 
 namespace Order.Tests;
@@ -123,6 +124,21 @@ public sealed class RolesTests(ContainersFixture containers)
         var response = await GetAsync(app, OrderApp.StaffToken(user, "acme"));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DisablingAnAllowedUserTakesEffectOnTheNextRequest()
+    {
+        await using var app = await MigratedAsync();
+        var user = Guid.NewGuid();
+        await app.AssignAsync("acme", user, OrderRoles.Manager);
+        Assert.Equal(HttpStatusCode.OK, (await GetAsync(app, OrderApp.StaffToken(user, "acme"))).StatusCode);
+
+        await app.InvokeAsync("acme", new UserDisabled(user, "acme"));
+
+        await Eventually.TrueAsync(
+            async () => (await GetAsync(app, OrderApp.StaffToken(user, "acme"))).StatusCode == HttpStatusCode.Forbidden,
+            "the disabled user's cached permissions are refreshed");
     }
 
     [Fact]
