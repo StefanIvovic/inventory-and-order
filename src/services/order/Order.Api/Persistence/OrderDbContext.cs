@@ -1,8 +1,53 @@
 using BuildingBlocks.Core.Tenancy;
 using BuildingBlocks.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Order.Api.Authorization;
 
 namespace Order.Api.Persistence;
 
 public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITenantContext tenantContext)
-    : TenantDbContext(options, tenantContext);
+    : TenantDbContext(options, tenantContext)
+{
+    public const string StaffListIndex = "ix_local_users_staff_list";
+    public const string RoleUsersIndex = "ix_role_assignments_role_users";
+
+    private const string ByteOrderCollation = "C";
+
+    public DbSet<LocalUser> LocalUsers => Set<LocalUser>();
+
+    public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.Entity<LocalUser>(entity =>
+        {
+            var types = string.Join(", ", LocalUser.UserTypes.Select(type => $"'{type}'"));
+            entity.ToTable("local_users", table => table.HasCheckConstraint("ck_local_users_user_type", $"\"UserType\" IN ({types})"));
+            entity.HasKey(u => new { u.TenantId, u.UserId });
+            entity.Property(u => u.UserType).HasMaxLength(LocalUser.UserTypeMaxLength);
+            entity.Property(u => u.Email).HasMaxLength(LocalUser.EmailMaxLength);
+            entity.Property(u => u.NormalizedEmail).HasMaxLength(LocalUser.EmailMaxLength).UseCollation(ByteOrderCollation);
+            entity.HasIndex(u => new { u.TenantId, u.NormalizedEmail, u.UserId })
+                .HasDatabaseName(StaffListIndex)
+                .HasFilter($"\"UserType\" = '{LocalUser.Staff}' AND NOT \"IsDisabled\"")
+                .IncludeProperties(u => new { u.Email });
+            entity.Property(u => u.IsDisabled).IsRequired();
+            entity.Ignore(u => u.IsActiveStaff);
+        });
+
+        modelBuilder.Entity<RoleAssignment>(entity =>
+        {
+            entity.HasOne<LocalUser>().WithMany().HasForeignKey(a => new { a.TenantId, a.UserId }).OnDelete(DeleteBehavior.Restrict);
+            var roles = string.Join(", ", OrderRoles.Tenant.Keys.Order(StringComparer.Ordinal).Select(name => $"'{name}'"));
+            entity.ToTable("role_assignments", table => table.HasCheckConstraint("ck_role_assignments_role", $"\"Role\" IN ({roles})"));
+            entity.HasKey(a => new { a.TenantId, a.UserId, a.Role });
+            entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);
+            entity.Property(a => a.AssignedAt).IsRequired();
+            entity.HasIndex(a => new { a.TenantId, a.Role, a.UserId }).HasDatabaseName(RoleUsersIndex);
+        });
+
+        base.OnModelCreating(modelBuilder);
+    }
+}
