@@ -1,6 +1,7 @@
 using BuildingBlocks.AspNetCore;
 using BuildingBlocks.AspNetCore.Authentication;
 using BuildingBlocks.Messaging;
+using BuildingBlocks.Validation;
 using Identity.Contracts;
 using Order.Api.Authorization;
 using Order.Api.Health;
@@ -34,6 +35,7 @@ builder.Host.UseWolverine(options =>
     options.ApplicationAssembly = typeof(Program).Assembly;
     options.UseBuildingBlocksMessaging(new MessagingSettings("order", connectionString, rabbitMqUri));
     options.UseBuildingBlocksPermissionInvalidation();
+    options.UseBuildingBlocksValidation();
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
