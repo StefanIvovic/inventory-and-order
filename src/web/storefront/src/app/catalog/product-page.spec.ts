@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { BreadcrumbService } from '../layout/breadcrumb.service';
 import { SessionHarness, customer, loadAs, setUpSession } from '../session/testing/session-harness';
+import { textOf } from '../testing/text';
 import { CatalogApi, CatalogDetail } from './catalog-api';
 import { ProductPage } from './product-page';
 
@@ -20,9 +22,9 @@ describe('ProductPage', () => {
     const fixture = TestBed.createComponent(ProductPage);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => candidate.textContent?.trim() === text);
+    const button = (text: string) => Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((candidate) => textOf(candidate) === text);
     const back = () => element.querySelector<HTMLAnchorElement>('a[data-back]');
-    return { element, detect: () => fixture.detectChanges(), button, back };
+    return { fixture, element, detect: () => fixture.detectChanges(), button, back };
   }
 
   function detailRequest() {
@@ -46,7 +48,7 @@ describe('ProductPage', () => {
     detailRequest().flush(detail);
     view.detect();
 
-    expect(view.element.querySelector('h1')?.textContent?.trim()).toBe('Big mug');
+    expect(view.element.querySelector('app-page-header h1')?.textContent?.trim()).toBe('Big mug');
     expect(view.element.querySelector('[data-field="sku"]')?.textContent).toContain('MUG');
     expect(view.element.querySelector('[data-field="price"]')?.textContent?.trim()).toBe('7.5 USD');
     const description = view.element.querySelector<HTMLElement>('[data-field="description"]');
@@ -63,7 +65,7 @@ describe('ProductPage', () => {
     view.detect();
 
     expect(view.element.querySelector('[data-field="description"]')).toBeNull();
-    expect(view.element.querySelector('h1')?.textContent?.trim()).toBe('Big mug');
+    expect(view.element.querySelector('app-page-header h1')?.textContent?.trim()).toBe('Big mug');
   });
 
   it('says the product is not available when it is gone, without an error', async () => {
@@ -88,6 +90,40 @@ describe('ProductPage', () => {
     view.button('Try again')?.click();
     detailRequest().flush(detail);
     view.detect();
-    expect(view.element.querySelector('h1')?.textContent?.trim()).toBe('Big mug');
+    expect(view.element.querySelector('app-page-header h1')?.textContent?.trim()).toBe('Big mug');
+  });
+
+  it('shows the details on a card and names the product in the breadcrumbs until the page closes', async () => {
+    await loadAs(harness, customer);
+    const view = render();
+    const crumb = TestBed.inject(BreadcrumbService).tab;
+    expect(view.element.querySelector('mat-card mat-progress-bar')).not.toBeNull();
+    expect(view.element.querySelector('app-page-header h1')?.textContent?.trim()).toBe('Product');
+
+    detailRequest().flush(detail);
+    view.detect();
+
+    expect(view.element.querySelector('mat-card [data-field="price"]')).not.toBeNull();
+    expect(crumb()).toBe('Big mug');
+    view.fixture.destroy();
+    expect(crumb()).toBeNull();
+  });
+
+  it('shows the not-available and error messages inside the card', async () => {
+    await loadAs(harness, customer);
+    const view = render();
+    detailRequest().flush({}, { status: 500, statusText: 'Error' });
+    view.detect();
+
+    expect(view.element.querySelector('mat-card')?.textContent).toContain('The product could not be loaded.');
+    expect(TestBed.inject(BreadcrumbService).tab()).toBeNull();
+  });
+
+  it('asks a visitor to sign in on a card', async () => {
+    await loadAs(harness, null);
+    const view = render();
+
+    expect(view.element.querySelector('app-sign-in-prompt mat-card')?.textContent).toContain('Sign in to see this product.');
+    expect(view.back()).toBeNull();
   });
 });

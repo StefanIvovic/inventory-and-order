@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subject, catchError, firstValueFrom, map, of } from 'rxjs';
 import { shopSlugFromPath } from '../shop';
 import { BROWSER_LOCATION } from './browser-location';
@@ -37,6 +37,10 @@ export class SessionService {
   readonly loginUrl = `/bff/shop/${this.shop}/login`;
   readonly state = this.current.asReadonly();
   readonly retryNeeded = this.retryState.asReadonly();
+  readonly shopName = computed(() => {
+    const state = this.current();
+    return (state.kind === 'signed-in' && state.user.tenantName) || this.shop || '';
+  });
   readonly retryRequested: Observable<void> = this.retries.asObservable();
 
   async load(): Promise<void> {

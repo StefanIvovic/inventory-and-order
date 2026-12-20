@@ -22,8 +22,8 @@ describe('CatalogApi', () => {
     total: 1,
   };
 
-  it('lists with only the size when nothing else is set', async () => {
-    const answer = firstValueFrom(api.list({ q: '  ', size: 25, after: null, includeTotal: false }));
+  it('loads a page with only the size when nothing else is set', async () => {
+    const answer = firstValueFrom(api.load({ q: '  ', filters: {}, size: 25, after: null, includeTotal: false }));
 
     const request = http.expectOne((candidate) => candidate.url === '/api/product/catalog/products');
     expect(request.request.method).toBe('GET');
@@ -35,7 +35,7 @@ describe('CatalogApi', () => {
   });
 
   it('sends the trimmed search, the cursor and the total request', () => {
-    api.list({ q: ' Mug ', size: 10, after: 'c1', includeTotal: true }).subscribe();
+    api.load({ q: ' Mug ', filters: {}, size: 10, after: 'c1', includeTotal: true }).subscribe();
 
     const request = http.expectOne((candidate) => candidate.url === CatalogApi.url);
     const params = request.request.params;

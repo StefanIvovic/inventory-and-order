@@ -10,7 +10,7 @@ test('a new shopper registers in the storefront, sees the account and signs out'
 
   await page.goto(`/shop/${slug}/`);
   await expect(page.locator('mat-toolbar')).toContainText(slug);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/account\/login/);
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -28,10 +28,12 @@ test('a new shopper registers in the storefront, sees the account and signs out'
   await expect(page).toHaveURL(new RegExp(`/shop/${slug}/account$`));
   await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
   await expect(page.locator('main')).toContainText(`Email: ${email}`);
-  await expect(page.locator('main')).toContainText(`Shop: ${slug}`);
+  const shopName = (await page.locator('mat-toolbar .title').textContent())?.trim() ?? '';
+  expect(shopName).not.toBe('');
+  await expect(page.locator('main')).toContainText(`Shop: ${shopName}`);
 
   await page.goto('/shop/other-shop/');
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Account menu' })).toHaveCount(0);
 
   await page.goto(`/shop/${slug}/`);
@@ -40,5 +42,5 @@ test('a new shopper registers in the storefront, sees the account and signs out'
   await page.getByRole('button', { name: 'Sign out' }).click();
 
   await expect(page).toHaveURL(shopHome);
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator('mat-toolbar').getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
