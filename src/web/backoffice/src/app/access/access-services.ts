@@ -10,6 +10,7 @@ export const accessServices: readonly AccessService[] = [
   { label: 'Identity', url: '/api/identity' },
   { label: 'Product', url: '/api/product' },
   { label: 'Inventory', url: '/api/inventory' },
+  { label: 'Order', url: '/api/order' },
 ];
 
 export const AccessServices = new InjectionToken<readonly AccessService[]>('AccessServices', {

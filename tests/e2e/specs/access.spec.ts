@@ -72,6 +72,7 @@ test("an administrator gives a new staff user Product's Viewer and Inventory's O
   const admin = page.request;
   await waitUntilAllowed(admin, '/api/product/currencies', 'Product has seeded the demo tenant');
   await waitUntilAllowed(admin, '/api/inventory/warehouses', 'Inventory has made the demo admin a manager');
+  await waitUntilAllowed(admin, '/api/order/roles', 'Order has made the demo admin a manager');
   await create(admin, '/api/product/products', { sku, name: `Access mug ${stamp}`, price: 5, currency: 'EUR' });
   await create(admin, '/api/inventory/warehouses', { code: warehouse, name: `Access depot ${stamp}`, address: '1 Dock Road' });
 
@@ -84,13 +85,13 @@ test("an administrator gives a new staff user Product's Viewer and Inventory's O
   await expect(add).toHaveCount(0);
 
   await openAccess(page);
-  await expect(page.getByRole('tab')).toHaveText(['Identity', 'Product', 'Inventory']);
+  await expect(page.getByRole('tab')).toHaveText(['Identity', 'Product', 'Inventory', 'Order']);
   const row = await findOnTab(page, clerkEmail);
   await expect(row).toContainText('No roles');
   await row.getByRole('button', { name: 'Roles' }).click();
   const dialog = page.locator('mat-dialog-container');
   await expect(dialog).toContainText(`Roles for ${clerkEmail}`);
-  await expect(dialog.locator('section h3')).toHaveText(['Identity', 'Product', 'Inventory']);
+  await expect(dialog.locator('section h3')).toHaveText(['Identity', 'Product', 'Inventory', 'Order']);
   await turnOn(await section(dialog, 'Product'), 'Viewer');
   await turnOn(await section(dialog, 'Inventory'), 'Operator');
   await dialog.getByRole('button', { name: 'Close' }).click();
