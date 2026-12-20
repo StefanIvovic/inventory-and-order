@@ -20,7 +20,7 @@ It also covers the backoffice's 035 shared table in the catalog.
 - **Theme**: the same theme service, menu and first-paint script, under the key `storefront.theme` (R3).
 - **Frame**: a top bar with the shop's name (`tenantName` from the signed-in user, otherwise the slug), breadcrumbs, the page header and the footer (R4).
 - **Catalog**: the shared table with a `DataSource` over the existing catalog route (R5).
-- **Checks**: screenshots of the key storefront pages in light and dark, and a contrast check of every palette, in the e2e container (R6).
+- **Checks**: layout checks of the key storefront pages and a contrast check of every palette, in the e2e container, with no committed pictures (R6, owner decision 2026-12-19).
 - **Delivery**: 8 pull requests, listed below.
 
 No server, database, event, topology, permission, role, route or BuildingBlocks changes.
@@ -33,7 +33,7 @@ No server, database, event, topology, permission, role, route or BuildingBlocks 
 
 **Storage**: the browser's `localStorage` (one key, `storefront.theme`); no database change
 
-**Testing**: Vitest in the Node image; Playwright screenshots and axe contrast in the `e2e-test` project
+**Testing**: Vitest in the Node image; Playwright layout checks and axe contrast in the `e2e-test` project
 
 **Target Platform**: browsers through the gateway; Linux containers
 
@@ -77,7 +77,7 @@ Each row is one branch `037-storefront-design-system/NN-step` from `master` and 
 | 04 | `04-frame` | UI | top bar with the shop's name and icons, phone menu, breadcrumbs, page header component, footer with version, "shop doesn't exist" on a card |
 | 05 | `05-data-table` | UI | the shared table, its pager and parameters, with their tests, not used by a page yet |
 | 06 | `06-pages` | UI | Home cards, catalog on the shared table, product page and Account on cards with page headers, sign-in prompts on cards |
-| 07 | `07-visual-checks` | test | storefront screenshots in light and dark, contrast of every palette; README |
+| 07 | `07-visual-checks` | test | storefront layout checks and contrast of every palette, no pictures; README |
 | 08 | `08-findings` | docs | findings in research, tasks marked done |
 
 Rows go in order. Every pull request leaves every page working; until row 06 the pages keep their old layout inside the new frame.
@@ -119,7 +119,7 @@ src/web/storefront/
     └── account/account.ts       card (06)
 
 tests/e2e/specs/
-└── storefront-design.spec.ts    screenshots and contrast (07)
+└── storefront-design.spec.ts    layout and contrast (07)
 ```
 
 **Structure Decision**: storefront only. The backoffice keeps its files as they are; the storefront's copies sit in the same folders under the same names.

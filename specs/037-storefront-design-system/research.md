@@ -73,11 +73,18 @@ The owner approved the backoffice design on 2026-12-19 and asked for the storefr
 
 ## R6. Visual and contrast checks
 
-- **Decision**: as in 033 R10, in a new `storefront-design.spec.ts`.
+- **Owner decision (2026-12-19)**: no screenshot pictures are committed unless the owner asks. The storefront's checks therefore use no pictures.
+- **Decision**: a new `storefront-design.spec.ts`.
   - The spec creates its own shop ("Window Shop") as the platform admin, and a product with a fixed SKU and name. The shop's admin creates a warehouse and receives stock, so the product shows. A customer then registers in that shop.
-  - **Pictures**: Home as a visitor, Home signed in, Products, the product page and Account, in light and dark with azure. The clock is fixed, and the email is masked.
-  - **Contrast**: axe `color-contrast` on Home, Products and the product page, for every palette in both modes.
-- **Tolerance**: none, as 033 found.
+  - **Layout checks**: on Home (visitor and signed in), Products, the product page and Account:
+    - the top bar names the shop (the slug for a visitor);
+    - breadcrumbs and footer are present;
+    - content sits on cards;
+    - the search field is outlined;
+    - the body is in Roboto and icons are in Material Symbols;
+    - no request leaves the gateway's host.
+  - **Contrast**: axe `color-contrast` on those pages, for every palette in both modes.
+- **Guard**: switching the fields to `fill` fails the outlined check.
 
 ## R7. Bundle size
 

@@ -34,7 +34,7 @@ The build stays under the 500 kB first-load warning. Then `./scripts/e2e.ps1` pa
 
 ## Visual checks (07)
 
-`./scripts/e2e.ps1` passes `storefront-design.spec.ts`. After an intended change to the storefront's look, `./scripts/e2e.ps1 -UpdateSnapshots` takes new pictures, which are committed with the change.
+`./scripts/e2e.ps1` passes `storefront-design.spec.ts`: layout checks and contrast of every palette, with no pictures.
 
 ## By hand on the dev stack
 
