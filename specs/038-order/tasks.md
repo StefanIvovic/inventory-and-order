@@ -61,12 +61,12 @@
 
 ## Phase 7 — PR 07 `07-roles-route` (route)
 
-- [ ] T018 Tests first:
+- [x] T018 Tests first:
   - `GET /roles` for a Manager, and refused for a Viewer;
   - customers get the customer permissions (R11), a disabled customer gets none, and the platform admin gets none;
   - the no-roles route test covers every route, with the lookups route excluded and 401 for it.
-- [ ] T019 `Authorization/OrderPermissions.cs`, `OrderRoles.cs` and `OrderPermissionProvider.cs` (with `CustomerDefaults`), and `Features/Roles/ListRoles`
-- [ ] T020 `codegen` commit
+- [x] T019 `Authorization/OrderPermissions.cs`, `OrderRoles.cs` and `OrderPermissionProvider.cs` (with `CustomerDefaults`), and `Features/Roles/ListRoles`
+- [x] T020 `codegen` commit
 
 ## Phase 8 — PR 08 `08-identity-events` (messaging)
 
