@@ -12,6 +12,9 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
     public const string StaffListIndex = "ix_local_users_staff_list";
     public const string RoleUsersIndex = "ix_role_assignments_role_users";
     public const string ProductCopyCurrencyCheck = "ck_product_copies_currency";
+    public const string CartCurrencyCheck = "ck_carts_currency";
+    public const string CartLineCartForeignKey = "fk_cart_lines_cart";
+    public const string CartLineQuantityCheck = "ck_cart_lines_quantity";
 
     private const string ByteOrderCollation = "C";
 
@@ -20,6 +23,10 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
 
     public DbSet<ProductCopy> ProductCopies => Set<ProductCopy>();
+
+    public DbSet<Cart> Carts => Set<Cart>();
+
+    public DbSet<CartLine> CartLines => Set<CartLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +73,22 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
             entity.Property(p => p.Version).HasDefaultValue(0L);
             entity.Property(p => p.Available).HasDefaultValue(0L);
             entity.Property(p => p.StockVersion).HasDefaultValue(0L);
+        });
+
+        modelBuilder.Entity<Cart>(entity =>
+        {
+            entity.ToTable("carts", table => table.HasCheckConstraint(CartCurrencyCheck, "\"Currency\" ~ '^[A-Z]{3}$'"));
+            entity.HasKey(c => new { c.TenantId, c.CustomerId });
+            entity.Property(c => c.Currency).HasMaxLength(ProductCopy.CurrencyLength).IsFixedLength();
+            entity.HasMany(c => c.Lines).WithOne().HasForeignKey(l => new { l.TenantId, l.CustomerId })
+                .HasConstraintName(CartLineCartForeignKey).OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(c => c.Lines).HasField("lines");
+        });
+
+        modelBuilder.Entity<CartLine>(entity =>
+        {
+            entity.ToTable("cart_lines", table => table.HasCheckConstraint(CartLineQuantityCheck, $"\"Quantity\" BETWEEN 1 AND {CartLine.MaxQuantity}"));
+            entity.HasKey(l => new { l.TenantId, l.CustomerId, l.ProductId });
         });
 
         base.OnModelCreating(modelBuilder);
