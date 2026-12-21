@@ -1,8 +1,6 @@
-using System.Text;
 using System.Text.Json;
 using BuildingBlocks.Testing;
 using Inventory.Api.Authorization;
-using RabbitMQ.Client;
 using static Inventory.Tests.StockApi;
 using static Inventory.Tests.WarehouseApi;
 
@@ -118,65 +116,14 @@ public sealed class StockEventTests(ContainersFixture containers) : IAsyncLifeti
     private static string AvailabilityBody(JsonElement e) =>
         $"{e.GetProperty("tenantId")}|{e.GetProperty("productId")}|{e.GetProperty("sku")}|{e.GetProperty("onHand")}|{e.GetProperty("reserved")}|{e.GetProperty("available")}|{e.GetProperty("version")}";
 
-    private Task<Capture> CaptureAsync() => CaptureAsync(Identity);
+    private Task<EventCapture> CaptureAsync() => CaptureAsync(Identity);
 
-    private async Task<Capture> CaptureAsync(params string[] keys)
-    {
-        var connection = await new ConnectionFactory { Uri = new Uri(broker.ConnectionString) }.CreateConnectionAsync(Cancellation);
-        var channel = await connection.CreateChannelAsync(cancellationToken: Cancellation);
-        var queue = $"capture-{Guid.NewGuid():N}";
-        await channel.ExchangeDeclareAsync("inventory.events", ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: Cancellation);
-        await channel.QueueDeclareAsync(queue, durable: false, exclusive: true, autoDelete: true, cancellationToken: Cancellation);
-        foreach (var key in keys)
-        {
-            await channel.QueueBindAsync(queue, "inventory.events", key, cancellationToken: Cancellation);
-        }
-
-        return new Capture(connection, channel, queue);
-    }
+    private Task<EventCapture> CaptureAsync(params string[] keys) => EventCapture.StartAsync(broker.ConnectionString, keys);
 
     private async Task<InventoryApp> MigratedAsync()
     {
         var app = await InventoryApp.StartAsync(containers, rabbitMq: broker.ConnectionString);
         await app.WaitUntilMigratedAsync();
         return app;
-    }
-
-    private sealed record Captured(string Key, string? TenantId, JsonElement Body);
-
-    private sealed class Capture(IConnection connection, IChannel channel, string queue) : IAsyncDisposable
-    {
-        public async Task<IReadOnlyList<Captured>> TakeAsync(int count)
-        {
-            var taken = new List<Captured>();
-            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-            while (taken.Count < count && DateTimeOffset.UtcNow < deadline)
-            {
-                taken.AddRange(await TakeAvailableAsync());
-                await Task.Delay(100, Cancellation);
-            }
-
-            Assert.True(taken.Count == count, $"expected {count} events, got {taken.Count}");
-            return taken;
-        }
-
-        public async Task<IReadOnlyList<Captured>> TakeAvailableAsync()
-        {
-            var taken = new List<Captured>();
-            while (await channel.BasicGetAsync(queue, autoAck: true, Cancellation) is { } message)
-            {
-                var headers = message.BasicProperties.Headers;
-                var tenant = headers is not null && headers.TryGetValue("tenant-id", out var value) && value is byte[] bytes ? Encoding.UTF8.GetString(bytes) : null;
-                taken.Add(new Captured(message.RoutingKey, tenant, JsonDocument.Parse(message.Body).RootElement.Clone()));
-            }
-
-            return taken;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await channel.DisposeAsync();
-            await connection.DisposeAsync();
-        }
     }
 }
