@@ -16,7 +16,7 @@ public static class CatalogData
             ("id", product));
 
     public static async Task StockAllAsync(ProductApp app) =>
-        await app.ExecuteAsync("UPDATE products SET \"OnHand\" = 1, \"StockVersion\" = 1");
+        await app.ExecuteAsync("UPDATE products SET \"Available\" = 1, \"StockVersion\" = 1");
 
     public static async Task InsertProductAsync(ProductApp app, string tenant, string sku, string currency, decimal price) =>
         await app.ExecuteAsync(

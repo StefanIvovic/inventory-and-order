@@ -7,7 +7,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     private const string Tenant = "acme";
 
     [Fact]
-    public async Task AStockChangeSetsTheProductsOnHandWithoutChangingItsVersion()
+    public async Task AStockChangeSetsTheProductsAvailableWithoutChangingItsVersion()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -95,7 +95,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     internal static async Task<string?> StockAsync(ProductApp app, Guid product) =>
-        await app.ScalarAsync<string>("SELECT \"OnHand\" || '|' || \"StockVersion\" || '|' || \"Version\" FROM products WHERE \"Id\" = @id", ("id", product));
+        await app.ScalarAsync<string>("SELECT \"Available\" || '|' || \"StockVersion\" || '|' || \"Version\" FROM products WHERE \"Id\" = @id", ("id", product));
 
     private async Task<ProductApp> MigratedAsync()
     {

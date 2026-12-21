@@ -5,7 +5,7 @@ namespace Product.Tests;
 public sealed class CatalogProductStockTests
 {
     [Fact]
-    public void ANewerStockVersionReplacesTheOnHandAndAnOlderOneIsIgnored()
+    public void ANewerStockVersionReplacesTheAvailableAndAnOlderOneIsIgnored()
     {
         var product = CatalogProduct.Create("A", "Lamp", null, "EUR", 1m, DateTimeOffset.UnixEpoch);
 
@@ -14,14 +14,14 @@ public sealed class CatalogProductStockTests
         Assert.True(product.ApplyStock(0, 3));
         Assert.False(product.ApplyStock(9, 2));
 
-        Assert.Equal("0|3|1", $"{product.OnHand}|{product.StockVersion}|{product.Version}");
+        Assert.Equal("0|3|1", $"{product.Available}|{product.StockVersion}|{product.Version}");
     }
 
     [Fact]
-    public void ANewProductHasNoStock()
+    public void ANewProductHasNothingAvailable()
     {
         var product = CatalogProduct.Create("A", "Lamp", null, "EUR", 1m, DateTimeOffset.UnixEpoch);
 
-        Assert.Equal("0|0", $"{product.OnHand}|{product.StockVersion}");
+        Assert.Equal("0|0", $"{product.Available}|{product.StockVersion}");
     }
 }
