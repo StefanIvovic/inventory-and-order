@@ -96,9 +96,10 @@ Only the owner writes its data. A service that needs another service's data keep
 
 | Data | Owner | Copied by |
 |---|---|---|
-| Tenants, users, their status | Identity | Product, Inventory (local users) |
+| Tenants, users, their status | Identity | Product, Inventory, Order (local users) |
 | Product SKU, name, active status | Product | Inventory (product copy) |
-| Stock quantity | Inventory | Product (on hand per product) |
+| Product price and currency | Product | Order (product copy) |
+| Stock quantity, reserved and available | Inventory | Product and Order (available per product) |
 | Stock movements | Inventory | none |
 | Warehouses | Inventory | none |
 
