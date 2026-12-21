@@ -145,12 +145,12 @@
 
 ## Phase 17 — PR 17 `17-inventory-release` (messaging, Inventory)
 
-- [ ] T049 Tests first:
+- [x] T049 Tests first:
   - release of a held reservation lowers `Reserved` and publishes availability;
   - a repeat is a no-op;
   - a release before the reserve stores it as released, and a later reserve is rejected with no shortages.
-- [ ] T050 `Features/Reservations/ReleaseReservation/ReleaseReservationHandler.cs`
-- [ ] T051 `codegen` commit
+- [x] T050 `Features/Reservations/ReleaseReservation/ReleaseReservationHandler.cs`
+- [x] T051 `codegen` commit
 
 ## Phase 18 — PR 18 `18-inventory-adjust-reserved` (command, Inventory)
 
