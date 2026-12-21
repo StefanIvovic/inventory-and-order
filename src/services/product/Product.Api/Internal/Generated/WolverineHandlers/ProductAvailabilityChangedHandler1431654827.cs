@@ -6,15 +6,15 @@ using System.Collections.Generic;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: StockChangedHandler1443578889
+    // START: ProductAvailabilityChangedHandler1431654827
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class StockChangedHandler1443578889 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class ProductAvailabilityChangedHandler1431654827 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _httpContextAccessor;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> _domainEventScraperIEnumerable;
 
-        public StockChangedHandler1443578889(Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable)
+        public ProductAvailabilityChangedHandler1431654827(Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, System.Collections.Generic.IEnumerable<Wolverine.EntityFrameworkCore.IDomainEventScraper> domainEventScraperIEnumerable)
         {
             _httpContextAccessor = httpContextAccessor;
             _serviceScopeFactory = serviceScopeFactory;
@@ -32,7 +32,7 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var productDbContext = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Product.Api.Persistence.ProductDbContext>(serviceScope.ServiceProvider);
             // The actual message body
-            var stockChanged = (Inventory.Contracts.StockChanged)context.Envelope.Message;
+            var productAvailabilityChanged = (Inventory.Contracts.ProductAvailabilityChanged)context.Envelope.Message;
 
             
             // Enroll the DbContext & IMessagingContext in the outgoing Wolverine outbox transaction
@@ -47,12 +47,12 @@ namespace Internal.Generated.WolverineHandlers
             try
             {
                 BuildingBlocks.Messaging.TenantContextMiddleware.Before(context.Envelope, tenantContext, _httpContextAccessor);
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Product.Api.Features.Stock.OnStockChanged.StockChangedHandler");
-                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Product.Api.Features.Stock.OnStockChanged.StockChangedHandler");
-                var stockChangedHandler = new Product.Api.Features.Stock.OnStockChanged.StockChangedHandler(eventContext, productDbContext);
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "Product.Api.Features.Stock.OnAvailabilityChanged.AvailabilityChangedHandler");
+                Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Product.Api.Features.Stock.OnAvailabilityChanged.AvailabilityChangedHandler");
+                var availabilityChangedHandler = new Product.Api.Features.Stock.OnAvailabilityChanged.AvailabilityChangedHandler(eventContext, productDbContext);
                 
                 // The actual message execution
-                await stockChangedHandler.Handle(stockChanged, cancellation).ConfigureAwait(false);
+                await availabilityChangedHandler.Handle(productAvailabilityChanged, cancellation).ConfigureAwait(false);
 
                 
                 // Added by EF Core Transaction Middleware
@@ -71,7 +71,7 @@ namespace Internal.Generated.WolverineHandlers
         }
     }
 
-    // END: StockChangedHandler1443578889
+    // END: ProductAvailabilityChangedHandler1431654827
     
     
 }
