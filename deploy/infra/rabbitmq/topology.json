@@ -187,7 +187,7 @@
       "vhost": "/",
       "destination": "product",
       "destination_type": "queue",
-      "routing_key": "inventory.stock-changed.v1",
+      "routing_key": "inventory.product-availability-changed.v1",
       "arguments": {}
     },
     {

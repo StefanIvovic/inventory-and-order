@@ -43,7 +43,7 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
-    options.SubscribeToEvent<StockChanged>();
+    options.SubscribeToEvent<ProductAvailabilityChanged>();
     options.ListenToServiceQueue();
     options.PublishEvent<ProductCreated>();
     options.PublishEvent<ProductUpdated>();

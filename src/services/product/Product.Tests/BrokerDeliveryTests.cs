@@ -42,15 +42,15 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
     }
 
     [Fact]
-    public async Task AStockChangePublishedByInventorySetsTheAvailableThroughTheBroker()
+    public async Task AnAvailabilityChangePublishedByInventorySetsTheAvailableThroughTheBroker()
     {
         await using var app = await MigratedAsync();
-        using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<StockChanged>());
-        var product = await StockEventTests.ProductAsync(app);
+        using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<ProductAvailabilityChanged>());
+        var product = await AvailabilityEventTests.ProductAsync(app);
 
-        await PublishAsync(inventory, StockEventTests.Changed(product, 6, 1));
+        await PublishAsync(inventory, AvailabilityEventTests.Changed(product, 6, 1));
 
-        await Eventually.TrueAsync(async () => await StockEventTests.StockAsync(app, product) == "6|1|0", "the on-hand is set through the broker", 30);
+        await Eventually.TrueAsync(async () => await AvailabilityEventTests.StockAsync(app, product) == "6|1|0", "the available is set through the broker", 30);
     }
 
     [Fact]

@@ -1,13 +1,14 @@
 using Inventory.Contracts;
+using static Product.Tests.CatalogApi;
 
 namespace Product.Tests;
 
-public sealed class StockEventTests(ContainersFixture containers)
+public sealed class AvailabilityEventTests(ContainersFixture containers)
 {
     private const string Tenant = "acme";
 
     [Fact]
-    public async Task AStockChangeSetsTheProductsAvailableWithoutChangingItsVersion()
+    public async Task AnAvailabilityChangeSetsTheProductsAvailableWithoutChangingItsVersion()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -18,7 +19,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task AnOlderStockChangeIsIgnored()
+    public async Task AnOlderAvailabilityChangeIsIgnored()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -30,7 +31,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task ARedeliveredStockChangeChangesNothing()
+    public async Task ARedeliveredAvailabilityChangeChangesNothing()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -42,7 +43,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task ParallelStockChangesEndAtTheNewestVersion()
+    public async Task ParallelAvailabilityChangesEndAtTheNewestVersion()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -53,7 +54,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task AStockChangeForAnUnknownProductIsAcknowledged()
+    public async Task AnAvailabilityChangeForAnUnknownProductIsAcknowledged()
     {
         await using var app = await MigratedAsync();
 
@@ -63,7 +64,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task AStockChangeNamingAnotherTenantIsRefused()
+    public async Task AnAvailabilityChangeNamingAnotherTenantIsRefused()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -74,7 +75,7 @@ public sealed class StockEventTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task AStockChangeDoesNotReachAnotherTenantsProduct()
+    public async Task AnAvailabilityChangeDoesNotReachAnotherTenantsProduct()
     {
         await using var app = await MigratedAsync();
         var product = await ProductAsync(app);
@@ -84,8 +85,22 @@ public sealed class StockEventTests(ContainersFixture containers)
         Assert.Equal("0|0|0", await StockAsync(app, product));
     }
 
-    internal static StockChanged Changed(Guid product, long onHand, long version) =>
-        new(Tenant, product, "A", Guid.NewGuid(), "MAIN", Guid.NewGuid(), onHand, onHand, version);
+    [Fact]
+    public async Task AFullyReservedProductLeavesTheCatalog()
+    {
+        await using var app = await MigratedAsync();
+        var product = await ProductAsync(app);
+        await app.InvokeAsync(Tenant, Changed(product, 5, 1));
+        Assert.Equal(["A"], await CatalogSkusAsync(app));
+
+        await app.InvokeAsync(Tenant, Changed(product, 0, 2, reserved: 5));
+
+        Assert.Equal("0|2|0", await StockAsync(app, product));
+        Assert.Empty(await CatalogSkusAsync(app));
+    }
+
+    internal static ProductAvailabilityChanged Changed(Guid product, long available, long version, long reserved = 0) =>
+        new(Tenant, product, "A", available + reserved, reserved, available, version);
 
     internal static async Task<Guid> ProductAsync(ProductApp app)
     {
@@ -96,6 +111,12 @@ public sealed class StockEventTests(ContainersFixture containers)
 
     internal static async Task<string?> StockAsync(ProductApp app, Guid product) =>
         await app.ScalarAsync<string>("SELECT \"Available\" || '|' || \"StockVersion\" || '|' || \"Version\" FROM products WHERE \"Id\" = @id", ("id", product));
+
+    private static async Task<List<string>> CatalogSkusAsync(ProductApp app)
+    {
+        var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products"));
+        return [.. page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("sku").GetString()!)];
+    }
 
     private async Task<ProductApp> MigratedAsync()
     {
