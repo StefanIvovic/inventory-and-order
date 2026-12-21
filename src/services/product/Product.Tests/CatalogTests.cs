@@ -190,7 +190,7 @@ public sealed class CatalogTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task ProductsWithoutStockAreNeitherListedNorCounted()
+    public async Task ProductsWithNothingAvailableAreNeitherListedNorCounted()
     {
         await using var app = await MigratedAsync();
         await AdminAsync(app);
@@ -199,7 +199,7 @@ public sealed class CatalogTests(ContainersFixture containers)
             await CatalogData.InsertProductAsync(app, Tenant, sku, "EUR", 1m);
         }
 
-        await app.ExecuteAsync("UPDATE products SET \"OnHand\" = 4, \"StockVersion\" = 2 WHERE \"Sku\" = 'cap-2'");
+        await app.ExecuteAsync("UPDATE products SET \"Available\" = 4, \"StockVersion\" = 2 WHERE \"Sku\" = 'cap-2'");
 
         var page = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products?includeTotal=true"));
         var search = await JsonAsync(await SendAsCustomerAsync(app, HttpMethod.Get, Guid.NewGuid(), "/catalog/products?q=cap&includeTotal=true"));
@@ -211,7 +211,7 @@ public sealed class CatalogTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task TheDetailOfAProductWithoutStockIsNotFound()
+    public async Task TheDetailOfAProductWithNothingAvailableIsNotFound()
     {
         await using var app = await MigratedAsync();
         var admin = await AdminAsync(app);
@@ -221,7 +221,7 @@ public sealed class CatalogTests(ContainersFixture containers)
     }
 
     [Fact]
-    public async Task TheStaffListStillHasProductsWithoutStock()
+    public async Task TheStaffListStillHasProductsWithNothingAvailable()
     {
         await using var app = await MigratedAsync();
         var admin = await AdminAsync(app);

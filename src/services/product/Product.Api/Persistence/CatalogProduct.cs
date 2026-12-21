@@ -40,7 +40,7 @@ public sealed class CatalogProduct : ITenantOwned
 
     public long Version { get; private set; }
 
-    public long OnHand { get; private set; }
+    public long Available { get; private set; }
 
     public long StockVersion { get; private set; }
 
@@ -89,14 +89,14 @@ public sealed class CatalogProduct : ITenantOwned
         return true;
     }
 
-    public bool ApplyStock(long onHand, long version)
+    public bool ApplyStock(long available, long version)
     {
         if (version <= StockVersion)
         {
             return false;
         }
 
-        OnHand = onHand;
+        Available = available;
         StockVersion = version;
         return true;
     }

@@ -64,7 +64,7 @@ public sealed class ProductListPlanTests(ContainersFixture containers)
             var command = Assert.Single(big.Recorder.Commands, c => c.Text.Contains("FROM products", StringComparison.Ordinal));
             var (plan, blocks) = await ExplainAsync(big.App.Database, command);
             var detail = $"{blocks} blocks{Environment.NewLine}{command.Text}{Environment.NewLine}{plan}";
-            Assert.True(plan.Contains(ProductDbContext.ProductInStockIndex, StringComparison.Ordinal), detail);
+            Assert.True(plan.Contains(ProductDbContext.ProductAvailableIndex, StringComparison.Ordinal), detail);
             Assert.True(blocks <= MaxBlocksPerPage, detail);
         }
     }
@@ -92,7 +92,7 @@ public sealed class ProductListPlanTests(ContainersFixture containers)
     private static async Task SeedAsync(ProductApp app, string tenant, int count) =>
         await app.ExecuteAsync(
             TimeSpan.FromMinutes(5),
-            $"INSERT INTO products (\"Id\", \"TenantId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"Description\", \"Currency\", \"Price\", \"StatusId\", \"OnHand\", \"StockVersion\", \"CreatedAt\", \"UpdatedAt\") " +
+            $"INSERT INTO products (\"Id\", \"TenantId\", \"Sku\", \"NormalizedSku\", \"Name\", \"NormalizedName\", \"Description\", \"Currency\", \"Price\", \"StatusId\", \"Available\", \"StockVersion\", \"CreatedAt\", \"UpdatedAt\") " +
             $"SELECT gen_random_uuid(), @tenant, 'p-' || lpad(i::text, 6, '0'), 'P-' || lpad(i::text, 6, '0'), 'Name ' || i, 'NAME ' || i, NULL, 'EUR', 1, {CatalogData.ActiveStatus}, CASE WHEN i % 10 = 0 THEN 3 ELSE 0 END, 1, now(), now() " +
             "FROM generate_series(1, @count) i",
             ("tenant", tenant), ("count", count));

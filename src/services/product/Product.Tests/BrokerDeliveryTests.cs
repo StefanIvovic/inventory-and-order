@@ -42,7 +42,7 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
     }
 
     [Fact]
-    public async Task AStockChangePublishedByInventorySetsTheOnHandThroughTheBroker()
+    public async Task AStockChangePublishedByInventorySetsTheAvailableThroughTheBroker()
     {
         await using var app = await MigratedAsync();
         using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<StockChanged>());
