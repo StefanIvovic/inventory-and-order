@@ -230,14 +230,14 @@
 
 ## Phase 28 — PR 28 `28-place-order` (command)
 
-- [ ] T083 Tests first:
+- [x] T083 Tests first:
   - placing creates the order with copied lines, the total, number 1001 and then 1002, `waiting-for-stock`, an emptied cart, and `ReserveStock` sent;
   - an empty cart is 422 `cart-empty`, and an unavailable line is 422 `cart-not-orderable`;
   - the same key twice gives one order and 200 on the repeat;
   - two concurrent placements with the same key give one order;
   - a missing key is 400.
-- [ ] T084 `Features/Orders/PlaceOrder`, and the command route `PublishMessage<ReserveStock>().ToRabbitQueue("inventory")`
-- [ ] T085 `codegen` commit
+- [x] T084 `Features/Orders/PlaceOrder`, and the command route `PublishMessage<ReserveStock>().ToRabbitQueue("inventory")`
+- [x] T085 `codegen` commit
 
 ## Phase 29 — PR 29 `29-reservation-replies` (messaging)
 
