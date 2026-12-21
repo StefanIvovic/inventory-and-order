@@ -224,9 +224,9 @@
 
 ## Phase 27 — PR 27 `27-order-tables` (database)
 
-- [ ] T080 Table tests first: the number is unique per tenant, the key is unique per tenant, and the line keys and indexes exist
-- [ ] T081 `Persistence/CustomerOrder.cs` (`Place`, `Confirm`, `Reject`, `Cancel`), `OrderLine.cs` and `OrderNumber.cs`
-- [ ] T082 `migration` commit: `<ts>_Orders`
+- [x] T080 Table tests first: the number is unique per tenant, the key is unique per tenant, and the line keys and indexes exist
+- [x] T081 `Persistence/CustomerOrder.cs` (`Place`, `Confirm`, `Reject`, `Cancel`), `OrderLine.cs` and `OrderNumber.cs`
+- [x] T082 `migration` commit: `<ts>_Orders`
 
 ## Phase 28 — PR 28 `28-place-order` (command)
 
