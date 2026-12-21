@@ -50,6 +50,7 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<ProductArchived>();
     options.SubscribeToEvent<ProductRestored>();
     options.PublishEvent<StockChanged>();
+    options.PublishEvent<ProductAvailabilityChanged>();
     options.Policies.OnException<DbUpdateException>()
         .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
     options.ListenToServiceQueue();

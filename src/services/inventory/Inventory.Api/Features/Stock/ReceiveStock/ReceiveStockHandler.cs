@@ -52,7 +52,7 @@ public sealed class ReceiveStockHandler(IRequestContext context, InventoryDbCont
         productStock.Apply(command.WholeQuantity);
         var entry = StockEntry.Received(product.ProductId, warehouse.Id, command.WholeQuantity, onHand, User.UserId, key, now);
         Db.StockEntries.Add(entry);
-        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock)]);
+        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock), StockEvents.Availability(tenantId, product.Sku, productStock)]);
     }
 
     private Task<StockChangeOutcome?> RepeatAsync(Guid key, ReceiveStock command, CancellationToken cancellationToken) =>

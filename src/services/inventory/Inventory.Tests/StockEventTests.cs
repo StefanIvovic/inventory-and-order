@@ -11,6 +11,7 @@ namespace Inventory.Tests;
 public sealed class StockEventTests(ContainersFixture containers) : IAsyncLifetime
 {
     private const string Identity = "inventory.stock-changed.v1";
+    private const string Availability = "inventory.product-availability-changed.v1";
 
     private readonly RabbitMqFixture broker = new();
 
@@ -47,6 +48,32 @@ public sealed class StockEventTests(ContainersFixture containers) : IAsyncLifeti
     }
 
     [Fact]
+    public async Task EachReceiptAndAdjustmentAlsoPublishesTheProductsAvailability()
+    {
+        await using var app = await MigratedAsync();
+        var operatorId = await StaffAsync(app, InventoryRoles.Operator);
+        var product = await ProductAsync(app, "Sku-1");
+        var north = await WarehouseAsync(app, "North");
+        var south = await WarehouseAsync(app, "South");
+        await using var capture = await CaptureAsync(Availability);
+
+        await ReceivedAsync(app, operatorId, product, north, 5);
+        await ReceivedAsync(app, operatorId, product, south, 3);
+        await AdjustAsync(app, operatorId, new { productId = product, warehouseId = north, quantity = -2, reason = "lost" }, Guid.NewGuid().ToString());
+
+        var events = await capture.TakeAsync(3);
+        Assert.All(events, e => Assert.Equal(Availability, e.Key));
+        Assert.All(events, e => Assert.Equal(Tenant, e.TenantId));
+        Assert.Equal(
+            [
+                $"acme|{product}|Sku-1|5|0|5|1",
+                $"acme|{product}|Sku-1|8|0|8|2",
+                $"acme|{product}|Sku-1|6|0|6|3",
+            ],
+            events.Select(e => AvailabilityBody(e.Body)));
+    }
+
+    [Fact]
     public async Task RepeatsAndRefusalsPublishNothing()
     {
         await using var app = await MigratedAsync();
@@ -56,7 +83,7 @@ public sealed class StockEventTests(ContainersFixture containers) : IAsyncLifeti
         var key = Guid.NewGuid().ToString();
         var body = new { productId = product, warehouseId = warehouse, quantity = 2 };
         await ReceiveAsync(app, operatorId, body, key);
-        await using var capture = await CaptureAsync();
+        await using var capture = await CaptureAsync(Identity, Availability);
 
         await ReceiveAsync(app, operatorId, body, key);
         await ReceiveAsync(app, operatorId, new { productId = product, warehouseId = warehouse, quantity = 9 }, key);
@@ -88,14 +115,23 @@ public sealed class StockEventTests(ContainersFixture containers) : IAsyncLifeti
     private static string Body(JsonElement e) =>
         $"{e.GetProperty("tenantId")}|{e.GetProperty("productId")}|{e.GetProperty("sku")}|{e.GetProperty("warehouseId")}|{e.GetProperty("warehouseCode")}|{e.GetProperty("entryId")}|{e.GetProperty("warehouseOnHand")}|{e.GetProperty("productOnHand")}|{e.GetProperty("version")}";
 
-    private async Task<Capture> CaptureAsync()
+    private static string AvailabilityBody(JsonElement e) =>
+        $"{e.GetProperty("tenantId")}|{e.GetProperty("productId")}|{e.GetProperty("sku")}|{e.GetProperty("onHand")}|{e.GetProperty("reserved")}|{e.GetProperty("available")}|{e.GetProperty("version")}";
+
+    private Task<Capture> CaptureAsync() => CaptureAsync(Identity);
+
+    private async Task<Capture> CaptureAsync(params string[] keys)
     {
         var connection = await new ConnectionFactory { Uri = new Uri(broker.ConnectionString) }.CreateConnectionAsync(Cancellation);
         var channel = await connection.CreateChannelAsync(cancellationToken: Cancellation);
         var queue = $"capture-{Guid.NewGuid():N}";
         await channel.ExchangeDeclareAsync("inventory.events", ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: Cancellation);
         await channel.QueueDeclareAsync(queue, durable: false, exclusive: true, autoDelete: true, cancellationToken: Cancellation);
-        await channel.QueueBindAsync(queue, "inventory.events", Identity, cancellationToken: Cancellation);
+        foreach (var key in keys)
+        {
+            await channel.QueueBindAsync(queue, "inventory.events", key, cancellationToken: Cancellation);
+        }
+
         return new Capture(connection, channel, queue);
     }
 
