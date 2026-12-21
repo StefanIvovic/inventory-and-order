@@ -132,16 +132,16 @@
 
 ## Phase 16 — PR 16 `16-inventory-reserve` (messaging, Inventory)
 
-- [ ] T045 Tests first:
+- [x] T045 Tests first:
   - all lines covered → held, `Reserved` raised, `StockReserved` and one availability event per product published;
   - one line short → nothing changes, and `StockReservationRejected` lists the shortages;
   - two concurrent reservations for the last units: exactly one succeeds, and `Reserved ≤ OnHand`;
   - two orders sharing products in opposite order don't deadlock;
   - a redelivered reserve republishes `StockReserved` and doesn't reserve twice;
   - a tenant mismatch is refused.
-- [ ] T046 `Features/Reservations/ReserveStock/ReserveStockHandler.cs`, with locks in ascending `ProductId` order (R3)
-- [ ] T047 Topology: route the two command identities into the `inventory` queue (R14). Publish the two replies on `inventory.events`
-- [ ] T048 `codegen` commit
+- [x] T046 `Features/Reservations/ReserveStock/ReserveStockHandler.cs`, with locks in ascending `ProductId` order (R3)
+- [x] T047 Topology: route the two command identities into the `inventory` queue (R14). Publish the two replies on `inventory.events`
+- [x] T048 `codegen` commit
 
 ## Phase 17 — PR 17 `17-inventory-release` (messaging, Inventory)
 
