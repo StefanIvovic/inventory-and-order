@@ -14,11 +14,31 @@ public sealed class ProductStock : ITenantOwned
 
     public long OnHand { get; private set; }
 
+    public long Reserved { get; private set; }
+
+    public long Available => OnHand - Reserved;
+
     public long Version { get; private set; }
 
     public void Apply(long quantity)
     {
         OnHand = checked(OnHand + quantity);
+        Version++;
+    }
+
+    public void Reserve(long quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, Available);
+        Reserved += quantity;
+        Version++;
+    }
+
+    public void Release(long quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(quantity, Reserved);
+        Reserved -= quantity;
         Version++;
     }
 }

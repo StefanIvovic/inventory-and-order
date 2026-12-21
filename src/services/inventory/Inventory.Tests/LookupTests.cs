@@ -17,6 +17,8 @@ public sealed class LookupTests(ContainersFixture containers)
         "adjustment-reason|damaged|Damaged",
         "adjustment-reason|lost|Lost",
         "adjustment-reason|other|Other",
+        "reservation-status|held|Held",
+        "reservation-status|released|Released",
         "stock-entry-kind|adjusted|Adjusted",
         "stock-entry-kind|received|Received",
         "warehouse-status|active|Active",
@@ -26,7 +28,7 @@ public sealed class LookupTests(ContainersFixture containers)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task TheThreeTypesAreSeededOnStartAtFixedIds()
+    public async Task TheFourTypesAreSeededOnStartAtFixedIds()
     {
         await using var app = await MigratedAsync();
 
@@ -34,6 +36,7 @@ public sealed class LookupTests(ContainersFixture containers)
         Assert.Equal(
             [
                 (AdjustmentReasons.TypeCode, Guid.Parse("5c8e2a71-9d3f-4b06-a1e4-7f2b6c9d0e38")),
+                (ReservationStatuses.TypeCode, Guid.Parse("46ce81a8-356a-4a00-af54-fd2c66ed1654")),
                 (StockEntryKinds.TypeCode, Guid.Parse("e1b47d2c-6a85-4f93-8c0e-3d9a5f1b7e62")),
                 (WarehouseStatuses.TypeCode, Guid.Parse("9f3a6c1e-2b7d-4e58-b4a0-6c1e8d2f3a97")),
             ],

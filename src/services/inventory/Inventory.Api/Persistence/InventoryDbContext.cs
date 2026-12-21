@@ -15,6 +15,10 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public const string ProductCopySkuIndex = "ux_product_copies_tenant_sku";
     public const string ProductCopyNameIndex = "ix_product_copies_tenant_name";
     public const string ProductStockOnHandCheck = "ck_product_stock_on_hand";
+    public const string ProductStockReservedCheck = "ck_product_stock_reserved";
+    public const string ReservationStatusForeignKey = "fk_reservations_status";
+    public const string ReservationLineReservationForeignKey = "fk_reservation_lines_reservation";
+    public const string ReservationLineQuantityCheck = "ck_reservation_lines_quantity";
     public const string StockLevelOnHandCheck = "ck_stock_levels_on_hand";
     public const string StockLevelWarehouseForeignKey = "fk_stock_levels_warehouse";
     public const string StockLevelSkuIndex = "ix_stock_levels_tenant_sku_warehouse";
@@ -43,6 +47,10 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<StockLevel> StockLevels => Set<StockLevel>();
 
     public DbSet<StockEntry> StockEntries => Set<StockEntry>();
+
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
+    public DbSet<ReservationLine> ReservationLines => Set<ReservationLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -106,7 +114,11 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
         modelBuilder.Entity<ProductStock>(entity =>
         {
-            entity.ToTable("product_stock", table => table.HasCheckConstraint(ProductStockOnHandCheck, "\"OnHand\" >= 0"));
+            entity.ToTable("product_stock", table =>
+            {
+                table.HasCheckConstraint(ProductStockOnHandCheck, "\"OnHand\" >= 0");
+                table.HasCheckConstraint(ProductStockReservedCheck, "\"Reserved\" >= 0 AND \"Reserved\" <= \"OnHand\"");
+            });
             entity.HasKey(s => new { s.TenantId, s.ProductId });
         });
 
@@ -136,6 +148,23 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             entity.HasIndex(e => new { e.TenantId, e.IdempotencyKey }).IsUnique().HasDatabaseName(StockEntryKeyIndex);
             entity.HasIndex(e => new { e.TenantId, e.ProductId, e.WarehouseId, e.Sequence })
                 .IsDescending(false, false, false, true).HasDatabaseName(StockEntryHistoryIndex);
+        });
+
+        modelBuilder.Entity<Reservation>(entity =>
+        {
+            entity.ToTable("reservations");
+            entity.HasKey(r => new { r.TenantId, r.OrderId });
+            entity.HasOne<LookupValue>().WithMany().HasForeignKey(r => r.StatusId)
+                .HasConstraintName(ReservationStatusForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(r => r.Lines).WithOne().HasForeignKey(l => new { l.TenantId, l.OrderId })
+                .HasConstraintName(ReservationLineReservationForeignKey).OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(r => r.Lines).HasField("lines");
+        });
+
+        modelBuilder.Entity<ReservationLine>(entity =>
+        {
+            entity.ToTable("reservation_lines", table => table.HasCheckConstraint(ReservationLineQuantityCheck, "\"Quantity\" > 0"));
+            entity.HasKey(l => new { l.TenantId, l.OrderId, l.ProductId });
         });
 
         base.OnModelCreating(modelBuilder);
