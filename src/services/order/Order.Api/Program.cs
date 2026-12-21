@@ -17,6 +17,7 @@ using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.ErrorHandling;
 using Wolverine.Http;
+using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Order")
@@ -27,6 +28,7 @@ var rabbitMqUri = new Uri(builder.Configuration["RabbitMq:Uri"]
 builder.Services.AddBuildingBlocks();
 builder.Services.AddBuildingBlocksPermissions<OrderPermissionProvider>();
 builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, Order.Api.Ordering.NotEnoughStockProblemMapper>();
+builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, Order.Api.Ordering.IdempotencyKeyProblemMapper>();
 builder.Services.AddDbContextWithWolverineIntegration<OrderDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<MigrationState>();
 builder.Services.AddHostedService<StartupTasks>();
@@ -48,6 +50,7 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<ProductArchived>();
     options.SubscribeToEvent<ProductRestored>();
     options.SubscribeToEvent<ProductAvailabilityChanged>();
+    options.PublishMessage<ReserveStock>().ToRabbitQueue("inventory");
     options.Policies.OnException<DbUpdateException>()
         .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
     options.ListenToServiceQueue();

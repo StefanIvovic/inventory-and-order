@@ -24,6 +24,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
                 "GET /staff (Tenant)",
                 "GET /users/{id:guid}/roles (Tenant)",
                 "POST /cart/lines (Tenant)",
+                "POST /orders (Tenant)",
                 "PUT /cart/lines/{productId:guid} (Tenant)",
                 "PUT /users/{id:guid}/roles/{role} (Tenant)",
             ],

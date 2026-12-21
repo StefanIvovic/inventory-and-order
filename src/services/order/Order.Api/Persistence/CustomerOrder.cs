@@ -50,14 +50,13 @@ public sealed class CustomerOrder : ITenantOwned
     public static CustomerOrder Place(
         long number,
         Guid customerId,
-        string customerEmail,
+        string? customerEmail,
         string currency,
         Guid idempotencyKey,
         IReadOnlyList<OrderLineDraft> drafts,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(drafts);
-        ArgumentException.ThrowIfNullOrWhiteSpace(customerEmail);
         if (drafts.Count == 0)
         {
             throw new ArgumentException("An order needs at least one line.", nameof(drafts));
@@ -68,8 +67,8 @@ public sealed class CustomerOrder : ITenantOwned
             Id = Guid.CreateVersion7(),
             Number = number,
             CustomerId = customerId,
-            CustomerEmail = customerEmail.Trim(),
-            NormalizedCustomerEmail = LocalUser.Normalize(customerEmail),
+            CustomerEmail = customerEmail?.Trim() ?? string.Empty,
+            NormalizedCustomerEmail = LocalUser.Normalize(customerEmail ?? string.Empty),
             StatusId = OrderStatuses.WaitingForStockValue.Id,
             Currency = currency,
             IdempotencyKey = idempotencyKey,

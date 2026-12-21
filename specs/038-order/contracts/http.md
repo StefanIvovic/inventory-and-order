@@ -74,6 +74,7 @@ Placing errors:
 | `cart-empty` | 422 | the cart has no lines |
 | `cart-not-orderable` | 422 | a line is unavailable or no longer covered; the cart shows which |
 | `idempotency-key-missing` | 400 | no or malformed key |
+| `idempotency-key-reused` | 422 | the key was already used by another customer of the shop |
 
 ## Orders (staff)
 
