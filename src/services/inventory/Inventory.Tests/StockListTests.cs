@@ -48,6 +48,25 @@ public sealed class StockListTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task AnItemCarriesWhatIsReservedAndAvailableForTheWholeProduct()
+    {
+        await using var app = await MigratedAsync();
+        var manager = await StaffAsync(app);
+        var north = await WarehouseAsync(app, "North");
+        var south = await WarehouseAsync(app, "South");
+        var product = await ProductAsync(app, "Sku-1");
+        await ReceivedAsync(app, manager, product, north, 4);
+        await ReceivedAsync(app, manager, product, south, 2);
+        await app.ExecuteAsync("UPDATE product_stock SET \"Reserved\" = 5 WHERE \"ProductId\" = @product", ("product", product));
+
+        var page = await PageAsync(await SendAsync(app, HttpMethod.Get, manager, "/stock"));
+
+        Assert.Equal(
+            ["North|4|5|1", "South|2|5|1"],
+            page.GetProperty("items").EnumerateArray().Select(i => $"{i.GetProperty("warehouseCode")}|{i.GetProperty("onHand")}|{i.GetProperty("reserved")}|{i.GetProperty("available")}"));
+    }
+
+    [Fact]
     public async Task TheDefaultPageSizeIs25()
     {
         await using var app = await MigratedAsync();

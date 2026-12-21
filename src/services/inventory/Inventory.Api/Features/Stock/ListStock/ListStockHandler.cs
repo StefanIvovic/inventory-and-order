@@ -26,6 +26,7 @@ public sealed class ListStockHandler(IRequestContext context, InventoryDbContext
             from level in Db.StockLevels.AsNoTracking()
             join product in Db.ProductCopies.AsNoTracking() on new { level.TenantId, level.ProductId } equals new { product.TenantId, product.ProductId }
             join warehouse in Db.Warehouses.AsNoTracking() on level.WarehouseId equals warehouse.Id
+            join stock in Db.ProductStock.AsNoTracking() on new { level.TenantId, level.ProductId } equals new { stock.TenantId, stock.ProductId }
             select new StockRow
             {
                 ProductId = level.ProductId,
@@ -38,6 +39,8 @@ public sealed class ListStockHandler(IRequestContext context, InventoryDbContext
                 NormalizedSku = level.NormalizedSku,
                 NormalizedWarehouseCode = level.NormalizedWarehouseCode,
                 OnHand = level.OnHand,
+                Reserved = stock.Reserved,
+                Available = stock.OnHand - stock.Reserved,
             };
 
         if (query.WarehouseId is { } warehouseId)
@@ -64,6 +67,8 @@ public sealed class ListStockHandler(IRequestContext context, InventoryDbContext
             r.WarehouseId,
             r.WarehouseCode,
             r.OnHand,
+            r.Reserved,
+            r.Available,
             new StockItemActions(canChange && r.WarehouseStatusId == WarehouseStatuses.ActiveValue.Id))).ToList();
         var next = hasMore ? new StockCursor(shown[^1].NormalizedSku, shown[^1].NormalizedWarehouseCode).Encode() : null;
 
@@ -122,5 +127,9 @@ public sealed class ListStockHandler(IRequestContext context, InventoryDbContext
         public string NormalizedWarehouseCode { get; init; } = string.Empty;
 
         public long OnHand { get; init; }
+
+        public long Reserved { get; init; }
+
+        public long Available { get; init; }
     }
 }
