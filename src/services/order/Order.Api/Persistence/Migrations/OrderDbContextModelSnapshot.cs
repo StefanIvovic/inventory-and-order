@@ -82,6 +82,61 @@ namespace Order.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Order.Api.Persistence.Cart", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "CustomerId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("carts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_carts_currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.CartLine", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "CustomerId", "ProductId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("cart_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cart_lines_quantity", "\"Quantity\" BETWEEN 1 AND 999");
+                        });
+                });
+
             modelBuilder.Entity("Order.Api.Persistence.LocalUser", b =>
                 {
                     b.Property<string>("TenantId")
@@ -217,6 +272,16 @@ namespace Order.Api.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Order.Api.Persistence.CartLine", b =>
+                {
+                    b.HasOne("Order.Api.Persistence.Cart", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cart_lines_cart");
+                });
+
             modelBuilder.Entity("Order.Api.Persistence.RoleAssignment", b =>
                 {
                     b.HasOne("Order.Api.Persistence.LocalUser", null)
@@ -224,6 +289,11 @@ namespace Order.Api.Persistence.Migrations
                         .HasForeignKey("TenantId", "UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.Cart", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

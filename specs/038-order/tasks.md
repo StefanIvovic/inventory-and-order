@@ -195,9 +195,9 @@
 
 ## Phase 24 — PR 24 `24-cart-tables` (database)
 
-- [ ] T071 Table tests first: one cart per customer, lines keyed by product, and the quantity check of 1 to 999
-- [ ] T072 `Persistence/Cart.cs` (`Add`, `Set`, `Remove`, the currency rule) and `CartLine.cs`
-- [ ] T073 `migration` commit: `<ts>_Carts`
+- [x] T071 Table tests first: one cart per customer, lines keyed by product, and the quantity check of 1 to 999
+- [x] T072 `Persistence/Cart.cs` (`Add`, `Set`, `Remove`, the currency rule) and `CartLine.cs`
+- [x] T073 `migration` commit: `<ts>_Carts`
 
 ## Phase 25 — PR 25 `25-cart-query` (query)
 
