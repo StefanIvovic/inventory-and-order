@@ -137,6 +137,98 @@ namespace Order.Api.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Order.Api.Persistence.CustomerOrder", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CustomerEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedCustomerEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .UseCollation("C");
+
+                    b.Property<long>("Number")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("PlacedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("RejectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_idempotency_key");
+
+                    b.HasIndex("TenantId", "NormalizedCustomerEmail")
+                        .HasDatabaseName("ix_orders_customer_email");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_orders_number");
+
+                    b.HasIndex("TenantId", "PlacedAt", "Id")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_orders_placed");
+
+                    b.HasIndex("TenantId", "CustomerId", "PlacedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_orders_customer");
+
+                    b.HasIndex("TenantId", "StatusId", "PlacedAt", "Id")
+                        .IsDescending(false, false, true, true)
+                        .HasDatabaseName("ix_orders_status");
+
+                    b.ToTable("orders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_orders_currency", "\"Currency\" ~ '^[A-Z]{3}$'");
+                        });
+                });
+
             modelBuilder.Entity("Order.Api.Persistence.LocalUser", b =>
                 {
                     b.Property<string>("TenantId")
@@ -176,6 +268,71 @@ namespace Order.Api.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_local_users_user_type", "\"UserType\" IN ('staff', 'customer')");
                         });
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.OrderLine", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("ShortBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)");
+
+                    b.HasKey("TenantId", "OrderId", "LineNumber");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("order_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_lines_quantity", "\"Quantity\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.OrderNumber", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("Next")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("order_numbers", (string)null);
                 });
 
             modelBuilder.Entity("Order.Api.Persistence.ProductCopy", b =>
@@ -282,6 +439,26 @@ namespace Order.Api.Persistence.Migrations
                         .HasConstraintName("fk_cart_lines_cart");
                 });
 
+            modelBuilder.Entity("Order.Api.Persistence.CustomerOrder", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupValue", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_orders_status");
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.OrderLine", b =>
+                {
+                    b.HasOne("Order.Api.Persistence.CustomerOrder", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_lines_order");
+                });
+
             modelBuilder.Entity("Order.Api.Persistence.RoleAssignment", b =>
                 {
                     b.HasOne("Order.Api.Persistence.LocalUser", null)
@@ -292,6 +469,11 @@ namespace Order.Api.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Order.Api.Persistence.Cart", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Order.Api.Persistence.CustomerOrder", b =>
                 {
                     b.Navigation("Lines");
                 });
