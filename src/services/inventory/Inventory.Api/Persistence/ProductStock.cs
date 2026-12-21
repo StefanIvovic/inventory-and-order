@@ -1,4 +1,5 @@
 using BuildingBlocks.Core.Tenancy;
+using Inventory.Api.Stock;
 
 namespace Inventory.Api.Persistence;
 
@@ -22,6 +23,11 @@ public sealed class ProductStock : ITenantOwned
 
     public void Apply(long quantity)
     {
+        if (checked(OnHand + quantity) < Reserved)
+        {
+            throw new StockReservedException(Reserved);
+        }
+
         OnHand = checked(OnHand + quantity);
         Version++;
     }

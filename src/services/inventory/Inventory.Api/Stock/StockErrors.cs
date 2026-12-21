@@ -10,6 +10,8 @@ public static class StockErrors
 
     public const string StockBelowZero = "stock-below-zero";
 
+    public const string StockReserved = "stock-reserved";
+
     public const string IdempotencyKeyMissing = "idempotency-key-missing";
 
     public const string IdempotencyKeyReused = "idempotency-key-reused";
