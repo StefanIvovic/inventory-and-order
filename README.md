@@ -162,7 +162,7 @@ dotnet test --solution src/gateway/Gateway.slnx
 ./scripts/e2e.ps1
 ```
 
-The `dotnet test` lines run on your machine. To run the .NET suites on Linux in the pinned SDK image, the same way CI does, use `./scripts/test.ps1` (all suites) or `./scripts/test.ps1 -Suite Identity` (one of `BuildingBlocks`, `RepoChecks`, `Identity`, `Product`, `Inventory`, `Gateway`). It tests a copy of your working tree, uncommitted files included, prints `PASS` or `FAIL` per suite, and leaves your build output and the dev stack alone.
+The `dotnet test` lines run on your machine. To run the .NET suites on Linux in the pinned SDK image, the same way CI does, use `./scripts/test.ps1` (all suites) or `./scripts/test.ps1 -Suite Identity` (one of `BuildingBlocks`, `RepoChecks`, `Identity`, `Product`, `Inventory`, `Order`, `Gateway`). It tests a copy of your working tree, uncommitted files included, prints `PASS` or `FAIL` per suite, and leaves your build output and the dev stack alone.
 
 Tests start their own throwaway containers and never touch the dev stack. Docker must be running. `scripts/e2e.ps1` runs the browser tests against a full copy of the system in the compose project `e2e-test`, then always removes it. It includes screenshot and contrast checks of the backoffice, and layout and contrast checks of the storefront (no pictures). After an intended change to the backoffice's look, `./scripts/e2e.ps1 -UpdateSnapshots` takes new pictures in the same container; pictures are committed only when the owner asks for it. Backoffice and storefront unit tests run in the Node image (shown for the backoffice; use `src/web/storefront` for the storefront):
 
