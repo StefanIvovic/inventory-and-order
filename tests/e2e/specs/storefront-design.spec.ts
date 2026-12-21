@@ -34,6 +34,7 @@ async function createShop(browser: Browser): Promise<string> {
   await page.goto('/backoffice/tenants');
   await page.getByRole('button', { name: 'Create tenant' }).click();
   const dialog = page.locator('mat-dialog-container');
+  await expect(dialog.getByLabel('Identifier')).toBeFocused();
   await dialog.getByLabel('Identifier').fill(identifier);
   await dialog.getByLabel('Name').fill(shopName);
   await dialog.getByLabel('First admin email').fill(`admin@${identifier}.test`);
