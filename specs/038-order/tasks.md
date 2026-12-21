@@ -252,13 +252,13 @@
 
 ## Phase 30 — PR 30 `30-my-orders` (query)
 
-- [ ] T089 Tests first:
+- [x] T089 Tests first:
   - only the caller's orders, newest first;
   - paging, the total, and an invalid cursor is 422;
   - another customer's order is 404;
   - the plan test shows an index range.
-- [ ] T090 `Features/MyOrders/ListMyOrders`, `GetMyOrder`
-- [ ] T091 `codegen` commit
+- [x] T090 `Features/MyOrders/ListMyOrders`, `GetMyOrder`
+- [x] T091 `codegen` commit
 
 ## Phase 31 — PR 31 `31-staff-orders` (query)
 
