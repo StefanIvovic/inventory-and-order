@@ -1,19 +1,14 @@
 using System.Text.Json;
 using BuildingBlocks.Testing;
-using Inventory.Api.Authorization;
 using Inventory.Api.Stock;
 using Inventory.Contracts;
-using static Inventory.Tests.StockApi;
+using static Inventory.Tests.ReservationApi;
 using static Inventory.Tests.WarehouseApi;
 
 namespace Inventory.Tests;
 
 public sealed class ReserveStockTests(ContainersFixture containers) : IAsyncLifetime
 {
-    private const string Reserved = "inventory.stock-reserved.v1";
-    private const string Rejected = "inventory.stock-reservation-rejected.v1";
-    private const string Availability = "inventory.product-availability-changed.v1";
-
     private readonly RabbitMqFixture broker = new();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -154,27 +149,6 @@ public sealed class ReserveStockTests(ContainersFixture containers) : IAsyncLife
 
     private static string AvailabilityOf(CapturedEvent e) =>
         $"{e.Body.GetProperty("sku")}|{e.Body.GetProperty("onHand")}|{e.Body.GetProperty("reserved")}|{e.Body.GetProperty("available")}|{e.Body.GetProperty("version")}";
-
-    private static async Task<(Guid Lamp, Guid Desk)> StockedAsync(InventoryApp app, long lamps, long desks)
-    {
-        var operatorId = await StaffAsync(app, InventoryRoles.Operator);
-        var lamp = await ProductAsync(app, "LAMP");
-        var desk = await ProductAsync(app, "DESK");
-        var warehouse = await WarehouseAsync(app, "Main-1");
-        await ReceivedAsync(app, operatorId, lamp, warehouse, lamps);
-        await ReceivedAsync(app, operatorId, desk, warehouse, desks);
-        return (lamp, desk);
-    }
-
-    private static Task<string?> StockOfAsync(InventoryApp app, Guid product) =>
-        app.ScalarAsync<string>(
-            "SELECT \"OnHand\" || '|' || \"Reserved\" || '|' || \"Version\" FROM product_stock WHERE \"ProductId\" = @product",
-            ("product", product));
-
-    private static Task<string?> StatusOfAsync(InventoryApp app, Guid order) =>
-        app.ScalarAsync<string>(
-            "SELECT v.\"Code\" FROM reservations r JOIN lookup_values v ON v.\"Id\" = r.\"StatusId\" WHERE r.\"OrderId\" = @order",
-            ("order", order));
 
     private Task<EventCapture> CaptureAsync() => CaptureAsync(Reserved, Rejected, Availability);
 
