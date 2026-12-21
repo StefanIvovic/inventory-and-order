@@ -160,9 +160,9 @@
 
 ## Phase 19 — PR 19 `19-inventory-stock-reserved` (query, Inventory)
 
-- [ ] T055 Test first: `GET /stock` items carry `reserved` and `available` from the product's row. The plan test still shows an index range
-- [ ] T056 Join `product_stock` in `ListStock`
-- [ ] T057 `codegen` commit, if changed
+- [x] T055 Test first: `GET /stock` items carry `reserved` and `available` from the product's row. The plan test still shows an index range
+- [x] T056 Join `product_stock` in `ListStock`
+- [x] T057 `codegen` commit, if changed
 
 ## Phase 20 — PR 20 `20-product-available-column` (database, Product)
 
