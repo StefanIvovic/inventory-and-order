@@ -18,8 +18,8 @@ From `BuildingBlocks.Lookups`, with one type `order-status` and the values `wait
 |---|---|---|
 | `TenantId`, `ProductId` | key | |
 | `Sku`, `Name` | text, null until a product event arrives | |
-| `Price` | numeric(18,2), null until a product event arrives | |
-| `Currency` | char(3), null until a product event arrives | |
+| `Price` | numeric(19,4) as in Product, null until a product event arrives | |
+| `Currency` | char(3), three capital letters (check), null until a product event arrives | |
 | `IsActive` | bool | false until a product event says active |
 | `Version` | long | product events applied only if newer |
 | `Available` | long, default 0 | |
