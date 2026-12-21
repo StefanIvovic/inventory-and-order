@@ -4,7 +4,7 @@ namespace Inventory.Api.Features.Stock;
 
 public sealed record StockItemActions(bool CanAdjust);
 
-public sealed record StockItem(Guid ProductId, string Sku, string ProductName, Guid WarehouseId, string WarehouseCode, long OnHand, StockItemActions Actions);
+public sealed record StockItem(Guid ProductId, string Sku, string ProductName, Guid WarehouseId, string WarehouseCode, long OnHand, long Reserved, long Available, StockItemActions Actions);
 
 public sealed record StockListActions(bool CanReceive);
 
