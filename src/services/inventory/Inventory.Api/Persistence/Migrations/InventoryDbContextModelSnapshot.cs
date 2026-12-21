@@ -186,6 +186,9 @@ namespace Inventory.Api.Persistence.Migrations
                     b.Property<long>("OnHand")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("Reserved")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
 
@@ -196,6 +199,60 @@ namespace Inventory.Api.Persistence.Migrations
                     b.ToTable("product_stock", null, t =>
                         {
                             t.HasCheckConstraint("ck_product_stock_on_hand", "\"OnHand\" >= 0");
+
+                            t.HasCheckConstraint("ck_product_stock_reserved", "\"Reserved\" >= 0 AND \"Reserved\" <= \"OnHand\"");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.Reservation", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("StatusId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "OrderId");
+
+                    b.HasIndex("StatusId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("reservations", (string)null);
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.ReservationLine", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TenantId", "OrderId", "ProductId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("reservation_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservation_lines_quantity", "\"Quantity\" > 0");
                         });
                 });
 
@@ -414,6 +471,26 @@ namespace Inventory.Api.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Inventory.Api.Persistence.Reservation", b =>
+                {
+                    b.HasOne("BuildingBlocks.Lookups.LookupValue", null)
+                        .WithMany()
+                        .HasForeignKey("StatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservations_status");
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.ReservationLine", b =>
+                {
+                    b.HasOne("Inventory.Api.Persistence.Reservation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_reservation_lines_reservation");
+                });
+
             modelBuilder.Entity("Inventory.Api.Persistence.RoleAssignment", b =>
                 {
                     b.HasOne("Inventory.Api.Persistence.LocalUser", null)
@@ -464,6 +541,11 @@ namespace Inventory.Api.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_warehouses_status");
+                });
+
+            modelBuilder.Entity("Inventory.Api.Persistence.Reservation", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }
