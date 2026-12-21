@@ -1,6 +1,6 @@
 # Data model: Order
 
-Every table is tenant-owned (`TenantId`, global query filter, stamped by the interceptor). Times are `timestamptz`; money is `numeric(18,2)`; quantities are whole numbers.
+Every table is tenant-owned (`TenantId`, global query filter, stamped by the interceptor). Times are `timestamptz`; money is `numeric(19,4)`, as Product's price; quantities are whole numbers.
 
 ## Order database (new, `ORDER_DB_PORT=5404`)
 
@@ -18,8 +18,8 @@ From `BuildingBlocks.Lookups`, with one type `order-status` and the values `wait
 |---|---|---|
 | `TenantId`, `ProductId` | key | |
 | `Sku`, `Name` | text, null until a product event arrives | |
-| `Price` | numeric(18,2), null until a product event arrives | |
-| `Currency` | char(3), null until a product event arrives | |
+| `Price` | money, null until a product event arrives | |
+| `Currency` | char(3), three capital letters (check), null until a product event arrives | |
 | `IsActive` | bool | false until a product event says active |
 | `Version` | long | product events applied only if newer |
 | `Available` | long, default 0 | |
@@ -56,7 +56,7 @@ From `BuildingBlocks.Lookups`, with one type `order-status` and the values `wait
 | `NormalizedCustomerEmail` | text | upper-case copy for the prefix search |
 | `StatusId` | uuid → `lookup_values` | |
 | `Currency` | char(3) | |
-| `Total` | numeric(18,2) | equals the sum of the line totals |
+| `Total` | numeric(19,4) | equals the sum of the line totals |
 | `IdempotencyKey` | uuid | unique per tenant |
 | `PlacedAt`, `ConfirmedAt`, `RejectedAt`, `CancelledAt` | timestamptz | the last three are null until reached |
 | `CancelledBy` | uuid, null | |
@@ -73,7 +73,7 @@ Indexes:
 |---|---|---|
 | `TenantId`, `OrderId`, `LineNumber` | key | |
 | `ProductId`, `Sku`, `Name` | | copied when placed |
-| `UnitPrice`, `Quantity`, `LineTotal` | | `LineTotal = UnitPrice × Quantity` |
+| `UnitPrice`, `Quantity`, `LineTotal` | money, int, money | `LineTotal = UnitPrice × Quantity` |
 | `ShortBy` | long, null | set when the order is rejected for this line |
 
 ## Inventory database (changes)

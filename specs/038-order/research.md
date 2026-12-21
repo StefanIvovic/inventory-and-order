@@ -109,7 +109,7 @@ Commands go straight to the target's queue; replies are events on the sender's e
     6. send `ReserveStock` through the outbox.
   - **Retries**: the key is stored on the order with a unique index (`TenantId`, `IdempotencyKey`). A repeat answers the first order with 200, and a race ends in the unique violation, which is mapped to the first answer (030 R3).
 - **Order numbers**: a table `order_numbers` (`TenantId`, `Next`), used with `INSERT … ON CONFLICT DO UPDATE SET Next = order_numbers.Next + 1 RETURNING`. Numbers start at 1001 and have no gaps except after a rollback.
-- **Money**: `numeric(18,2)` like Product's price. Line total is unit price × quantity; the order total is the sum of the lines.
+- **Money**: `numeric(19,4)` like Product's price, so a price in a currency with up to four decimals is kept exactly (owner, 2026-12-21). Screens show the currency's own decimals. Line total is unit price × quantity; the order total is the sum of the lines.
 
 ## R10. Order states
 

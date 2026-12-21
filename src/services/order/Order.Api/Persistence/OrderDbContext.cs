@@ -11,12 +11,15 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
 {
     public const string StaffListIndex = "ix_local_users_staff_list";
     public const string RoleUsersIndex = "ix_role_assignments_role_users";
+    public const string ProductCopyCurrencyCheck = "ck_product_copies_currency";
 
     private const string ByteOrderCollation = "C";
 
     public DbSet<LocalUser> LocalUsers => Set<LocalUser>();
 
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
+
+    public DbSet<ProductCopy> ProductCopies => Set<ProductCopy>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +52,20 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
             entity.Property(a => a.Role).IsRequired().HasMaxLength(RoleAssignment.RoleMaxLength);
             entity.Property(a => a.AssignedAt).IsRequired();
             entity.HasIndex(a => new { a.TenantId, a.Role, a.UserId }).HasDatabaseName(RoleUsersIndex);
+        });
+
+        modelBuilder.Entity<ProductCopy>(entity =>
+        {
+            entity.ToTable("product_copies", table => table.HasCheckConstraint(ProductCopyCurrencyCheck, "\"Currency\" ~ '^[A-Z]{3}$'"));
+            entity.HasKey(p => new { p.TenantId, p.ProductId });
+            entity.Property(p => p.Sku).HasMaxLength(ProductCopy.SkuMaxLength);
+            entity.Property(p => p.Name).HasMaxLength(ProductCopy.NameMaxLength);
+            entity.Property(p => p.Price).HasPrecision(19, 4);
+            entity.Property(p => p.Currency).HasMaxLength(ProductCopy.CurrencyLength).IsFixedLength();
+            entity.Property(p => p.IsActive).HasDefaultValue(false);
+            entity.Property(p => p.Version).HasDefaultValue(0L);
+            entity.Property(p => p.Available).HasDefaultValue(0L);
+            entity.Property(p => p.StockVersion).HasDefaultValue(0L);
         });
 
         base.OnModelCreating(modelBuilder);
