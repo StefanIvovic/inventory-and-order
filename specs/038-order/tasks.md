@@ -241,14 +241,14 @@
 
 ## Phase 29 — PR 29 `29-reservation-replies` (messaging)
 
-- [ ] T086 Tests first:
+- [x] T086 Tests first:
   - `StockReserved` confirms;
   - `StockReservationRejected` rejects and stores `ShortBy` per line;
   - a reply for an order no longer waiting is ignored;
   - a redelivered reply is a no-op;
   - a tenant mismatch is refused.
-- [ ] T087 `Features/Reservations` handlers and subscriptions; topology bindings for the two replies
-- [ ] T088 `codegen` commit
+- [x] T087 `Features/Reservations` handlers and subscriptions; topology bindings for the two replies
+- [x] T088 `codegen` commit
 
 ## Phase 30 — PR 30 `30-my-orders` (query)
 

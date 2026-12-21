@@ -62,6 +62,21 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
     }
 
     [Fact]
+    public async Task InventorysReplyPublishedThroughTheBrokerConfirmsTheOrder()
+    {
+        await using var app = await MigratedAsync();
+        using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<StockReserved>());
+        var (order, _, _) = await ReservationReplyTests.PlacedAsync(app);
+
+        await PublishAsync(inventory, new StockReserved(Tenant, order));
+
+        await Eventually.TrueAsync(
+            async () => await app.ScalarAsync<bool>("SELECT \"ConfirmedAt\" IS NOT NULL FROM orders WHERE \"Id\" = @id", ("id", order)),
+            "the order is confirmed through the broker",
+            30);
+    }
+
+    [Fact]
     public async Task ATenantCreatedThatLosesTheRaceToAddItsUserStillGrantsTheAdmin()
     {
         var database = await containers.Postgres.CreateDatabaseAsync(Cancellation);
