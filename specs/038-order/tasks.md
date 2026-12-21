@@ -212,15 +212,15 @@
 
 ## Phase 26 — PR 26 `26-cart-commands` (command)
 
-- [ ] T077 Tests first:
+- [x] T077 Tests first:
   - add a new line, add to an existing line, set, remove, and remove the last line (currency cleared);
   - another currency is 422 `cart-currency`;
   - above available is 422 `not-enough-stock`;
   - an unknown or archived product is 404;
   - quantities 0, 1000 and fractional are 400;
   - two concurrent adds in different currencies leave one currency.
-- [ ] T078 `Features/Carts/AddCartLine`, `SetCartLine`, `RemoveCartLine`, and the errors in `Ordering/OrderErrors.cs`
-- [ ] T079 `codegen` commit
+- [x] T078 `Features/Carts/AddCartLine`, `SetCartLine`, `RemoveCartLine`, and the errors in `Ordering/OrderErrors.cs`
+- [x] T079 `codegen` commit
 
 ## Phase 27 — PR 27 `27-order-tables` (database)
 
