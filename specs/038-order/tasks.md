@@ -201,14 +201,14 @@
 
 ## Phase 25 — PR 25 `25-cart-query` (query)
 
-- [ ] T074 Tests first:
+- [x] T074 Tests first:
   - an empty cart;
   - lines with current names and prices;
   - an archived or uncovered line is `available: false` and `canPlaceOrder` is false;
   - only the caller's cart is returned;
   - staff are refused.
-- [ ] T075 `Features/Cart/GetCart`
-- [ ] T076 `codegen` commit
+- [x] T075 `Features/Carts/GetCart`
+- [x] T076 `codegen` commit
 
 ## Phase 26 — PR 26 `26-cart-commands` (command)
 
@@ -219,7 +219,7 @@
   - an unknown or archived product is 404;
   - quantities 0, 1000 and fractional are 400;
   - two concurrent adds in different currencies leave one currency.
-- [ ] T078 `Features/Cart/AddCartLine`, `SetCartLine`, `RemoveCartLine`, and the errors in `Ordering/OrderErrors.cs`
+- [ ] T078 `Features/Carts/AddCartLine`, `SetCartLine`, `RemoveCartLine`, and the errors in `Ordering/OrderErrors.cs`
 - [ ] T079 `codegen` commit
 
 ## Phase 27 — PR 27 `27-order-tables` (database)

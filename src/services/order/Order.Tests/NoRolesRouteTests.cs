@@ -18,6 +18,7 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
         Assert.Equal(
             [
                 "DELETE /users/{id:guid}/roles/{role} (Tenant)",
+                "GET /cart (Tenant)",
                 "GET /roles (Tenant)",
                 "GET /staff (Tenant)",
                 "GET /users/{id:guid}/roles (Tenant)",
