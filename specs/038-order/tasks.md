@@ -112,17 +112,17 @@
 
 - [x] T036 Tests first in Inventory's contracts package test: the five records have the identities in contracts/events.md and their properties
 - [x] T037 `Inventory.Contracts`: `ReserveStock`, `ReservationLine`, `ReleaseReservation`, `StockReserved`, `StockReservationRejected`, `ReservationShortage`, `ProductAvailabilityChanged`
-- [ ] T038 After the merge, and with the owner's approval, tag `inventory-contracts/v0.2.0`. Pin 0.2.0 in Inventory's, Product's and Order's `Directory.Packages.props` in the next pull request that uses the records
+- [x] T038 After the merge, and with the owner's approval, tag `inventory-contracts/v0.2.0`. Pin 0.2.0 in Inventory's, Product's and Order's `Directory.Packages.props` in the next pull request that uses the records
 
 ## Phase 14 — PR 14 `14-inventory-reservation-tables` (database, Inventory)
 
-- [ ] T039 Table tests first:
+- [x] T039 Table tests first:
   - `Reserved` defaults to 0;
   - the check rejects `Reserved > OnHand` and negative values;
   - reservation lines are keyed by order and product;
   - `reservation-status` is seeded.
-- [ ] T040 `ProductStock.Reserved`, `Reserve`/`Release` and the version increment; `Persistence/Reservation.cs`, `ReservationLine.cs`; `Stock/StockLookups` gains `reservation-status`
-- [ ] T041 `migration` commit: `<ts>_Reservations`
+- [x] T040 `ProductStock.Reserved`, `Reserve`/`Release` and the version increment; `Persistence/Reservation.cs`, `ReservationLine.cs`; `Stock/StockLookups` gains `reservation-status`
+- [x] T041 `migration` commit: `<ts>_Reservations`
 
 ## Phase 15 — PR 15 `15-inventory-availability-event` (messaging, Inventory)
 
