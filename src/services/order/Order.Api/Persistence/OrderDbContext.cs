@@ -15,6 +15,16 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
     public const string CartCurrencyCheck = "ck_carts_currency";
     public const string CartLineCartForeignKey = "fk_cart_lines_cart";
     public const string CartLineQuantityCheck = "ck_cart_lines_quantity";
+    public const string OrderNumberIndex = "ux_orders_number";
+    public const string OrderIdempotencyKeyIndex = "ux_orders_idempotency_key";
+    public const string OrderPlacedIndex = "ix_orders_placed";
+    public const string OrderCustomerIndex = "ix_orders_customer";
+    public const string OrderEmailIndex = "ix_orders_customer_email";
+    public const string OrderStatusIndex = "ix_orders_status";
+    public const string OrderStatusForeignKey = "fk_orders_status";
+    public const string OrderCurrencyCheck = "ck_orders_currency";
+    public const string OrderLineOrderForeignKey = "fk_order_lines_order";
+    public const string OrderLineQuantityCheck = "ck_order_lines_quantity";
 
     private const string ByteOrderCollation = "C";
 
@@ -27,6 +37,12 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
     public DbSet<Cart> Carts => Set<Cart>();
 
     public DbSet<CartLine> CartLines => Set<CartLine>();
+
+    public DbSet<CustomerOrder> Orders => Set<CustomerOrder>();
+
+    public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+
+    public DbSet<OrderNumber> OrderNumbers => Set<OrderNumber>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -89,6 +105,46 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options, ITe
         {
             entity.ToTable("cart_lines", table => table.HasCheckConstraint(CartLineQuantityCheck, $"\"Quantity\" BETWEEN 1 AND {CartLine.MaxQuantity}"));
             entity.HasKey(l => new { l.TenantId, l.CustomerId, l.ProductId });
+        });
+
+        modelBuilder.Entity<CustomerOrder>(entity =>
+        {
+            entity.ToTable("orders", table => table.HasCheckConstraint(OrderCurrencyCheck, "\"Currency\" ~ '^[A-Z]{3}$'"));
+            entity.HasKey(o => new { o.TenantId, o.Id });
+            entity.Property(o => o.Id).ValueGeneratedNever();
+            entity.Property(o => o.CustomerEmail).HasMaxLength(LocalUser.EmailMaxLength);
+            entity.Property(o => o.NormalizedCustomerEmail).HasMaxLength(LocalUser.EmailMaxLength).UseCollation(ByteOrderCollation);
+            entity.Property(o => o.Currency).HasMaxLength(ProductCopy.CurrencyLength).IsFixedLength();
+            entity.Property(o => o.Total).HasPrecision(19, 4);
+            entity.Ignore(o => o.Units);
+            entity.Ignore(o => o.CanCancel);
+            entity.HasIndex(o => new { o.TenantId, o.Number }).IsUnique().HasDatabaseName(OrderNumberIndex);
+            entity.HasIndex(o => new { o.TenantId, o.IdempotencyKey }).IsUnique().HasDatabaseName(OrderIdempotencyKeyIndex);
+            entity.HasIndex(o => new { o.TenantId, o.PlacedAt, o.Id }).IsDescending(false, true, true).HasDatabaseName(OrderPlacedIndex);
+            entity.HasIndex(o => new { o.TenantId, o.CustomerId, o.PlacedAt, o.Id }).IsDescending(false, false, true, true).HasDatabaseName(OrderCustomerIndex);
+            entity.HasIndex(o => new { o.TenantId, o.NormalizedCustomerEmail }).HasDatabaseName(OrderEmailIndex);
+            entity.HasIndex(o => new { o.TenantId, o.StatusId, o.PlacedAt, o.Id }).IsDescending(false, false, true, true).HasDatabaseName(OrderStatusIndex);
+            entity.HasOne<LookupValue>().WithMany().HasForeignKey(o => o.StatusId)
+                .HasConstraintName(OrderStatusForeignKey).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(o => o.Lines).WithOne().HasForeignKey(l => new { l.TenantId, l.OrderId })
+                .HasConstraintName(OrderLineOrderForeignKey).OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(o => o.Lines).HasField("lines");
+        });
+
+        modelBuilder.Entity<OrderLine>(entity =>
+        {
+            entity.ToTable("order_lines", table => table.HasCheckConstraint(OrderLineQuantityCheck, "\"Quantity\" > 0"));
+            entity.HasKey(l => new { l.TenantId, l.OrderId, l.LineNumber });
+            entity.Property(l => l.Sku).HasMaxLength(ProductCopy.SkuMaxLength);
+            entity.Property(l => l.Name).HasMaxLength(ProductCopy.NameMaxLength);
+            entity.Property(l => l.UnitPrice).HasPrecision(19, 4);
+            entity.Property(l => l.LineTotal).HasPrecision(19, 4);
+        });
+
+        modelBuilder.Entity<OrderNumber>(entity =>
+        {
+            entity.ToTable("order_numbers");
+            entity.HasKey(n => n.TenantId);
         });
 
         base.OnModelCreating(modelBuilder);

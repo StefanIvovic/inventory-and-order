@@ -64,7 +64,7 @@ From `BuildingBlocks.Lookups`, with one type `order-status` and the values `wait
 Indexes:
 - (`TenantId`, `PlacedAt` desc, `Id` desc) for the staff list;
 - (`TenantId`, `CustomerId`, `PlacedAt` desc, `Id` desc) for My orders;
-- (`TenantId`, `NormalizedCustomerEmail` text_pattern_ops) for the search;
+- (`TenantId`, `NormalizedCustomerEmail`) for the search, with the column in the byte-order collation `"C"` as for `local_users`, so a prefix `LIKE` uses the index;
 - (`TenantId`, `StatusId`, `PlacedAt` desc, `Id` desc) for the status filter.
 
 ### `order_lines`
