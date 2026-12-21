@@ -184,14 +184,14 @@
 
 ## Phase 23 — PR 23 `23-product-events` (messaging)
 
-- [ ] T067 Tests first:
+- [x] T067 Tests first:
   - the four Product events upsert the copy and apply only newer versions;
   - availability applies only newer versions;
   - availability before the product creates the stock-only row;
   - a tenant mismatch is refused.
-- [ ] T068 `Features/ProductCopies` handlers and subscriptions; pin `Product.Contracts` 0.2.0 and `Inventory.Contracts` 0.2.0
-- [ ] T069 Topology: the `order` queue's four Product bindings and the availability binding. In a separate docs commit, add the Order copies to the README's "Data ownership" table
-- [ ] T070 `codegen` commit. After the merge, ask the owner before resetting the dev stack (R14)
+- [x] T068 `Features/ProductCopies` handlers and subscriptions; pin `Product.Contracts` 0.2.0 and `Inventory.Contracts` 0.2.0
+- [x] T069 Topology: the `order` queue's four Product bindings and the availability binding. In a separate docs commit, add the Order copies to the README's "Data ownership" table
+- [x] T070 `codegen` commit. After the merge, ask the owner before resetting the dev stack (R14)
 
 ## Phase 24 — PR 24 `24-cart-tables` (database)
 

@@ -4,9 +4,11 @@ using BuildingBlocks.Lookups;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Validation;
 using Identity.Contracts;
+using Inventory.Contracts;
 using Order.Api.Authorization;
 using Order.Api.Health;
 using Order.Api.Persistence;
+using Product.Contracts;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -40,6 +42,11 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<TenantCreated>();
     options.SubscribeToEvent<UserRegistered>();
     options.SubscribeToEvent<UserDisabled>();
+    options.SubscribeToEvent<ProductCreated>();
+    options.SubscribeToEvent<ProductUpdated>();
+    options.SubscribeToEvent<ProductArchived>();
+    options.SubscribeToEvent<ProductRestored>();
+    options.SubscribeToEvent<ProductAvailabilityChanged>();
     options.Policies.OnException<DbUpdateException>()
         .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
     options.ListenToServiceQueue();
