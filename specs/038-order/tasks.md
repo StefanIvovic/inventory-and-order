@@ -154,9 +154,9 @@
 
 ## Phase 18 — PR 18 `18-inventory-adjust-reserved` (command, Inventory)
 
-- [ ] T052 Test first: with 5 on hand and 3 reserved, −3 is refused with 422 `stock-reserved` and `reserved: 3`, and −2 is accepted
-- [ ] T053 Add the rule to `ProductStock`/`AdjustStock` and the error to `StockErrors`
-- [ ] T054 `codegen` commit, if changed
+- [x] T052 Test first: with 5 on hand and 3 reserved, −3 is refused with 422 `stock-reserved` and `reserved: 3`, and −2 is accepted
+- [x] T053 Add the rule to `ProductStock`/`AdjustStock` and the error to `StockErrors`
+- [x] T054 `codegen` commit, if changed
 
 ## Phase 19 — PR 19 `19-inventory-stock-reserved` (query, Inventory)
 
