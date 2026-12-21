@@ -17,11 +17,14 @@ public sealed class NoRolesRouteTests(ContainersFixture containers)
         Assert.True(report.Failures.Count == 0, report.ToString());
         Assert.Equal(
             [
+                "DELETE /cart/lines/{productId:guid} (Tenant)",
                 "DELETE /users/{id:guid}/roles/{role} (Tenant)",
                 "GET /cart (Tenant)",
                 "GET /roles (Tenant)",
                 "GET /staff (Tenant)",
                 "GET /users/{id:guid}/roles (Tenant)",
+                "POST /cart/lines (Tenant)",
+                "PUT /cart/lines/{productId:guid} (Tenant)",
                 "PUT /users/{id:guid}/roles/{role} (Tenant)",
             ],
             report.Checked.Order(StringComparer.Ordinal));
