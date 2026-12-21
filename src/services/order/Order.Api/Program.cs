@@ -50,6 +50,8 @@ builder.Host.UseWolverine(options =>
     options.SubscribeToEvent<ProductArchived>();
     options.SubscribeToEvent<ProductRestored>();
     options.SubscribeToEvent<ProductAvailabilityChanged>();
+    options.SubscribeToEvent<StockReserved>();
+    options.SubscribeToEvent<StockReservationRejected>();
     options.PublishMessage<ReserveStock>().ToRabbitQueue("inventory");
     options.Policies.OnException<DbUpdateException>()
         .RetryWithCooldown(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(250), TimeSpan.FromSeconds(1));
