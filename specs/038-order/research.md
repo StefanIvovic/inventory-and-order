@@ -175,4 +175,7 @@ Commands go straight to the target's queue; replies are events on the sender's e
 
 ## R15. Findings from implementing
 
-To be filled in during implementation.
+- **PR 09**: the Access page also calls `GET /staff` and `GET /users/{id}/roles` on every service, so Order's role assignment pull request added them with the assign and remove routes.
+- **PR 10**: adding a service to the Access page changed the approved Access roles dialog pictures. The owner approved the new pictures.
+- **PR 15**: the availability event leaves through the handlers' existing outgoing messages, so Wolverine's generated code did not change and there was no codegen commit.
+- **PR 16**: commands need no binding in the topology file. Wolverine sends `ToRabbitQueue("inventory")` through the default exchange with the queue name as routing key, and every queue is bound to the default exchange by RabbitMQ itself. The `inventory` queue therefore gains no bindings, and `check-topology` needs no change.
