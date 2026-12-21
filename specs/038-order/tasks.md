@@ -172,9 +172,9 @@
 
 ## Phase 21 — PR 21 `21-product-availability-event` (messaging, Product)
 
-- [ ] T061 Tests first: `ProductAvailabilityChanged` sets `Available` when its version is newer and ignores older ones; a fully reserved product leaves the catalog
-- [ ] T062 Add `Features/Stock/OnAvailabilityChanged`, and remove the `StockChanged` subscription and handler. Pin `Inventory.Contracts` 0.2.0. In the topology file, the `product` queue binds `inventory.product-availability-changed.v1` instead of `inventory.stock-changed.v1`
-- [ ] T063 `codegen` commit. Run `./scripts/e2e.ps1`, because the storefront's in-stock flow depends on it
+- [x] T061 Tests first: `ProductAvailabilityChanged` sets `Available` when its version is newer and ignores older ones; a fully reserved product leaves the catalog
+- [x] T062 Add `Features/Stock/OnAvailabilityChanged`, and remove the `StockChanged` subscription and handler. Pin `Inventory.Contracts` 0.2.0. In the topology file, the `product` queue binds `inventory.product-availability-changed.v1` instead of `inventory.stock-changed.v1`
+- [x] T063 `codegen` commit. Run `./scripts/e2e.ps1`, because the storefront's in-stock flow depends on it
 
 ## Phase 22 — PR 22 `22-product-copy-table` (database)
 
