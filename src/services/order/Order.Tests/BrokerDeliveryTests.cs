@@ -4,7 +4,9 @@ using BuildingBlocks.AspNetCore;
 using BuildingBlocks.Messaging;
 using BuildingBlocks.Testing;
 using Identity.Contracts;
+using Inventory.Contracts;
 using Order.Api.Persistence;
+using Product.Contracts;
 using JasperFx.CodeGeneration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +42,23 @@ public sealed class BrokerDeliveryTests(ContainersFixture containers) : IAsyncLi
         await PublishAsync(identity, new TenantCreated(Tenant, admin));
 
         await Eventually.TrueAsync(async () => (await GetRolesAsync(app, admin)).StatusCode == HttpStatusCode.OK, "the admin is granted through the broker", 30);
+    }
+
+    [Fact]
+    public async Task AProductAndItsAvailabilityPublishedByProductAndInventoryFillTheCopyThroughTheBroker()
+    {
+        await using var app = await MigratedAsync();
+        using var product = await StartPublisherAsync("product", options => options.PublishEvent<ProductCreated>());
+        using var inventory = await StartPublisherAsync("inventory", options => options.PublishEvent<ProductAvailabilityChanged>());
+        var id = Guid.NewGuid();
+
+        await PublishAsync(product, ProductCopyEventTests.Event("created", id, 1, "Lamp"));
+        await PublishAsync(inventory, ProductCopyEventTests.Availability(id, 4, 1));
+
+        await Eventually.TrueAsync(
+            async () => await ProductCopyEventTests.CopyAsync(app, id) == "SKU-1|Lamp|12.3456|EUR|True|1|4|1",
+            "the product copy is filled through the broker",
+            30);
     }
 
     [Fact]
