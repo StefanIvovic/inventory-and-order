@@ -166,9 +166,9 @@
 
 ## Phase 20 — PR 20 `20-product-available-column` (database, Product)
 
-- [ ] T058 Tests first: the catalog shows products with `Available > 0`. The existing in-stock tests are renamed accordingly
-- [ ] T059 Rename `OnHand` to `Available` on the entity, the handler and the catalog queries, with the partial index renamed
-- [ ] T060 `migration` commit: `<ts>_Available`
+- [x] T058 Tests first: the catalog shows products with `Available > 0`. The existing in-stock tests are renamed accordingly
+- [x] T059 Rename `OnHand` to `Available` on the entity, the handler and the catalog queries, with the partial index renamed
+- [x] T060 `migration` commit: `<ts>_Available`
 
 ## Phase 21 — PR 21 `21-product-availability-event` (messaging, Product)
 
