@@ -178,9 +178,9 @@
 
 ## Phase 22 — PR 22 `22-product-copy-table` (database)
 
-- [ ] T064 Table tests first: the product fields are nullable until a product event, and the stock fields default to 0
-- [ ] T065 `Persistence/ProductCopy.cs`, with `ApplyProduct(…, version)`, `ApplyAvailability(available, version)` and `IsOrderable(quantity)`
-- [ ] T066 `migration` commit: `<ts>_ProductCopies`
+- [x] T064 Table tests first: the product fields are nullable until a product event, and the stock fields default to 0
+- [x] T065 `Persistence/ProductCopy.cs`, with `ApplyProduct(…, version)`, `ApplyAvailability(available, version)` and `IsOrderable(quantity)`
+- [x] T066 `migration` commit: `<ts>_ProductCopies`
 
 ## Phase 23 — PR 23 `23-product-events` (messaging)
 
