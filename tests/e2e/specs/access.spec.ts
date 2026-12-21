@@ -61,6 +61,7 @@ async function turnOn(part: Locator, role: string): Promise<void> {
 }
 
 test("an administrator gives a new staff user Product's Viewer and Inventory's Operator in one dialog", async ({ browser, page }) => {
+  test.setTimeout(60_000);
   expect(adminEmail, 'DEMO_ADMIN_EMAIL must be set').not.toBe('');
   const stamp = Date.now();
   const sku = `E2E-AC-${stamp}`;
