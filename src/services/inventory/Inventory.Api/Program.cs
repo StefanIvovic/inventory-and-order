@@ -30,6 +30,7 @@ builder.Services.AddBuildingBlocksPermissions<InventoryPermissionProvider>();
 builder.Services.AddDbContextWithWolverineIntegration<InventoryDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, UniqueViolationMapper>();
 builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, IdempotencyKeyProblemMapper>();
+builder.Services.AddSingleton<BuildingBlocks.AspNetCore.Errors.IExceptionProblemMapper, StockReservedProblemMapper>();
 builder.Services.AddSingleton<MigrationState>();
 builder.Services.AddHostedService<StartupTasks>();
 builder.Services.AddBuildingBlocksAuthentication(builder.Configuration);

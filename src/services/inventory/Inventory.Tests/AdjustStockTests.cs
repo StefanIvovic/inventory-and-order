@@ -50,6 +50,30 @@ public sealed class AdjustStockTests(ContainersFixture containers)
     }
 
     [Fact]
+    public async Task AnAdjustmentCannotTakeOnHandBelowWhatIsReserved()
+    {
+        await using var app = await MigratedAsync();
+        var operatorId = await StaffAsync(app, InventoryRoles.Operator);
+        var product = await ProductAsync(app);
+        var warehouse = await WarehouseAsync(app, "Main-1");
+        await ReceivedAsync(app, operatorId, product, warehouse, 5);
+        await app.ExecuteAsync("UPDATE product_stock SET \"Reserved\" = 3 WHERE \"ProductId\" = @product", ("product", product));
+
+        var refused = await AdjustAsync(app, operatorId, new { productId = product, warehouseId = warehouse, quantity = -3, reason = "lost" }, Guid.NewGuid().ToString());
+
+        await AssertProblemAsync(refused, HttpStatusCode.UnprocessableEntity, StockErrors.StockReserved);
+        Assert.Equal(3L, (await JsonAsync(refused)).GetProperty("reserved").GetInt64());
+        Assert.Equal("SKU-1|MAIN-1|5", await LevelAsync(app, product, warehouse));
+        Assert.Equal("5|1", await ProductStockAsync(app, product));
+        Assert.Equal(1L, await EntryCountAsync(app));
+
+        var accepted = await AdjustAsync(app, operatorId, new { productId = product, warehouseId = warehouse, quantity = -2, reason = "lost" }, Guid.NewGuid().ToString());
+
+        Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
+        Assert.Equal("3|2", await ProductStockAsync(app, product));
+    }
+
+    [Fact]
     public async Task GoingBelowZeroIsRefusedAndChangesNothing()
     {
         await using var app = await MigratedAsync();
