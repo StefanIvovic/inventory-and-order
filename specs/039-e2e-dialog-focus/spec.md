@@ -12,10 +12,13 @@ Two end-to-end tests create a shop through the backoffice's Create tenant dialog
 - A probe that opened the dialog 30 times and typed at once misplaced the text twice. Waiting for Identifier to have focus first misplaced it 0 times out of 30.
 - `backoffice-tenants`, which creates a tenant the same way but first waits for Identifier to have focus, has never failed this way.
 
+A second test, `access.spec`'s "an administrator gives a new staff user … in one dialog", is a journey of about 40 steps across two browser sessions under Playwright's default 30-second limit. It usually takes 16–27 seconds. Twice it took 33–36 seconds on a busy machine and timed out at its last step. Its trace showed no slow step, only every step about a second slower. The owner approved a 60-second limit for that test on 2026-12-21.
+
 ## Requirements
 
 - **FR-001**: Every end-to-end test that fills the Create tenant dialog waits until Identifier has focus before it types.
-- **FR-002**: Only test files change. The dialog keeps its behaviour, and the approved pictures are unchanged.
+- **FR-002**: The access journey above has a 60-second limit; every other test keeps the default.
+- **FR-003**: Only test files change. The dialog keeps its behaviour, and the approved pictures are unchanged.
 
 ## Success Criteria
 
