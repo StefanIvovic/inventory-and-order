@@ -48,7 +48,7 @@ public sealed class AdjustStockHandler(IRequestContext context, InventoryDbConte
         productStock.Apply(command.WholeQuantity);
         var entry = StockEntry.Adjusted(product.ProductId, warehouse.Id, command.WholeQuantity, reasonId, onHand, User.UserId, key, now);
         Db.StockEntries.Add(entry);
-        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock)]);
+        return (new StockChangeOutcome(new StockChangeAnswer(entry.Id, onHand), Repeated: false), [StockEvents.Changed(tenantId, product, warehouse, entry, productStock), StockEvents.Availability(tenantId, product.Sku, productStock)]);
     }
 
     private Task<StockChangeOutcome?> RepeatAsync(Guid key, AdjustStock command, Guid reasonId, CancellationToken cancellationToken) =>
