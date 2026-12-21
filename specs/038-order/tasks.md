@@ -126,9 +126,9 @@
 
 ## Phase 15 — PR 15 `15-inventory-availability-event` (messaging, Inventory)
 
-- [ ] T042 Tests first: a receipt and an adjustment publish `ProductAvailabilityChanged` with on hand, reserved, available and the version; an idempotent repeat publishes nothing
-- [ ] T043 Publish it from `ReceiveStock` and `AdjustStock`, and `PublishEvent<ProductAvailabilityChanged>()` in `Program.cs`. Pin `Inventory.Contracts` 0.2.0 in Inventory's packages. Add the key to `inventory.events` in the topology file if the check needs it
-- [ ] T044 `codegen` commit
+- [x] T042 Tests first: a receipt and an adjustment publish `ProductAvailabilityChanged` with on hand, reserved, available and the version; an idempotent repeat publishes nothing
+- [x] T043 Publish it from `ReceiveStock` and `AdjustStock`, and `PublishEvent<ProductAvailabilityChanged>()` in `Program.cs`. Pin `Inventory.Contracts` 0.2.0 in Inventory's packages. Add the key to `inventory.events` in the topology file if the check needs it
+- [x] T044 `codegen` commit
 
 ## Phase 16 — PR 16 `16-inventory-reserve` (messaging, Inventory)
 
