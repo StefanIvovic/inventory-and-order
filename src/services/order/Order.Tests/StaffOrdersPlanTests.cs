@@ -20,8 +20,9 @@ public sealed class StaffOrdersPlanTests(ContainersFixture containers)
     [InlineData("", OrderDbContext.OrderPlacedIndex)]
     [InlineData("status=confirmed", OrderDbContext.OrderStatusIndex)]
     [InlineData("q=u-00012", "ix_orders_")]
-    [InlineData("q=u-000123", OrderDbContext.OrderEmailIndex)]
-    [InlineData("q=u-00012&status=confirmed", OrderDbContext.OrderEmailIndex)]
+    [InlineData("q=u-000123", "ix_orders_")]
+    [InlineData("q=u-00012&status=confirmed", "ix_orders_")]
+    [InlineData("q=u-000123&status=all", "ix_orders_")]
     public async Task DeepPagesAreOneIndexedCommandAndCostAboutTheSameAsTheFirst(string filters, string index)
     {
         var database = await containers.Postgres.CreateDatabaseAsync(Cancellation);
