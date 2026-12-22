@@ -84,7 +84,7 @@ Placing errors:
 | `GET /orders/{id:guid}` | `order.orders.view` | | the order, with `customerEmail` |
 | `POST /orders/{id:guid}/cancel` | `order.orders.cancel` | | 200 with the order |
 
-- **`q`**: a prefix of the order number (digits; a leading `#` is ignored) or of the customer's email. A bad cursor is 422 `invalid-cursor`; a bad size, status or `q` is 400.
+- **`q`**: digits (a leading `#` is ignored) find the order with exactly that number; any other text is a prefix of the customer's email. A bad cursor is 422 `invalid-cursor`; a bad size, status or `q` is 400.
 - **Cancel errors**: 422 `order-not-cancellable` for any status but `confirmed`; 404 `not-found`.
 
 ## Inventory (changed)
