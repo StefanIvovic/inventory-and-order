@@ -273,13 +273,13 @@
 
 ## Phase 32 — PR 32 `32-cancel-order` (command)
 
-- [ ] T095 Tests first:
+- [x] T095 Tests first:
   - a confirmed order becomes cancelled with time and user, and `ReleaseReservation` is sent;
   - other states are 422 `order-not-cancellable`;
   - a Viewer is 403;
   - a repeat on a cancelled order is 422.
-- [ ] T096 `Features/Orders/CancelOrder`, and the command route for `ReleaseReservation`
-- [ ] T097 `codegen` commit
+- [x] T096 `Features/Orders/CancelOrder`, and the command route for `ReleaseReservation`
+- [x] T097 `codegen` commit
 
 ## Phase 33 — PR 33 `33-storefront-add-to-cart` (UI, storefront)
 
