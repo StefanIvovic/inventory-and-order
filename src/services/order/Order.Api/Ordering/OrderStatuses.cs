@@ -18,6 +18,9 @@ public static class OrderStatuses
     public static readonly LookupTypeDefinition Type = new(
         Guid.Parse("6c984e3a-8800-4a21-b43c-ae06401a7ec6"), TypeCode, "Order status", WaitingForStockValue, ConfirmedValue, RejectedValue, CancelledValue);
 
+    public static LookupValueDefinition? Find(string? code) =>
+        Type.Values.SingleOrDefault(v => string.Equals(v.Code, code, StringComparison.Ordinal));
+
     public static string CodeOf(Guid id) =>
         Type.Values.SingleOrDefault(v => v.Id == id)?.Code
         ?? throw new ArgumentException($"'{id}' is not an order status id.", nameof(id));

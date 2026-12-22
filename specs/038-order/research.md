@@ -139,7 +139,7 @@ Commands go straight to the target's queue; replies are events on the sender's e
 
 - **Staff**: `GET /orders?q=&status=&size=&after=&includeTotal=` returns the shop's orders newest first.
   - Keyset on (`PlacedAt`, `Id`).
-  - The search is a prefix on the order number (digits, with `#` stripped) or on the customer's normalized email, copied onto the order when it is placed (no join, and it keeps working if the user changes later).
+  - The search is the exact order number when the text is digits (a leading `#` is ignored), through the number's unique index; otherwise a prefix of the customer's normalized email. A number prefix was dropped because a short one matches almost every order and can't use an index (owner, 2026-12-22). The email is copied onto the order when it is placed (no join, and it keeps working if the user changes later).
   - The response carries screen and item action flags (`canCancel`).
 - **Customer**: `GET /my/orders?size=&after=&includeTotal=` lists the caller's own orders, and `GET /my/orders/{id}` returns one.
 - **Staff detail**: `GET /orders/{id}`.

@@ -262,14 +262,14 @@
 
 ## Phase 31 — PR 31 `31-staff-orders` (query)
 
-- [ ] T092 Tests first:
+- [x] T092 Tests first:
   - the list carries the customer's email;
-  - the status filter, and a search on the number (with or without `#`) or the email prefix;
+  - the status filter, and a search on the exact number (with or without `#`) or the email prefix;
   - `canCancel` only for a Manager and a confirmed order;
   - another tenant's order is 404;
   - plan tests for the unfiltered, status and search shapes.
-- [ ] T093 `Features/Orders/ListOrders`, `GetOrder`
-- [ ] T094 `codegen` commit
+- [x] T093 `Features/Orders/ListOrders`, `GetOrder`
+- [x] T094 `codegen` commit
 
 ## Phase 32 — PR 32 `32-cancel-order` (command)
 

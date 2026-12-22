@@ -106,18 +106,18 @@ public sealed class MyOrdersTests(ContainersFixture containers)
 
     internal static readonly Guid Product = Guid.Parse("0195f0aa-0000-7000-8000-000000000001");
 
-    internal static async Task<Guid> OrderAsync(OrderApp app, Guid customer, long number, DateTimeOffset placedAt, int quantity, Guid? status = null, string tenant = Tenant)
+    internal static async Task<Guid> OrderAsync(OrderApp app, Guid customer, long number, DateTimeOffset placedAt, int quantity, Guid? status = null, string tenant = Tenant, string email = "c@acme.test")
     {
         var id = Guid.CreateVersion7();
         await app.ExecuteAsync(
             """
             INSERT INTO orders ("TenantId", "Id", "Number", "CustomerId", "CustomerEmail", "NormalizedCustomerEmail", "StatusId", "Currency", "Total", "IdempotencyKey", "PlacedAt")
-            VALUES (@tenant, @id, @number, @customer, 'c@acme.test', 'C@ACME.TEST', @status, 'EUR', 10 * @quantity, @key, @placed);
+            VALUES (@tenant, @id, @number, @customer, @email, upper(@email), @status, 'EUR', 10 * @quantity, @key, @placed);
             INSERT INTO order_lines ("TenantId", "OrderId", "LineNumber", "ProductId", "Sku", "Name", "UnitPrice", "Quantity", "LineTotal")
             VALUES (@tenant, @id, 1, @product, 'A-1', 'Lamp', 10, @quantity, 10 * @quantity);
             """,
             ("tenant", tenant), ("id", id), ("number", number), ("customer", customer), ("status", status ?? OrderStatuses.WaitingForStockValue.Id),
-            ("quantity", quantity), ("key", Guid.NewGuid()), ("placed", placedAt), ("product", Product));
+            ("quantity", quantity), ("key", Guid.NewGuid()), ("placed", placedAt), ("product", Product), ("email", email));
         return id;
     }
 

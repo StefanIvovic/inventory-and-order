@@ -237,4 +237,4 @@ Order knows the shop's users from Identity, gives a new shop's first admin the M
 - **Order numbers**: per shop and sequential, starting at 1001, shown as `#1001`.
 - **Cart lifetime**: carts don't expire.
 - **No replay**: messages published before Order's queue existed are not replayed. After the product-copy pull request merges, the dev stack is reset once with the owner's approval, as with Inventory (030), so every product and its stock reaches Order through the events.
-- **Lists**: Order's lists page and search like the other services' lists (keyset paging, prefix search on number or email, optional total) and use the shared table (035, 037).
+- **Lists**: Order's lists page and search like the other services' lists (keyset paging, exact order number or email prefix search, optional total) and use the shared table (035, 037).
